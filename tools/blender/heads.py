@@ -11,7 +11,7 @@ MOODS = [ "happy", "shocked", "angry", "sad", "blink" ]
 def hexc(h): return np.array([ int(h[i:i + 2], 16) / 255 for i in (1, 3, 5) ], F)
 
 # age: 0 young to 1 old (lines, bags, looser jaw). grey: 0 to 1. beard: "stubble" or "full". part: side of the parting.
-DEF = dict(jaw=1.0, cheek=.9, nose=1.0, bridge=1.0, ear=1.0, eye=.82, brow=1.0, lash=False, lip=1.0, chin=1.1, long=1.07, age=0.0, grey=0.0, beard=None, moustache=None, glasses=None, part=1, cloth="#d8463c", ring=False)
+DEF = dict(jaw=1.0, cheek=.9, nose=1.0, bridge=1.0, ear=1.0, eye=.82, brow=1.0, lash=False, lip=1.0, chin=1.1, long=1.07, age=0.0, grey=0.0, beard=None, moustache=None, glasses=None, part=1, cloth="#d8463c", ring=False, baby=False)
 WOMAN = dict(lash=True, long=1.02, jaw=.90, cheek=.95, nose=.84, chin=.9, brow=.85, lip=1.15, eye=.90, ear=.9)
 CAST = {
 	"ops": { **WOMAN, "skin": "#b07a53", "hair": "#1a120f", "style": "bun", "cheek": 1.05, "jaw": .93, "age": .35, "glasses": "#5a2f2a" },
@@ -38,7 +38,7 @@ CAST.update({
 	"doctor": { **WOMAN, "skin": "#c08a62", "hair": "#241914", "style": "bob", "age": .5, "grey": .15, "glasses": "#22303a", "nose": .95, "jaw": .9 },
 	"naina": { **WOMAN, "skin": "#b8825a", "hair": "#20140f", "style": "long", "nose": .82, "jaw": .86, "eye": .96, "lip": 1.25 },
 	"rohan": dict(skin="#a26b46", hair="#1a1210", style="wavy", beard="stubble", jaw=.96, eye=.9, nose=.98, glasses="#3a2c24"),
-	"child": dict(WOMAN, skin="#ad754e", hair="#1a120f", style="pony", eye=1.05, jaw=.95, cheek=1.25, nose=.62, chin=.7, long=.86, brow=.7, ear=1.0),
+	"child": dict(WOMAN, skin="#ad754e", hair="#1a120f", style="pony", eye=1.04, baby=True, lash=False, lip=.8, jaw=.86, cheek=1.1, nose=.52, chin=.5, long=.80, brow=.62, ear=.95),
 	"rookie": dict(skin="#9c6644", hair="#1a1210", style="spiky", jaw=.9, eye=1.0, ear=1.3, nose=.9, cheek=1.0, chin=.95, long=.96),
 })
 
@@ -60,6 +60,7 @@ def headshape(o):
 		t = smin(t, egg(q, (.47, -.14, -.50), (.21 * ch, .15 * ch, .23)), .22)      # cheekbone
 		t = smin(t, limb(q, (.52 * jw, -.52, .02), (.20, -.92, -.56), .17, .13), .20)      # line of the jaw
 		t = smin(t, ball(p, (0, -.90, -.60), .165 * cn), .20)
+		if o["baby"]: t = smin(t, egg(q, (.40, -.36, -.40), (.42, .40, .44)), .26)      # round cheeks of a child
 		if ag > .3: t = smin(t, egg(q, (.40 * jw, -.66, -.40), (.22, .18, .24)), .2 * ag)
 		t = smax(t, -egg(q, (.36, .04, -1.03), (.25, .19, .19)), .18); t = smin(t, limb(q, (.16, .29, -.86), (.5, .26, -.68), .045, .04), .15)
 		n = smin(limb(p, (0, .12, -.79 - .05 * br), (0, -.17, -.985), .045, .078 * ns), ball(p, (0, -.19, -1.01), .105 * ns), .07); n = smin(n, ball(q, (.105 * ns, -.215, -.905), .068 * ns), .045); t = smin(t, n, .08)
@@ -254,7 +255,7 @@ def hair(o, f, col, seed):
 		make(lambda p: egg(p, (0, .50, -.86), (.42, .16, .12)), 160, .05, hexc("#f1e3c8"), TOP, ((-.6, .2, -1.1), (.6, .8, -.6)))
 	if o["glasses"]:
 		def gl(p):
-			q = p.copy(); q[:, 0] = np.abs(q[:, 0]); t = ring(q, (.365, .03, -1.0), .255, .022, 2, 1.0, .84); t = np.minimum(t, limb(p, (-.12, .08, -1.02), (.12, .08, -1.02), .020, .020)); return np.minimum(t, path(q, [ v(.61, .08, -.97), v(.86, .1, -.70), v(.95, .09, .1) ], [ .022, .022, .020 ]))
+			q = p.copy(); q[:, 0] = np.abs(q[:, 0]); t = ring(q, (.365, .03, -1.0), .255, .022, 2, 1.0, .84); t = np.minimum(t, limb(p, (-.12, .08, -1.02), (.12, .08, -1.02), .020, .020)); return np.minimum(t, path(q, [ v(.60, .08, -.97), v(.70, .09, -.74), v(.80, .08, -.42), v(.875, .06, -.08) ], [ .022, .021, .020, .018 ]))
 		make(gl, 1100, .026, hexc(o["glasses"]), EYE, ((-1.1, -.4, -1.2), (1.1, .5, .3)))
 	if o["moustache"]:
 		mc = hexc(o["moustache"])

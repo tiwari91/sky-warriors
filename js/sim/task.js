@@ -20,7 +20,7 @@ export function setTask(g, t) {
 export function taskFlight(g) {
 	const f = g.fly, t = g.task; f.most = t.drones; f.dronesDone = t.drones === 0; f.missileDone = !t.missile; f.hop = 0; f.strain = 0; f.quickTime = 0; f.veil = 0; f.heat = 0; f.told = !t.drones; f.lockTime *= 1 - 0.35 * (t.skill || 0) / 100;
 	if (t.calm > 0) { f.lockTime *= 0.8; f.wind *= 0.6; } else if (t.calm < 0) { f.lag *= 0.9; f.lockTime *= 1.2; }      // a quiet heart, or a heavy one
-	if (t.from) { const p = at(t.from); Object.assign(f, { x: p.x, z: p.z, y: p.floor + 62, h: p.h, v: 125, s: t.from, air: true, flew: 5, wheels: 0, thrust: 0.5, ready: true }); }
+	if (t.from) { const p = at(t.from); Object.assign(f, { x: p.x, z: p.z, y: p.floor + 62, alt: 62, h: p.h, v: 125, s: t.from, air: true, flew: 5, wheels: 0, thrust: 0.5, ready: true }); }
 	if (t.lead) { f.lead = { s: f.s + 70, v: 132, lat: 0, t: 0, y: f.y + 6, x: f.x, z: f.z, h: f.h, bank: 0, held: 0, away: 0 }; slot(f, f.lead); }
 	if (t.wing) { f.wing = { who: t.wing, mode: "follow", x: f.x + 20, y: f.y + 3, z: f.z + 40, h: f.h, bank: 0, s: f.s - 40, lat: 24, help: t.drones > 0 }; }
 	if (t.find) { const b = beside(t.find.s, t.find.lat); f.find = { x: b.x, y: ground(b.x, b.z), z: b.z, s: t.find.s, found: false, left: 0, tries: 0 }; }

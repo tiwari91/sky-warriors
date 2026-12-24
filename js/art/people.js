@@ -61,7 +61,7 @@ function face(c, r, mood) {
 
 export function person(kind) {
 	const c = typeof kind === "object" ? kind : CAST[kind] || LIFE[kind] || CAST.hand; if (c === kind) { kind = c.face; } const sculpted = hasHead(c.face || kind) && hasHead("hands"), H = c.h, kid = H < 1.45;
-	const headR = H * (kid ? 0.105 : 0.082), legU = H * 0.235, legL = H * 0.235, armU = H * 0.165, armL = H * 0.16;
+	const headR = H * (kid ? 0.118 : 0.082), legU = H * 0.235, legL = H * 0.235, armU = H * 0.165, armL = H * 0.16;
 	const hipY = legU + legL + H * 0.012, torso = H * (kid ? 0.27 : 0.295), shW = H * 0.105, hipW = H * 0.062;
 	const root = new THREE.Group(), body = new THREE.Group();
 	root.name = "person:" + kind;

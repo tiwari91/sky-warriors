@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { BARS, ENDINGS, PEOPLE, RANKS, STORY, boarded, breathed, callFor, choose, cleanName, ending, flown, load, newCareer, node, promoted } from "../js/sim/career.js";
 import { LIVES, breathe, flight, live } from "../js/sim/lifebot.js";
+import { Game } from "../js/sim/game.js";
 import { makeRng } from "../js/sim/rng.js";
 import { PLACES } from "../js/sim/task.js";
 
@@ -26,4 +27,5 @@ test("the board chooses by what the card shows, and nobody is thrown out", () =>
 test("the order: a rocket breaks it, flying on obeys it, and both lives go on", () => { const n = () => node(Object.assign(newCareer(), { at: "wing", rank: 3, skill: 60, trust: 60 })), a = n(), b = n(); a.task.obey = true; const x = flight(a, "careful", 7), y = flight(b, "careful", 7); assert.equal(x.broke, false); assert.equal(x.saved, false); assert.equal(y.broke, true); assert.equal(y.saved, true); assert.equal(y.killed, 3); });
 test("the next pilot starts with a small present", () => { const c = Object.assign(newCareer(), { path: "teacher", gift: "trust", call: "Bijli" }), e = ending(c), d = newCareer({ look: "tara", after: e.after }), p = newCareer({ look: "tara" }); assert.ok(d.trust > p.trust && d.trust <= p.trust + 10); assert.equal(d.skill, p.skill); assert.equal(d.from, "Bijli"); });
 test("a tired body meets the doctor, rests, and flies again", () => { const c = Object.assign(newCareer(), { at: "chair", rank: 4, health: 34 }); choose(c, 1); assert.equal(node(c).id, "doctor"); choose(c, 0); assert.equal(node(c).id, "send"); assert.ok(c.health > 50); });
+test("a flight that begins in the air has every number from the first moment", () => { for (const s of STORY.filter(n => n.kind === "flight")) { const c = Object.assign(newCareer(), { at: s.id, place: "coast" }); c.flags.sent = "kavya"; const n = node(c), f = new Game({ seed: 1, jet: n.jet, task: n.task }).fly; if (f) { for (const k of [ "x", "y", "z", "v", "h", "bank", "thrust", ...f.air ? [ "alt" ] : [] ]) { assert.ok(Number.isFinite(f[k]), `${s.id} ${k}`); } } } });
 console.log(`${passed} passed`);
