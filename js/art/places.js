@@ -5,6 +5,7 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { Builder, matte } from "./kit.js";
 import { SUNDIR } from "./terrain.js";
 import { city } from "./city.js";
+import { flood } from "./flood.js";
 import { ARCH, HARBOUR, LIGHT, SLIT, WALL, place } from "../sim/places.js";
 import { STAND } from "../sim/missions/show.js";
 import { makeRng } from "../sim/rng.js";
@@ -83,18 +84,18 @@ function desert(F, mat) {
 }
 
 // ---------- Sea
-// low: how dark the water may become at night.
-export function water(F, river, low = 0.7) {
+// low: how dark the water may become at night. mud: how brown it is.
+export function water(F, river, low = 0.7, mud = 0) {
 	const u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...mapping(F), t: { value: 0 }, dim: river.uniforms.dim, sun: { value: SUNDIR }, warm: { value: 0 } }, g = new THREE.PlaneGeometry(26000, 26000, 40, 40).rotateX(-Math.PI / 2);
 	return new THREE.Mesh(g, new THREE.ShaderMaterial({ fog: true, transparent: true, uniforms: u, vertexShader: "varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){ w = position; vec4 mvPosition = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}",
 		fragmentShader: `uniform float t, dim, warm; uniform vec3 sun; uniform sampler2D hm; uniform vec4 box; varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>\n${NOISE}
 void main(){ vec2 q = (w.xz - box.xy) / box.zw; float inside = step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.), d = mix(30., -(texture2D(hm, q).r - .5) * 60., inside); d += (n1(w.xz*.05) - .5)*3.;
 	float far = length(cameraPosition - w), k = 1. - smoothstep(300., 2600., far), a = n1(w.xz*.021 + vec2(t*.3, t*.2)), b = n1(w.xz*.09 - vec2(t*.5, t*.7)), c2 = n1(w.xz*.5 + vec2(t, -t)); vec3 v = normalize(cameraPosition - w), nn = normalize(vec3((a-.5)*.34 + (b-.5)*.4*k, 1., (b-.5)*.4*k + (c2-.5)*.3*k));
 	float fr = pow(1. - max(dot(v, nn), 0.), 4.), gl = pow(max(dot(reflect(-sun, nn), v), 0.), 60.);
-	vec3 c = mix(vec3(.16,.62,.58), vec3(.03,.34,.46), smoothstep(1., 15., d)); c = mix(c, vec3(.015,.17,.31), smoothstep(12., 27., d)); c *= .86 + .28*a; c = mix(c, mix(vec3(.52,.72,.90), vec3(.95,.66,.44), warm), fr*.72); c += gl*mix(vec3(1.,.96,.86), vec3(1.,.72,.38), warm)*2.;
-	float wave = sin(d*2.1 + t*1.2 + a*7.), foam = smoothstep(5., .3, d)*smoothstep(.2, 1., wave*.7 + b*.7) + smoothstep(1.1, .1, d) + smoothstep(.80, .92, b*.62 + c2*.42)*.6*k; c = mix(c, vec3(.95,.98,1.), clamp(foam, 0., 1.)*.8); gl_FragColor = vec4(c*max(dim,${low.toFixed(2)}), smoothstep(-1.4, 1.2, d)*.55 + .45*smoothstep(1., 7., d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
+	vec3 c = mix(vec3(.16,.62,.58), vec3(.03,.34,.46), smoothstep(1., 15., d)); c = mix(c, vec3(.015,.17,.31), smoothstep(12., 27., d)); c = mix(c, mix(vec3(.45,.32,.18), vec3(.30,.21,.12), smoothstep(2., 9., d)), ${mud.toFixed(2)}); c *= .86 + .28*a; c = mix(c, mix(vec3(.52,.72,.90), vec3(.95,.66,.44), warm), fr*${(0.72 * (1 - mud * 0.45)).toFixed(2)}); c += gl*mix(vec3(1.,.96,.86), vec3(1.,.72,.38), warm)*2.;
+	float wave = sin(d*2.1 + t*1.2 + a*7.), foam = smoothstep(5., .3, d)*smoothstep(.2, 1., wave*.7 + b*.7) + smoothstep(1.1, .1, d) + smoothstep(.80, .92, b*.62 + c2*.42)*.6*k; c = mix(c, vec3(.95,.98,1.), clamp(foam, 0., 1.)*${(0.8 * (1 - mud * 0.6)).toFixed(2)}); gl_FragColor = vec4(c*max(dim,${low.toFixed(2)}), smoothstep(-1.4, 1.2, d)*.55 + .45*smoothstep(1., 7., d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
 }
-function crowd(root, list) {
+export function crowd(root, list) {
 	const b = new Builder(); b.pill(0.34, 0.9, "#ffffff", 0, 0.9, 0).ball(0.3, "#8a5a3c", 0, 1.95, 0, 1, 8).box(0.16, 0.8, 0.16, "#ffffff", -0.45, 1.75, 0, 0, 0, 0.35).box(0.16, 0.8, 0.16, "#ffffff", 0.45, 1.75, 0, 0, 0, -0.35); const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), u = { t: { value: 0 }, k: { value: 0 } }; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = `uniform float t, k;\n${s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph = instanceMatrix[3].x * 3.7 + instanceMatrix[3].z * 5.1; transformed.y += abs(sin(t * (4. + fract(ph) * 3.) + ph)) * k * 1.3; transformed.x += sin(t * 3. + ph) * .12 * k * position.y;\n#endif")}`; };
 	const G = b.geometry(), C = [ "#e2543c", "#f2c230", "#3f8fd0", "#fff4dc", "#35a35a", "#c65a9a", "#ef8a2c", "#8a62c0" ]; list.forEach((q, i) => { q[5] = C[i * 7 % 8]; }); const m = put(root, G, mat, list, { cast: false }); m.frustumCulled = false; return u;
 }
@@ -153,7 +154,7 @@ function pass(F, mat) {
 	const e = W.total, strip = new Builder(), lamps = []; for (let i = 0; i < 28; i++) { const s = e - 880 + i * 30, b = W.at(s); strip.box(34, 1, 31, i % 2 ? "#5d6470" : "#646b78", b.x, F.ground(b.x, b.z) + 0.8, b.z, 0, -b.h, 0); for (const l of [ -20, 20 ]) { const q = W.beside(s, l); lamps.push([ q.x, F.ground(q.x, q.z) + 1.6, q.z, 0, 1, i < 5 ? "#5dffa0" : "#ffd98a" ]); } } const hb = W.beside(e - 620, 62), hy = F.ground(hb.x, hb.z); strip.box(26, 9, 14, "#c8432f", hb.x, hy + 4, hb.z).box(29, 1.6, 17, "#f4f8ff", hb.x, hy + 9.4, hb.z).box(7, 17, 7, "#fbf5ea", hb.x + 18, hy + 8, hb.z).box(9, 3.4, 9, "#2f5a6a", hb.x + 18, hy + 18, hb.z).tube(0.3, 0.3, 13, "#6a5a50", hb.x - 22, hy + 6, hb.z).tube(1.6, 0.7, 7, "#ef6a2c", hb.x - 18, hy + 12, hb.z, 0, 0, Math.PI / 2 - 0.1); root.add(strip.mesh(matte)); const lm = new THREE.InstancedMesh(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshBasicMaterial({ fog: false }), lamps.length); lamps.forEach((q, i) => { o3.position.set(q[0], q[1], q[2]); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); lm.setMatrixAt(i, o3.matrix); lm.setColorAt(i, tint.set(q[5])); }); root.add(lm);
 	return { root, far: false, update(g, t) { wave.value = t; } };
 }
-const MAKE = { desert, sea, peaks, pass, city };
+const MAKE = { desert, sea, peaks, pass, city, flood };
 export class Places {
 	constructor(view) { this.view = view; this.made = {}; this.now = null; }
 	show(id) { const v = this.view; if (this.now && this.now !== this.made[id]) { this.now.root.visible = false; } if (id && !this.made[id]) { const p = this.made[id] = MAKE[id](place(id), v.land.mat, v.land.river); v.sc.scene.add(p.root); } this.now = id ? this.made[id] : null; if (this.now) { this.now.root.visible = true; } v.land.group.visible = !id; v.base.root.visible = !id; v.land.far.visible = !id || this.now.far; }

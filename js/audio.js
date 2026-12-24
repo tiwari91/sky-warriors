@@ -73,6 +73,9 @@ export class Sound {
 			case "behind": for (let i = 0; i < 4; i++) { this.tone(i * 0.11, 1320, 990, 0.08, 0.15, "square"); } break;
 			case "figure": if (e.q) { this.noise(0, 2.4, 1100, 0.4, 0.2 + e.q * 0.12, "bandpass", 1500); [ 523, 659, 784 ].slice(0, e.q + 1).forEach((f, i) => this.tone(i * 0.08, f, f, 0.2, 0.15, "triangle")); } else { this.voice(0, 210, 150, 0.5, 0.2, "oh"); } break;
 			case "won": [ 523, 659, 784, 1047, 1319 ].forEach((f, i) => this.tone(i * 0.1, f, f, 0.26, 0.16, "triangle")); this.noise(0, 2.6, 1100, 0.4, 0.22, "bandpass", 1500); break;
+			case "drop": this.noise(0, 0.35, 900, 0.8, 0.35, "bandpass", 300); this.noise(0.35, 0.5, 500, 0.7, 0.4, "lowpass", 200); break;
+			case "served": [ 659, 784, 1047 ].forEach((f, i) => this.tone(i * 0.08, f, f, 0.2, 0.15, "triangle")); this.noise(0, 1.4, 1100, 0.4, 0.16, "bandpass", 1500); break;
+			case "splash": this.noise(0, 0.7, 1500, 0.7, 0.4, "bandpass", 500); break;
 			case "bolt": this.noise(0.35, 2.6, 260, 0.4, 0.9, "lowpass", 45); this.noise(0.5, 0.5, 700, 0.5, 0.35, "lowpass", 90); break;
 			case "veil": this.noise(0, 2.4, 380, 0.7, 0.5, "bandpass", 1300); break;
 			case "order": for (let i = 0; i < 3; i++) { this.tone(i * 0.26, 620, 470, 0.2, 0.15, "square"); } break;

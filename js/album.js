@@ -1,7 +1,7 @@
 // The photo album of a finished career, drawn as one picture.
 import { RANKS, STORY } from "./sim/career.js";
 
-const FONT = "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif", BEST = [ "gift", "last", "callsign", "saturday", "platform", "work", "first", "hard", "storm", "gate", "wing", "bed", "guide", "after3", "wings" ];
+const FONT = "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif", BEST = [ "gift", "last", "callsign", "saturday", "platform", "work", "first", "hard", "drop", "storm", "gate", "wing", "bed", "guide", "after3", "wings" ];
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 // Up to 8 photos: the most important ones, shown in the order of the life.
 export function pages(c) { const at = q => STORY.findIndex(n => n.id === q); return Object.keys(c.pics).filter(q => at(q) >= 0).sort((a, b) => (BEST.indexOf(a) + 99) % 99 - (BEST.indexOf(b) + 99) % 99).slice(0, 8).sort((a, b) => at(a) - at(b)); }
