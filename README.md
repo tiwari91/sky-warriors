@@ -25,6 +25,8 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 
 ## Missions
 
+The missions are also steps of the career: a reason before, a medal and a word from the crew after. The medal counts for Skill and Trust, and so for the next promotion. After a lost mission you try again, or go on with a weaker report. Medals from the career also show on the board. Medals from the board do not promote anybody.
+
 Each mission gives a bronze, silver or gold medal. Medals are stars, and stars open new paint, helmets and smoke colours. The game saves them only on this computer. When nothing happens for a few seconds, a golden ring shows the way.
 
 - Canyon run: a dry gorge, a radar line, stone arches and narrow gaps. Hold E to put the wings on edge.

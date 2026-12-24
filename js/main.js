@@ -10,7 +10,7 @@ import { Sound } from "./audio.js";
 import { Life } from "./life.js";
 import { RANKS } from "./sim/career.js";
 import { MISSIONS, Mission } from "./sim/mission.js";
-import { Marks } from "./marks.js";
+import { Marks, SMOKES } from "./marks.js";
 import { CARDS, SkyUI } from "./skyui.js";
 import { Sky } from "./view/sky.js";
 
@@ -38,7 +38,7 @@ function kit(what) { sound.event({ type: "move" }); if (what === "jet") { app.ow
 // The report is ready: write down medal and best result once.
 function landed(g) { if (app.news) { return; } const r = g.over, m = { S: 3, A: 3, B: 2, C: 1 }[r.total] || (r.home ? 1 : 0); app.news = marks.add(app.flying, g.mission ? r : { home: r.home, best: r.score, unit: "points", medal: m }); if (g.mission) { board.result(g, marks, app.news); } }
 // A flight of the career, and the way back to the title.
-app.launch = o => { app.task = o; app.game = new Game(o); view.reset(app.game); acc = 0; for (const k in taps) { delete taps[k]; } for (const k in keys) { keys[k] = false; } app.state = "play"; ui.pause(false); };
+app.launch = o => { app.task = o; if (o.mission) { app.game = new Mission({ ...o, id: o.mission }); sky.begin(app.game); board.paint(SMOKES[0]); sky.colours(SMOKES[0]); } else { app.game = new Game(o); view.reset(app.game); } sky.tint("#ffffff"); acc = 0; for (const k in taps) { delete taps[k]; } for (const k in keys) { keys[k] = false; } app.state = "play"; ui.pause(false); };
 app.home = () => { life.leave(); sky.end(); app.flying = ""; app.task = null; ui.clear(); ui.pause(false); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); app.state = "title"; app.at = 0; app.sure = false; saved = null; };
 let saved = null; const menu = () => { saved ||= { c: life.saved }; const c = saved.c; return c && { first: c.first, call: c.call, age: c.age, rank: RANKS[c.rank].name, done: c.done }; };
 function choose() { if (app.sure) { app.sure = false; life.open(); } else if (app.at === 0) { life.open(life.saved); } else if (app.at === 2) { app.sure = true; } else { app.openBoard(); } }
@@ -61,7 +61,7 @@ addEventListener("resize", () => sc.resize());
 const SHOUT = { nozzle: [ "Nozzle turn!", "", false, 0.8 ], lost: [ "Lock lost", "", true, 0.9 ], mach: [ "SONIC!" ], lift: [ "Airborne!" ], boom: [ "Got it!" ], fled: [ "It got away", "", true ], dodged: [ "Fooled it!", "+700" ], bridge: [ "Under the bridge!", "+400" ], crash: [ "Crunch!", "", true, 1.4 ], struck: [ "Hit!", "", true ], dry: [ "Tank is empty", "Weak engine now. Land soon.", true, 2 ], eject: [ "Parachute time", "", true, 3 ], fixed: [ "Found it!" ], missed: [ "Time is up", "", true ], around: [ "Go round", "Land earlier this time", true ], spill: [ "Too much!", "", true ], order: [ "Order: come home!", "But Tenzin is in trouble", true, 2.6 ], jump: [ "Tenzin jumped!", "The parachute is open", true, 2.6 ], found: [ "There he is!", "", false, 2.4 ] };
 function handle(g) {
 	for (const e of g.events) {
-		if (e.type === "say") { ui.say(e.who, e.text, g.pilot); } (g.mission ? sky : view).event(e, g); sound.event(e); app.log?.push(e.type); if (g.mission) { board.shout(e, g); continue; }
+		if (e.type === "say") { ui.say(e.who, e.text, g.pilot, !!app.task); } (g.mission ? sky : view).event(e, g); sound.event(e); app.log?.push(e.type); if (g.mission) { board.shout(e, g); if (g.life) { life.film(e.type, 0.25); } continue; }
 		if (e.type === "boom") { life.film(e.type, 0.22); ui.shout("Got it!", g.fly.most > 1 ? `+500 &nbsp; ${g.fly.killed} of ${g.fly.most}` : "+500"); } else if (e.type === "hoop") { if (e.ok) { ui.shout("Through the ring!", "+150", false, 0.9); } } else if (e.type === "hop") { ui.hop = 1.3; } else if (e.type === "bolt") { life.weather.bolt(); } else if (e.type === "touch") { ui.shout([ "Bump!", "Good landing", "Butter!" ][e.q], "", e.q === 0, 2); } else if (e.type === "signal") { ui.shout([ "Oops", "Good", "Perfect!" ][e.q], "", !e.q, 0.6); } else if (SHOUT[e.type] && !(e.type === "mach" && (g.fly.missile || g.saidMach))) { g.saidMach ||= e.type === "mach"; ui.shout(...SHOUT[e.type]); }
 	}
 	g.events.length = 0;
@@ -74,8 +74,8 @@ function advance(dt) {
 app.frame = dt => {
 	if (app.state === "life") { life.frame(dt); sound.frame(app.game, false, performance.now() / 1000); if (!app.dark && life.stage.on) { view.render({ phase: "scene" }); } return; }
 	if (app.state === "board") { board.board(app.card, app.own, marks, app.crew); view.update(app.game, dt, 0, true); sound.frame(app.game, false, 0); if (!app.dark) { view.render(app.game); } return; }
-	const g = app.game; let input = keys; if (app.state === "play") { input = advance(dt); handle(g); if (g.task && g.over) { life.landed(g.over); return; } if (g.over && app.flying) { landed(g); } } app.endFor = g.over ? (app.endFor || 0) + dt : 0;
-	if (app.state !== "pause" && g.mission) { sky.update(g, dt, acc / DT); board.update(g, view, dt, input); life.weather.update(dt, g.veil || 0); } else if (app.state !== "pause") { view.update(g, dt, acc / DT, app.state === "title"); if (app.state === "title") { ui.title(app.at, menu(), app.sure); } else { ui.update(g, view, dt, input); } } if (g.task) { life.weather.update(dt, g.fly && g.phase === "takeoff" ? g.fly.veil || 0 : 0); } sound.frame(g, app.state === "play", performance.now() / 1000); if (!app.dark) { view.render(g); if (g.task && app.state === "play") { life.shoot(g, dt); } }
+	const g = app.game; let input = keys; if (app.state === "play") { input = advance(dt); handle(g); if ((g.task || g.life) && g.over) { if (g.life) { app.news = null; marks.add(g.mission, g.over); sky.end(); } life.landed(g.over); return; } if (g.over && app.flying) { landed(g); } } app.endFor = g.over ? (app.endFor || 0) + dt : 0;
+	if (app.state !== "pause" && g.mission) { sky.update(g, dt, acc / DT); board.update(g, view, dt, input); life.weather.update(dt, g.veil || 0); } else if (app.state !== "pause") { view.update(g, dt, acc / DT, app.state === "title"); if (app.state === "title") { ui.title(app.at, menu(), app.sure); } else { ui.update(g, view, dt, input); } } if (g.task) { life.weather.update(dt, g.fly && g.phase === "takeoff" ? g.fly.veil || 0 : 0); } sound.frame(g, app.state === "play", performance.now() / 1000); if (!app.dark) { view.render(g); if ((g.task || g.life) && app.state === "play") { life.shoot(g, dt); } }
 };
 function loop(now) {
 	requestAnimationFrame(loop); if (app.hold) { return; } const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now(); app.frame(dt); app.frames.push([ now, performance.now() - t0 ]); if (app.frames.length > 20000) { app.frames.length = 0; }

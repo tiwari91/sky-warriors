@@ -1,6 +1,7 @@
 // The career: one pilot's life in the air force. Pure data and rules, no drawing, so bots can live it too.
 import { CH1, CH2, CH3 } from "./chapters.js";
 import { CH4, CH5, CH6, CH7 } from "./later.js";
+import { MISSIONS } from "./mission.js";
 import { clamp } from "./rng.js";
 
 export const VERSION = 1, SAVE = "sky.career";
@@ -21,13 +22,15 @@ export const cleanName = t => String(t || "").replace(/[^\p{L}\p{M} ]/gu, "").re
 export const other = c => HEROES[c.look === "aditya" ? "tara" : "aditya"].first;
 // after: what the last pilot gives to the next one, { bar, plus, from }.
 export function newCareer({ look = "aditya", name = "", seed = 1, after = null } = {}) {
-	const own = cleanName(name), h = HEROES[look]; const c = { v: VERSION, seed, look, first: own ? own.split(" ")[0] : h.first, last: own ? own.split(" ").slice(1).join(" ") : h.last, call: "", rank: 0, age: 22, skill: 20, health: 85, trust: 40, family: 60, at: STORY[0].id, flags: {}, tries: {}, log: [], partner: "", place: "", flights: [], pics: {}, extra: "", path: "", gift: "", from: "", done: false }; if (after && BARS.includes(after.bar)) { c[after.bar] += Math.min(10, after.plus); c.from = after.from; } return c;
+	const own = cleanName(name), h = HEROES[look]; const c = { v: VERSION, seed, look, first: own ? own.split(" ")[0] : h.first, last: own ? own.split(" ").slice(1).join(" ") : h.last, call: "", rank: 0, age: 22, skill: 20, health: 85, trust: 40, family: 60, at: STORY[0].id, flags: {}, tries: {}, log: [], partner: "", place: "", flights: [], pics: {}, medals: {}, extra: "", path: "", gift: "", from: "", done: false }; if (after && BARS.includes(after.bar)) { c[after.bar] += Math.min(10, after.plus); c.from = after.from; } return c;
 }
+// Steps that left the story. A life that was saved there goes on with the step after it.
+const GONE = { lowfly: "form" };
 // A life that was saved at the end of an older, shorter story goes on with the next chapter.
 export function load(text) {
 	try {
-		const c = JSON.parse(text); if (!c || c.v !== VERSION || !HEROES[c.look] || !STORY.some(n => n.id === c.at) || !BARS.every(k => Number.isFinite(c[k]))) { return null; }
-		for (const [ k, v ] of [ [ "path", "" ], [ "gift", "" ], [ "from", "" ], [ "flags", {} ], [ "tries", {} ], [ "log", [] ], [ "flights", [] ], [ "pics", {} ] ]) { c[k] ??= v; }
+		const c = JSON.parse(text); if (c && GONE[c.at]) { c.at = GONE[c.at]; } if (!c || c.v !== VERSION || !HEROES[c.look] || !STORY.some(n => n.id === c.at) || !BARS.every(k => Number.isFinite(c[k]))) { return null; }
+		for (const [ k, v ] of [ [ "path", "" ], [ "gift", "" ], [ "from", "" ], [ "flags", {} ], [ "tries", {} ], [ "log", [] ], [ "flights", [] ], [ "pics", {} ], [ "medals", {} ] ]) { c[k] ??= v; }
 		if (c.done && c.at !== STORY[STORY.length - 1].id) { c.done = false; next(c); } return c;
 	} catch { return null; }
 }
@@ -46,7 +49,7 @@ export function node(c) {
 	const n = c.extra === "doctor" ? DOCTOR : STORY[index(c)], lines = l => (val(l, c) || []).map(([ who, mood, text ]) => ({ who, mood, text: fill(text, c) })), text = t => t && fill(val(t, c), c);
 	const o = { ...n, place: val(n.place, c), title: text(n.title), cast: val(n.cast, c), pic: text(n.pic), lines: lines(n.lines) };
 	if (n.choices) { o.choices = val(n.choices, c).map(q => ({ ...q, text: fill(q.text, c), note: text(q.note), say: lines(q.say), hints: BARS.filter(k => q.do && q.do[k]).map(k => ({ bar: k, up: q.do[k] > 0, big: Math.abs(q.do[k]) >= 8 })) })); }
-	if (n.kind === "flight") { o.task = { ...val(n.task, c), id: n.id, pilot: hero(c), look: c.look, skill: c.skill, calm: calm(c), tired: c.health < 40 ? 0.7 : c.health < 60 ? 0.35 : 0 }; o.jet = val(n.jet, c) || "tejas"; o.again = c.tries[n.id] || 0; }
+	if (n.mission) { const M = MISSIONS[n.mission]; o.jet = n.jet || M.jet; o.theme = M.theme; o.again = c.tries[n.id] || 0; o.pilot = hero(c); } else if (n.kind === "flight") { o.task = { ...val(n.task, c), id: n.id, pilot: hero(c), look: c.look, skill: c.skill, calm: calm(c), tired: c.health < 40 ? 0.7 : c.health < 60 ? 0.35 : 0 }; o.jet = val(n.jet, c) || "tejas"; o.again = c.tries[n.id] || 0; }
 	if (n.kind === "rank") { o.rank = RANKS[n.to]; o.needs = [ [ "Years", Math.max(c.age, o.rank.age), o.rank.age ], [ "Skill", Math.round(c.skill), o.rank.skill ], [ "Trust", Math.round(c.trust), o.rank.trust ] ]; o.late = c.skill < o.rank.skill || c.trust < o.rank.trust; }
 	if (n.kind === "board") { const R = RANKS[5]; o.rank = R; o.needs = [ [ "Skill", Math.round(c.skill), R.skill ], [ "Trust", Math.round(c.trust), R.trust ], [ "Health", Math.round(c.health), R.health ] ]; o.chosen = o.needs.every(([ , a, b ]) => a >= b); }
 	if (n.kind === "call") { o.word = CALLS[c.call].word; o.why = CALLS[c.call].why; }
@@ -77,7 +80,7 @@ export function promoted(c) {
 }
 // A flight changes the pilot. Returns what the card after it shows.
 export function flown(c, r) {
-	const n = node(c), t = c.tries[n.id] = (c.tries[n.id] || 0) + 1, test = n.pass ? n.pass(r) : { ok: true }, notes = [];
+	const n = node(c); if (n.mission) { return sortie(c, n, r); } const t = c.tries[n.id] = (c.tries[n.id] || 0) + 1, test = n.pass ? n.pass(r) : { ok: true }, notes = [];
 	const say = (text, k = {}) => { notes.push({ text, bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); };
 	if (n.lesson) {
 		say(test.text, test.ok ? t === 1 ? { skill: 5, trust: 3 } : { skill: 3 } : { skill: 1 }); if (r.eject) { say("The parachute worked. The jet did not", { health: -8 }); } else if (r.crashes) { say(`${r.crashes} repair${r.crashes > 1 ? "s" : ""} for Iqbal chacha`, { health: -2 }); }
@@ -93,6 +96,15 @@ export function flown(c, r) {
 	c.flights.push({ id: n.id, killed: r.killed, q: r.q, crashes: r.crashes, eject: r.eject, low: Math.round(r.low), quick: Math.round(r.quick), under: r.under, score: r.score });
 	const ok = test.ok || t >= 3; if (ok) { c.flags.heavy = false; if (!test.ok) { say("Third time. Virk sir calls it a pass, and looks away"); } if (n.after) { n.after(c, r); } next(c); } return { ok, notes, r };
 }
+// The same missions as on the board. The medal is the report: it brings Skill and Trust, and those decide about promotions.
+// A lost mission does not end anything. You may try again, or go on with a weaker report.
+const REPORT = [ null, [ "Bronze. Done, and that counts", { skill: 3, trust: 3 } ], [ "Silver. Very neat flying", { skill: 5, trust: 5 } ], [ "Gold. Laddoos for everybody", { skill: 8, trust: 8 } ] ];
+function sortie(c, n, r) {
+	c.tries[n.id] = (c.tries[n.id] || 0) + 1; const M = MISSIONS[n.mission], notes = [], say = (text, k = {}) => { notes.push({ text, bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); }, hits = 3 - r.hearts; add(c, { health: -3 });
+	if (r.home) { say(...REPORT[r.medal]); c.medals[n.mission] = Math.max(c.medals[n.mission] || 0, r.medal); if (n.gain) { say(...n.gain); } } else { say(r.why || "The jet did not come home. You did", {}); } if (hits > 0) { say(`${hits} hit${hits > 1 ? "s" : ""} to repair for Iqbal chacha`, { health: -2 * hits }); }
+	c.flights.push({ id: n.id, mission: n.mission, medal: r.medal, best: r.best }); const line = r.home ? n.won : n.lost; if (r.home) { c.flags.heavy = false; next(c); } return { ok: r.home, mission: M.name, medal: r.medal, rows: r.rows, line: line && { who: line[0], text: fill(line[1], c) }, choice: !r.home, notes, r };
+}
+export function goOn(c) { const n = node(c); if (!n.mission || !c.tries[n.id]) { return false; } add(c, { trust: -5, skill: 1 }); c.flags.weak = (c.flags.weak || 0) + 1; c.flags.heavy = false; next(c); return true; }
 export function callFor(r) {
 	if (r.eject || r.crashes >= 2 || r.killed === 0) { return "Khatara"; } if (r.killed === r.of && r.dodged && r.q === 2 && r.crashes === 0 && r.low >= 18) { return "Baaz"; }
 	if (r.low > 35 || r.strain > 20) { return "Toofan"; } if (r.quick > 45) { return "Bijli"; } return r.q === 2 ? "Makkhan" : "Shaant";

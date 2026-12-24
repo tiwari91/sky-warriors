@@ -16,15 +16,16 @@ export const MEDALS = [ "", "bronze", "silver", "gold" ];
 const SMALL = new Set([ "say", "beep", "gun", "end", "again" ]);      // not a real event for the player
 
 export class Mission {
-	constructor({ id = "canyon", seed = 1, jet = "" } = {}) {
-		const M = this.M = MISSIONS[id] || MISSIONS.canyon; this.mission = M.id; this.seed = seed; this.jet = JETS[jetId(jet || M.jet)]; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
-		this.phase = "takeoff"; this.t = 0; this.events = []; this.was = {}; this.over = null; this.truck = { mode: "", v: 0, fill: 0 }; this.pilot = null; this.hearts = 3; this.points = 0; this.beat = 0; this.quiet = 0; this.done = 0;
+	constructor({ id = "canyon", seed = 1, jet = "", life = null } = {}) {
+		const M = this.M = MISSIONS[id] || MISSIONS.canyon; this.mission = M.id; this.life = life; this.seed = seed; this.jet = JETS[jetId(jet || M.jet)]; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
+		this.phase = "takeoff"; this.t = 0; this.events = []; this.was = {}; this.over = null; this.truck = { mode: "", v: 0, fill: 0 }; this.pilot = life ? life.pilot : null; this.hearts = 3; this.points = 0; this.beat = 0; this.quiet = 0; this.done = 0;
 		this.land = place(M.place); const J = this.jet;
 		this.fly = { x: 0, y: 100, z: 0, h: 0, bank: 0, pitch: 0, v: J.cruise, thrust: 0.55, t: 0, flew: 10, air: true, wheels: 0, landed: null, home: false, dead: 0, cough: 0, turn: J.turn, lag: J.lag, vector: 0, vectorCool: 0, vectors: 0, flares: J.flares, rockets: J.rockets, shots: [], missile: null, flare: 0, hard: 0, alt: 100, white: 0, low: 0, spin: 0, flip: 0, knife: 0, trick: null, cone: 0.18 + J.cone, lockTime: 1.35 * J.lock, lock: 0, locked: false };
 		M.start(this); this.emit("start");
 	}
 	emit(type, more = {}) { this.events.push({ type, ...more }); if (!SMALL.has(type)) { this.quiet = Math.max(this.quiet, this.t - this.beat); this.first ??= type === "start" ? undefined : this.t; this.beat = this.t; } }
-	sayText(who, text) { this.emit("say", { who, text }); }
+	// life: the same mission as a step of the career. crew: who talks instead of somebody you do not know yet.
+	sayText(who, text) { this.emit("say", { who: this.life?.crew?.[who] || who, text }); }
 	say(list) { const [ who, text ] = this.talk.pick(list); this.sayText(who, text); }
 	// You are down, but you get another try.
 	crash(why) { const f = this.fly; if (f.dead > 0 || this.done) { return; } this.hearts--; f.dead = this.hearts > 0 ? 1.7 : 3; f.deadWhy = why; f.locked = false; f.lock = 0; f.missile = null; f.trick = null; f.spin = f.flip = f.knife = 0; this.emit("crash", { why, x: f.x, y: f.y, z: f.z }); if (this.hearts <= 0) { this.emit("eject"); this.sayText("pilot", "Parachute is open. My tea is not."); } }

@@ -1,6 +1,7 @@
 // Shows a mission: the place, the other planes, rings, smoke and explosions. The jet and the camera are the same as in the valley.
 import * as THREE from "three";
 import { MAKE } from "../art/jets/index.js";
+import { helmetOf } from "../art/family.js";
 import { makeVelmora } from "../art/jets/velmora.js";
 import { makeDrone, makeRocket, makeTransport } from "../art/jet.js";
 import { Builder, matte } from "../art/kit.js";
@@ -24,7 +25,7 @@ export class Sky {
 		const n = 60; M.bullets = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3)), new THREE.LineBasicMaterial({ color: "#ffe58a", transparent: true, opacity: 0.95, fog: false })); M.bullets.frustumCulled = false; add(M.bullets); M.b = Array.from({ length: n }, () => ({ t: 9 })); M.bi = 0; return M;
 	}
 	// Start or leave a mission.
-	begin(g) { const v = this.view, M = this.make(); this.places.show(g.land.name); this.clear(); v.empty(); v.use(g.jet.id); v.jet.arms.forEach(a => { a.visible = true; }); v.jet.pilot.visible = true; v.jet.pilot.alone = false; v.jet.fault("", 0); v.tanker.root.visible = v.hose.visible = false; v.tug.forEach(c => { c.root.visible = false; }); v.camReady = false; v.prev = null; v.phase = "takeoff"; v.blend = 1; v.from = null; v.flareT = 0; v.dead0 = 0; this.kicks = 0; this.tick = 0; this.old = null; v.places = this.places; if (g.land.way && g.mission === "show") { M.smoke.flat().forEach(t => t.clear()); } }
+	begin(g) { const v = this.view, M = this.make(); this.places.show(g.land.name); this.clear(); v.empty(); v.use(g.jet.id); v.jet.arms.forEach(a => { a.visible = true; }); v.jet.pilot.visible = true; v.jet.pilot.alone = !!g.life?.alone; if (g.life) { v.look = g.life.look; v.jet.seat(helmetOf(v.look)); } v.jet.fault("", 0); v.tanker.root.visible = v.hose.visible = false; v.tug.forEach(c => { c.root.visible = false; }); v.camReady = false; v.prev = null; v.phase = "takeoff"; v.blend = 1; v.from = null; v.flareT = 0; v.dead0 = 0; this.kicks = 0; this.tick = 0; this.old = null; v.places = this.places; if (g.land.way && g.mission === "show") { M.smoke.flat().forEach(t => t.clear()); } }
 	end() { const v = this.view; v.inset = null; this.fans = 0; if (!this.places.now) { return; } this.clear(); this.places.show(""); v.tanker.root.visible = true; v.tug.forEach(c => { c.root.visible = true; }); v.jet.root.rotation.set(0, 0, 0); v.phase = ""; }
 	clear() { const M = this.made; if (!M) { return; } M.foes.forEach(j => { j.root.visible = false; j.trail.forEach(t => t.clear()); }); [ M.mate.root, M.balloon, M.bullets, M.big, ...M.darts, ...M.drones, ...M.shots, ...M.rings ].forEach(m => { m.visible = false; }); M.smoke.flat().forEach(t => t.clear()); M.b.forEach(b => { b.t = 9; }); }
 	keep(g) { this.was = { mate: g.mate && { ...g.mate }, big: g.big && { ...g.big }, foes: (g.foes || []).map(o => ({ x: o.x, y: o.y, z: o.z, h: o.h, bank: o.bank, pitch: o.pitch })) }; }
