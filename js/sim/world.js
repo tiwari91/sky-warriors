@@ -32,7 +32,7 @@ function curve() {
 const C = curve();
 export const COURSE = C.pts, L = C.total;
 // Where things happen, in metres along the valley.
-export const AT = { bridge1: 2500, drones: 3250, missile: L - 5000, bridge2: L - 3500, land: L - 2750 };
+export const AT = { bridge1: 2500, drones: 3250, missile: L - 5000, bridge2: L - 3500, land: L - 2150 };
 export const RUNWAY = { half: 22, z0: 250, z1: -950, start: 200 };
 
 COURSE.forEach((p, i) => {

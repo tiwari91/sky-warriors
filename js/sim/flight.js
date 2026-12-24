@@ -5,7 +5,7 @@ import { AT, L, RUNWAY, at, beside, follow, ground, smooth, wrap } from "./world
 export const TANK = 215;                                              // seconds of normal flying in a full tank
 export const SPEED = { cruise: 135, fast: 190, slow: 88, lift: 62, land: 82 };
 export const LIVES = 3;
-export const GATES = [ 2300, 1850, 1400, 960, 560 ].map(d => ({ s: L - d, y: 6 + (d + 60) * 0.075 }));   // height falls towards the runway
+export const GATES = [ 1760, 1380, 1010, 660, 350 ].map(d => ({ s: L - d, y: 6 + (d + 60) * 0.075 }));   // height falls towards the runway
 export const BRIDGE = 58;
 const GEAR = 1.7;
 
@@ -34,7 +34,7 @@ function crash(g, why) {
 function respawn(g) {
 	const f = g.fly;
 	if (f.crashes > LIVES) { g.finish(false); return; }
-	const s = f.home ? Math.min(f.s - 100, L - 2300) : Math.max(500, f.s - 140), p = at(s);
+	const s = f.home ? Math.min(f.s - 100, L - 1950) : Math.max(500, f.s - 140), p = at(s);
 	f.x = p.x; f.z = p.z; f.y = f.home ? gatePath(s) + 6 : p.floor + 85; f.h = p.h; f.bank = 0; f.pitch = 0; f.v = f.home ? 100 : 125; f.s = s; f.lat = 0; f.quiet = 1.5;
 	if (f.missile) { f.missile.d = Math.max(f.missile.d, 1000); f.missile.back = 0; f.flares = Math.max(1, f.flares); }
 	g.emit("again");
@@ -141,7 +141,7 @@ export function stepFlight(g, dt, hit, input) {
 	const boost = input.fast && !f.dry && !f.home, burn = f.v / SPEED.cruise * (boost ? 1.35 : 1);
 	f.seconds -= burn * dt; if (f.seconds <= 0) { f.seconds = 0; if (!f.dry) { f.dry = true; g.emit("dry"); g.say("dry"); } }
 	let want = boost ? SPEED.fast : input.slow ? SPEED.slow : SPEED.cruise;
-	if (f.home) { const k = smooth(L - 2700, L - 1100, f.s); want = Math.min(want, (input.slow ? 86 : 104) * k + (input.slow ? 100 : 135) * (1 - k)); }
+	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, (input.slow ? 86 : 104) * k + (input.slow ? 100 : 135) * (1 - k)); }
 	want = want * power - Math.sin(f.pitch) * 40;
 	f.v += clamp(want - f.v, -(input.slow ? 46 : 26) * dt, (boost ? 34 : 24) * dt); f.thrust += ((boost ? 1 : 0.55 * power) - f.thrust) * Math.min(1, 4 * dt);
 	if (f.v > 178 && !f.mach) { f.mach = true; g.emit("mach"); } else if (f.v < 150) { f.mach = false; }
@@ -206,7 +206,7 @@ export function stepFlight(g, dt, hit, input) {
 			f.landed = { vy, q, grass, off: Math.abs(f.x), left: f.seconds }; f.bounce = q === 2 ? 0 : q === 1 ? 0.5 : 2; f.y = GEAR; f.score += 200 + q * 200; f.locked = false;
 			g.emit("touch", { q, vy }); g.say(grass ? "grass" : q === 2 ? "butter" : q ? "okland" : "bump"); return;
 		}
-		if (f.s > L + 720) { f.rounds++; f.s = f.s - L; g.say("around"); g.emit("around"); const s = L - 2300, a = at(s); f.x = a.x; f.z = a.z; f.y = gatePath(s) + 6; f.h = a.h; f.bank = 0; f.pitch = 0; f.v = 110; f.s = s; f.gates = GATES.map(() => 0); return; }
+		if (f.s > L + 720) { f.rounds++; f.s = f.s - L; g.say("around"); g.emit("around"); const s = L - 1950, a = at(s); f.x = a.x; f.z = a.z; f.y = gatePath(s) + 6; f.h = a.h; f.bank = 0; f.pitch = 0; f.v = 110; f.s = s; f.gates = GATES.map(() => 0); return; }
 	}
 	if (f.y < ground(f.x, f.z) + 1.4) { crash(g, "ground"); }
 }
