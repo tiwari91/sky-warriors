@@ -9,17 +9,19 @@ export const LIFE = {
 	teacher: { ...full, h: 1.79, skin: "#8f5d3d", hair: "#1a1310", shirt: "#5d673c", shorts: "#5d673c", shoe: "#1b1b1a", kit: "suit", tag: "VIRK", patch: "kite" },
 	doctor: { ...full, h: 1.65, skin: "#c08a62", hair: "#241914", shirt: "#f4f5f2", shorts: "#3b5563", cloth: "#4a93a0", edge: "#2b3034", shoe: "#2a2420", kit: "coat" },
 	naina: { ...full, h: 1.67, skin: "#b8825a", hair: "#20140f", shirt: "#1b8a86", shorts: "#f0e4cb", cloth: "#f0a12f", edge: "#f3d27a", shoe: "#b0793c", kit: "kurti" },
-	rohan: { ...full, h: 1.76, skin: "#a26b46", hair: "#1a1210", shirt: "#d98e4a", shorts: "#3f4a63", edge: "#fff4dc", shoe: "#4a3326", kit: "shirt" }
+	rohan: { ...full, h: 1.76, skin: "#a26b46", hair: "#1a1210", shirt: "#d98e4a", shorts: "#3f4a63", edge: "#fff4dc", shoe: "#4a3326", kit: "shirt" },
+	rookie: { ...full, h: 1.72, skin: "#9c6644", hair: "#17110f", shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", kit: "suit", tag: "MANNU", patch: "kite" },
+	child: { ...full, h: 1.18, skin: "#ad754e", hair: "#1d1310", shirt: "#f4f5f2", shorts: "#2f4d7a", edge: "#c8372d", shoe: "#1b1b1a", kit: "shirt" }
 };
 const LOOK = {
 	aditya: { h: 1.77, skin: "#a97049", hair: "#1b1310", helmet: "#3f74c9", home: "#4f86a8", festive: "#7a2f3a" },
 	tara: { h: 1.68, skin: "#b27c55", hair: "#1d130f", helmet: "#8a55b8", home: "#d9a32f", festive: "#2f5d8a" }
 };
 export const faceOf = (look, age) => look + (age >= 48 ? 3 : age >= 33 ? 2 : 1), helmetOf = look => LOOK[look].helmet;
-// The player. clothes: pilot (with helmet), suit, home, kurta.
+// The player. clothes: pilot (with helmet), suit, home, kurta, office.
 export function heroLook({ look, age = 22, first, call }, clothes = "suit") {
 	const l = LOOK[look], tag = first.toUpperCase().slice(0, 11), c = { ...full, face: faceOf(look, age), h: l.h, skin: l.skin, hair: l.hair, shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", tag, call: (call || first).toUpperCase().slice(0, 11), patch: "kite" };
-	if (clothes === "pilot") { return { ...c, kit: "pilot", glove: "#8d9176", helmet: l.helmet }; } if (clothes === "suit") { return { ...c, kit: "suit" }; }
+	if (clothes === "pilot") { return { ...c, kit: "pilot", glove: "#8d9176", helmet: l.helmet }; } if (clothes === "suit") { return { ...c, kit: "suit" }; } if (clothes === "office") { return { ...c, kit: "officer", shirt: "#a4c6e8", shorts: "#1d2a44", shoe: "#17181a", sidecap: true }; }
 	return clothes === "kurta" ? { ...c, kit: "kurta", shirt: "#f3ead8", shorts: "#f3ead8", vest2: l.festive, edge: "#e9c36a", shoe: "#5a3a2a" } : { ...c, kit: "shirt", shirt: l.home, shorts: "#3a4660", edge: "#fff4dc", shoe: "#e6e2da" };
 }
 // Cloth on the chest. S is the surface of the body, put adds a piece, box a small flat part.

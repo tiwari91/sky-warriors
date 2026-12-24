@@ -23,11 +23,13 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 
 ## Career
 
-The first screen has two ways to play. Quick play is one mission. Career is the whole life of one pilot, from the first lesson at 22. Chapters 1 to 3 are ready and take about 14 minutes.
+The first screen has two ways to play. Quick play is one mission. Career is the whole life of one pilot, from the first lesson at 22 to the last landing at 52 to 54. It has seven chapters and takes about 25 minutes.
 
-Four bars show skill, health, trust and family. Each choice shows which bars go up or down. A promotion needs years, skill and trust. A failed lesson repeats and never ends the career. The game saves after every step, only on this computer.
+Four bars show skill, health, trust and family. Each choice shows which bars go up or down. A promotion needs years, skill and trust. A failed lesson repeats and never ends the career. A pilot who is too tired rests until the doctor agrees. The game saves after every step, only on this computer.
 
-The third chapter takes you to one of three invented bases: snow, desert or a stormy coast. Each one changes the light, the weather and how the jet flies there.
+The third chapter takes you to one of three invented bases: snow, desert or a stormy coast. Each one changes the light, the weather and how the jet flies there. Later you lead a wing partner, send other pilots, and stand before a selection board. There are four endings.
+
+At the end you get a photo album with 6 to 8 pictures from your own flights and choices. D saves it as one picture. Then your trainee can become the next pilot, with a small present from you.
 
 ## Two jets
 
@@ -55,7 +57,7 @@ The heads and hands are sculpted. `tools/blender/heads.py` makes the files in `m
 
 ```bash
 npm test          # rules and pretend players, in Node
-npm run lives     # five kinds of careers: rank, length, bars
+npm run lives     # five kinds of careers: rank, length, ending, bars
 npm run balance   # three pretend players, many missions
 PLAYWRIGHT_FROM=<a package.json next to an installed playwright> npm run smoke
 ```

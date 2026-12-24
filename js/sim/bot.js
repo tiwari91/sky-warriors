@@ -51,11 +51,13 @@ function fly(g, r, k, plan, press) {
 	const p = at(f.s), to = beside(f.s + f.v * 1.8, 0); let aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n, y = p.floor + k.low + 12;
 	if (g.task && g.task.id === "lowfly") { y = p.floor + 24 + k.noise * 40; }
 	const w = f.lead; if (w) { if (w.off < 90) { if (Math.abs(w.ahead) > 14 + k.late * 40) { o[w.ahead > 0 ? "fast" : "slow"] = true; } return o; } aim = wrap(Math.atan2(w.sx + Math.sin(w.h) * 60 - f.x, -(w.sz - Math.cos(w.h) * 60 - f.z)) - f.h) + plan.n * 0.5; if (Math.abs(aim) > 0.09) { o[aim > 0 ? "right" : "left"] = true; } if (f.y - w.sy > 14) { o.down = true; } else if (w.sy - f.y > 14) { o.up = true; } o[w.ahead > 30 ? "fast" : w.ahead < -20 ? "slow" : "none"] = true; return o; }
-	const d = f.drone; if (d) { aim = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h) + plan.n * 0.6; y = d.y; if (d.hide && k.look > 0.5) { y = Math.max(y, p.floor + 70); aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n; } if (f.locked && r.chance(0.5) || r.chance(k.slip * 0.03)) { press("fire"); } }
+	const q = f.find; if (q && !q.found && q.s - f.s < 900 && q.s - f.s > -60) { aim = wrap(Math.atan2(q.x - f.x, -(q.z - f.z)) - f.h) + plan.n * 0.5; y = q.y + 45; }
+	const d = f.drone && !(f.drone.chase && g.task.obey) ? f.drone : null; if (d) { aim = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h) + plan.n * 0.6; y = d.y; if (d.hide && k.look > 0.5) { y = Math.max(y, p.floor + 70); aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n; } if (f.locked && r.chance(0.5) || r.chance(k.slip * 0.03)) { press("fire"); } }
 	if (Math.abs(aim) > 0.09) { o[aim > 0 ? "right" : "left"] = true; }
 	if (f.home) { o.slow = f.s > L - 1900; if (f.s > L - 60 && f.alt < 9 && r.chance(k.look)) { o.up = true; } if (Math.abs(aim) < 0.12) { o.left = o.right = false; } return o; }
 	const m = f.missile; if (m && m.d < 640) { plan.side ??= f.lat > 0 ? "left" : "right"; if (Math.abs(f.lat) > p.w * 0.6) { plan.side = f.lat > 0 ? "left" : "right"; } o.left = o.right = false; if (!r.chance(k.slip * 0.6)) { o[plan.side] = true; } if (m.d < 430 - k.late * 200 || r.chance(k.slip * 0.05)) { press("flare"); } }
 	const danger = ground(f.x + Math.sin(f.h) * f.v * 1.2, f.z - Math.cos(f.h) * f.v * 1.2) + 16 > f.y;
 	if (danger) { o.up = true; } else if (y - f.y > 14) { o.up = true; } else if (f.y - y > 14) { o.down = true; }
+	if (f.wing && g.task.hold && !f.wing.done) { o.slow = f.v > 118; return o; }
 	o.fast = !d && !m && f.s < AT.missile; return o;
 }

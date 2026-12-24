@@ -57,12 +57,13 @@ export class View {
 	reset(g) {
 		const id = g ? g.jet.id : "cheel"; this.jet = this.jets[id]; for (const k in this.jets) { this.jets[k].root.visible = k === id; } this.big = id === "garuda";
 		this.puffs.clear(); this.trails.forEach(t => t.clear()); this.pool.visible = false; this.phase = ""; this.lookOut = false; this.cover = 1; this.camReady = false; this.endAt = null; this.shake = 0; this.flash.intensity = 0; this.coneT = 9; this.wheelTurn = 0; this.picked = null; this.jet.arms.forEach(a => { a.visible = true; });
-		this.driver.root.visible = this.guard.root.visible = true; if (g && g.task) { this.jet.seat(helmetOf(g.task.look || "aditya")); } if (this.lead) { this.lead.root.visible = this.slot.visible = false; } this.prev = null; this.old = null;
+		this.driver.root.visible = this.guard.root.visible = true; if (g && g.task) { this.look = g.task.look || "aditya"; this.jet.seat(helmetOf(this.look)); } this.calmSky(); if (this.lead) { this.lead.root.visible = this.slot.visible = false; } this.prev = null; this.old = null;
 		this.pilots.forEach((p, i) => p.at(-155.6 + i * 2.6, 0.06, 10, Math.PI)); this.who.ops.at(-147.9, 0.06, 8.6); this.who.ops.face(-153, 10, 9); this.who.fuel.at(-104.6, 0.06, 48.6, -Math.PI / 2); this.who.engine.at(-99, 0.06, 48.6, 0); this.who.marshal.at(-72, 0.06, 45, Math.PI / 2);
 		for (const a of [ ...this.pilots, ...Object.values(this.who) ]) { a.root.visible = true; a.last = null; } this.who.wso.root.visible = this.big; this.who.wso.at(-158.1, 0.06, 10.6, Math.PI);
 	}
+	calmSky() { if (this.mate) { this.mate.root.visible = false; } if (this.drop) { this.drop.root.visible = false; this.drop.root.scale.setScalar(1); } }
 	// For the scenes of the career: only the place, and one jet asleep on the apron.
-	empty() { for (const a of [ ...this.pilots, ...Object.values(this.who), this.driver, this.guard ]) { a.root.visible = false; } for (const m of [ ...this.drones, ...this.rockets, ...this.gates, this.enemy, this.plane, this.mist, this.hose, this.pool, this.ring, this.cone, this.wind.mesh ]) { m.visible = false; } this.trails.forEach(t => t.clear()); this.puffs.clear(); this.rumble = 0; this.shake = 0; if (this.lead) { this.lead.root.visible = this.slot.visible = false; } }
+	empty() { for (const a of [ ...this.pilots, ...Object.values(this.who), this.driver, this.guard ]) { a.root.visible = false; } for (const m of [ ...this.drones, ...this.rockets, ...this.gates, this.enemy, this.plane, this.mist, this.hose, this.pool, this.ring, this.cone, this.wind.mesh ]) { m.visible = false; } this.trails.forEach(t => t.clear()); this.puffs.clear(); this.rumble = 0; this.shake = 0; this.calmSky(); if (this.lead) { this.lead.root.visible = this.slot.visible = false; } }
 	park(id, helmet) { this.jet = this.jets[id]; for (const k in this.jets) { this.jets[k].root.visible = k === id; } this.big = id === "garuda"; const J = this.jet; J.root.position.set(JET.x - (this.big ? 6 : 0), 0.06, JET.z); J.root.rotation.set(0, -Math.PI / 2, 0); J.body.position.set(0, 0, 0); J.body.rotation.set(0, 0, 0); J.gear.visible = true; J.wheelsOut(1); J.arms.forEach(a => { a.visible = true; }); J.fault("", 0); J.glow(0, 0); J.pilot.visible = false; if (helmet) { J.seat(helmet); } this.tanker.root.position.set(-108, 0.06, 74); this.tanker.root.rotation.set(0, 0, 0); this.phase = ""; }
 	// Things that happen once.
 	event(e, g) {
@@ -81,6 +82,7 @@ export class View {
 		if (e.type === "cough" || e.type === "dry") { P.burst(j.x, j.y + 2, j.z, 14, 6, { size: 3, grow: 2, life: 1.2, colour: "#3a3638", alpha: 0.7 }); this.shake = 0.8; }
 		if (e.type === "around" || e.type === "again") { this.camReady = false; this.trails.forEach(t => t.clear()); }
 		if (e.type === "bridge") { this.shake = 0.6; }
+		if (e.type === "jump") { this.drop ||= this.canopy(); this.drop.root.position.set(e.x, e.y + 14, e.z); this.drop.root.visible = true; this.drop.t = 0; P.burst(e.x, e.y, e.z, 26, 16, { size: 12, grow: 2, life: 2, colour: "#6a6064", to: "#9a9296", alpha: 0.6, drag: 1.4 }); }
 		if (e.type === "hop") { this.camReady = false; this.prev = null; this.trails.forEach(k => k.clear()); }
 	}
 	set(pos, look, fov, roll = 0) { const c = this.cam; c.pos.copy(pos); c.look.copy(look); c.fov = fov; c.roll = roll; }
@@ -213,7 +215,7 @@ export class View {
 		if (!f.air && f.v > 4) { P.add(q.x, 1.2, q.z + 10, { size: 2.4, grow: 3, life: 1.2, colour: "#d9d3c8", alpha: 0.16, v: [ (Math.random() - 0.5) * 5, 1, 14 ] }); }
 		if (f.dry && Math.random() < 0.3) { P.add(q.x - fx * 9, q.y, q.z - fz * 9, { size: 2, grow: 3, life: 1.4, colour: "#4a4648", alpha: 0.4 }); }
 
-		if (f.lead) { this.leader(f, dt, t); }
+		if (f.lead) { this.leader(f, dt, t); } if (f.wing) { this.wingman(f, dt, t); } if (f.find) { this.search(f, dt, t); }
 		// Drones.
 		this.drones.forEach((m, i) => { const d = f.drones[i]; m.visible = !!d && d.alive; if (!m.visible) { return; } tintDrone(m, d.kind); m.position.set(d.x, d.y, d.z); m.rotation.set(0, -d.h, -(d.roll || 0)); m.children[1].rotation.z = t * 40; if (Math.random() < 0.6) { P.add(d.x - Math.sin(d.h) * 6, d.y, d.z + Math.cos(d.h) * 6, { size: 2.2, grow: 1.5, life: 1, colour: "#8a7f98", alpha: 0.32 }); } });
 		this.rockets.forEach((m, i) => { const r = f.shots[i]; m.visible = !!r && r.t < 3; if (!m.visible) { return; } m.position.set(r.x, r.y, r.z); m.lookAt(r.x - r.dx, r.y - r.dy, r.z - r.dz); m.scale.setScalar(1.5); for (let k = 0; k < 3; k++) { P.add(r.x - r.dx * k * 2, r.y - r.dy * k * 2, r.z - r.dz * k * 2, { size: 2, grow: 2.4, life: 1.1, colour: k ? "#ffffff" : "#ffd08a", to: "#dfe3ea", alpha: 0.6 }); } });
@@ -228,6 +230,24 @@ export class View {
 		const m = f.lead, L1 = this.lead, k = 1 - Math.exp(-18 * dt), first = !L1.root.visible; L1.root.visible = this.slot.visible = true; if (first) { this.lx = V(m.x, m.y, m.z); this.sx = V(m.sx, m.sy, m.sz); this.lb = m.bank; } this.lx.lerp(V(m.x, m.y, m.z), first ? 1 : Math.min(1, k * 1.4)); this.sx.lerp(V(m.sx, m.sy, m.sz), k); this.lb = damp(this.lb, m.bank, 8, dt);
 		L1.root.position.copy(this.lx); L1.root.position.y -= 1.7; L1.root.rotation.set(0, -m.h, 0); L1.body.rotation.set(0, 0, -this.lb); L1.body.position.set(-Math.sin(this.lb) * L1.mid, L1.mid - Math.cos(this.lb) * L1.mid, 0); L1.glow(0.5, t);
 		this.slot.position.copy(this.sx); this.slot.rotation.y = -m.h; this.slot.rotation.z = t * 0.5; this.slot.material.color.set(m.in ? "#6fe08a" : "#ffd45a"); this.slot.material.opacity = m.in ? 0.4 + 0.15 * Math.sin(t * 8) : 0.85;
+	}
+	// A parachute with somebody under it. down: the cloth already lies on the ground.
+	canopy() {
+		const root = new THREE.Group(), b = new Builder(), n = 12, R = 5.2; for (let i = 0; i < n; i++) { const g = new THREE.SphereGeometry(R, 3, 7, i / n * 6.2832, 6.2832 / n, 0, Math.PI * 0.42); g.scale(1, 0.72, 1); b.add(g, i % 2 ? "#ff7a24" : "#fff4dc", 0, 0, 0); const h = g.clone(), x = h.index.array; for (let k = 0; k < x.length; k += 3) { const q = x[k]; x[k] = x[k + 1]; x[k + 1] = q; } b.add(h, i % 2 ? "#c85a14" : "#d9cfb8", 0, 0, 0); }
+		for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, x = Math.sin(a) * R * 0.95, z = Math.cos(a) * R * 0.95, l = Math.hypot(R * 0.95, 8.2); b.tube(0.03, 0.03, l, "#e8e2d2", x / 2, -3.2, z / 2, Math.atan2(z, 8.2), 0, -Math.atan2(x, 8.2), 4); }
+		b.pill(0.34, 1.1, "#66713f", 0, -8.4, 0).ball(0.3, "#c8372d", 0, -7.4, 0); const m = b.mesh(matte); root.add(m); root.visible = false; this.sc.scene.add(root); return { root, t: 0 };
+	}
+	// Second jet: your wing partner, or somebody you lead home.
+	wingman(f, dt, t) {
+		const w = f.wing; this.mate ||= (() => { const j = makeJet(); j.wheelsOut(0); j.root.visible = false; this.sc.scene.add(j.root); return j; })(); const J = this.mate, first = !J.root.visible, on = w.mode !== "gone"; if (this.drop?.root.visible) { const d = this.drop, r = d.root; d.t += dt; r.position.y = Math.max(ground(r.position.x, r.position.z) + 9, r.position.y - 9 * dt); r.rotation.set(0.12 * Math.sin(d.t * 1.4), d.t * 0.2, 0.12 * Math.cos(d.t * 1.1)); }
+		if (!on) { J.root.visible = false; return; } if (first) { J.seat(w.who === "trainee" ? helmetOf(this.look === "aditya" ? "tara" : "aditya") : CAST[w.who]?.helmet || "#4f86c8"); this.wx = V(w.x, w.y, w.z); this.wh = w.h; this.wb = 0; } J.root.visible = true; if (this.wx.distanceTo(V(w.x, w.y, w.z)) > 260) { this.wx.set(w.x, w.y, w.z); }
+		this.wx.lerp(V(w.x, w.y, w.z), 1 - Math.exp(-14 * dt)); this.wh = turnTo(this.wh, w.h, 8, dt); this.wb = damp(this.wb, w.bank, 7, dt); J.root.position.copy(this.wx); J.root.position.y -= 1.7; J.root.rotation.set(0, -this.wh, 0); J.body.rotation.set(0, 0, -this.wb); J.body.position.set(-Math.sin(this.wb) * J.mid, J.mid - Math.cos(this.wb) * J.mid, 0); J.wheelsOut(f.home ? 1 : 0); J.glow(0.5, t);
+		if (w.mode === "hit" || w.saved && !f.home) { this.puffs.add(w.x - Math.sin(w.h) * 7, w.y, w.z + Math.cos(w.h) * 7, { size: 3, grow: 2.6, life: 1.8, colour: w.saved ? "#b9b4b4" : "#4a4246", to: "#8f8c92", alpha: w.saved ? 0.22 : 0.5 }); }
+	}
+	// Orange smoke by the river, and a parachute on the ground.
+	search(f, dt, t) {
+		const q = f.find, r = (this.drop ||= this.canopy()).root; if (!r.visible) { r.visible = true; } r.position.set(q.x + 6, q.y + 0.6, q.z); r.rotation.set(0.5, 0.4, 0.9); r.scale.set(1.3, 0.5, 1.3); if (Math.hypot(f.x - q.x, f.z - q.z) > 2600) { return; }
+		this.smokeT = (this.smokeT || 0) - dt; if (this.smokeT <= 0) { this.smokeT = 0.07; this.puffs.add(q.x, q.y + 2, q.z, { size: 7, grow: 3.2, life: 6, colour: "#ff7a1c", to: "#ffb070", alpha: 0.75, drag: 0.1, v: [ 5 + Math.random() * 3, 13 + Math.random() * 4, 2 ] }); } void t;
 	}
 	// The whole crew by the jet, for the report card.
 	endScene(g, dt, t) {

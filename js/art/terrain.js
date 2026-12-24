@@ -40,6 +40,24 @@ float crag(vec3 p){ return 1. - abs(2.*n3(p*.0125) - 1.) + .5*(1. - abs(2.*n3(p*
 	}; return m;
 }
 
+// The bay of the coast base: the flat land south and east of the runway. Bigger than zero is water.
+const BAY = { z: 452, x: 128 }, inBay = (x, z) => x > -480 && x < 480 && z < 2420 && z > -1010 && Math.max(z - BAY.z, x - BAY.x) > -26;
+function makeSea(river) {
+	const g = new THREE.PlaneGeometry(960, 3440, 48, 172).rotateX(-Math.PI / 2).translate(0, 0, 705), u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), t: river.uniforms.t, dim: river.uniforms.dim, sun: river.uniforms.sun };
+	const m = new THREE.ShaderMaterial({ fog: true, transparent: true, uniforms: u, vertexShader: `varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){ vec3 p = position; float d = max(p.z - ${BAY.z}., p.x - ${BAY.x}.); p.y = mix(.22, 1.3, smoothstep(0., 260., d)); w = p; vec4 mvPosition = modelViewMatrix * vec4(p,1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}`,
+		fragmentShader: `uniform float t, dim; uniform vec3 sun; varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>
+float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ float d = max(w.z - ${BAY.z}., w.x - ${BAY.x}.) + (n(w.xz*.021) - .5)*26. + (n(w.xz*.09) - .5)*7.; if (d < -17.) discard;
+	float far = length(cameraPosition - w), k = 1. - smoothstep(300., 1800., far), a = n(w.xz*.05 + vec2(t*.5, t*.3)), b = n(w.xz*.19 - vec2(t*.6, t*.9)), c2 = n(w.xz*.7 + vec2(t, -t)); vec3 v = normalize(cameraPosition - w), nn = normalize(vec3((a-.5)*.5 + (b-.5)*.5*k, 1., (b-.5)*.5 + (c2-.5)*.35*k));
+	float fr = pow(1. - max(dot(v, nn), 0.), 4.), gl = pow(max(dot(reflect(-sun, nn), v), 0.), 40.); vec3 c = mix(vec3(.12,.50,.50), vec3(.03,.19,.29), smoothstep(0., 170., d)); c = mix(c, vec3(.50,.66,.82), fr*.8); c += gl*vec3(1.,.95,.85)*2.2;
+	float wave = sin(d*.32 + t*1.1 + a*5.), foam = smoothstep(26., 0., d)*smoothstep(.35, 1., wave + b*.5) + smoothstep(5., 0., abs(d - 1. - 2.*sin(t*.7 + a*3.))) + smoothstep(.80, .92, a*.6 + b*.5)*.5*k; c = mix(c, vec3(.92,.96,1.), clamp(foam, 0., 1.)*.85);
+	vec3 sand = mix(vec3(.62,.52,.37), vec3(.36,.30,.23), smoothstep(-9., 0., d)) * (.9 + .2*c2); float dry = 1. - smoothstep(-1.5, .5, d); c = mix(c, sand, dry); gl_FragColor = vec4(c*max(dim, .2*dry + dim*(1. - dry))*1.25, smoothstep(-17., -9., d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
+	const root = new THREE.Group(), sea = new THREE.Mesh(g, m); sea.renderOrder = 1; root.add(sea); const b = new Builder(), lamp = new Builder(), boat = (x, z, r, col) => { const k = Math.cos(r), s = Math.sin(r), P = (px, pz) => [ x + px * k + pz * s, z - px * s + pz * k ]; b.add(new THREE.SphereGeometry(1, 14, 7, 0, 6.2832, Math.PI / 2, Math.PI / 2), col, x, 2.5, z, 0, r, 0, [ 1.7, 1.7, 5 ]).add(new THREE.TorusGeometry(1, 0.07, 6, 20).rotateX(Math.PI / 2), "#f3ead8", x, 2.5, z, 0, r, 0, [ 1.7, 1, 5 ]); const [ hx, hz ] = P(0, 1.6), [ mx, mz ] = P(0, -0.8); b.round(1.7, 1.6, 2, 0.15, "#fff4dc", hx, 3.2, hz, 0, r, 0).round(2.1, 0.2, 2.5, 0.08, "#c8372d", hx, 4.1, hz, 0, r, 0).tube(0.07, 0.05, 5, "#6a4a34", mx, 5, mz); lamp.ball(0.3, "#ffd98a", mx, 7.6, mz); };
+	boat(-46, 560, 0.7, "#2f6fd0"); boat(-92, 640, 1.9, "#d8322b"); boat(176, 380, 0.3, "#2e8f7a"); boat(168, 210, -0.5, "#d9862f"); boat(196, 40, 0.2, "#2f6fd0"); boat(112, 720, 2.6, "#8a4f9a");
+	const X = 152, Z = 482; b.tube(9, 6, 2.6, "#6d665f", X, 1.4, Z, 0, 0, 0, 12); for (let i = 0; i < 5; i++) { b.tube(3.1 - i * 0.28, 2.82 - i * 0.28, 4.2, i % 2 ? "#c8372d" : "#fbf6ea", X, 4.8 + i * 4.2, Z, 0, 0, 0, 20); } b.tube(2.5, 2.5, 0.4, "#33383f", X, 24, Z, 0, 0, 0, 20).tube(1.5, 0.1, 1.8, "#c8372d", X, 27.4, Z, 0, 0, 0, 16); lamp.tube(1.1, 1.1, 2.3, "#fff0b8", X, 25.3, Z, 0, 0, 0, 14); const lights = lamp.mesh(new THREE.MeshBasicMaterial({ vertexColors: true }), { cast: false });
+	const beam = new THREE.Mesh(new THREE.ConeGeometry(13, 170, 24, 1, true).translate(0, -85, 0).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffeeb0", transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); beam.position.set(X, 25.3, Z); beam.onBeforeRender = () => { beam.rotation.y = u.t.value * 0.7; }; root.add(b.mesh(matte), lights, beam); root.visible = false; return root;
+}
+
 export function makeTerrain(scene) {
 	const group = new THREE.Group(); scene.add(group);
 	const n = nx * nz, nor = new Float32Array(n * 3), col = new Float32Array(n * 3), ext = new Float32Array(n * 3), H = (i, j) => HEIGHT[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))];
@@ -92,9 +110,10 @@ export function makeTerrain(scene) {
 		if (s > 1500 && s < L - 2400 && rng.next() < 0.5) { const p = at(s + 180), side = p.river > 0 ? -1 : 1; for (let i = 0; i < 9; i++) { const a = s + 120 + rng.next() * 140, b = beside(a, side * (58 + rng.next() * 60)); V.push([ b.x, b.z, side * 80, a, p ]); if (i < 6) { const c = beside(s + 60 + rng.next() * 60, side * (50 + rng.next() * 50)); Y.push([ c.x, c.z, side * 80, a, p ]); } } }
 		const put = (geo, list, size, ok, sink = 0.4) => {
 			const good = list.filter(ok); if (!good.length) { return; }
-			const m = new THREE.InstancedMesh(geo, matP, good.length);
-			good.forEach(([ x, z ], i) => { const k = size * (0.7 + rng.next() * 0.75); o.position.set(x, land(x, z) - sink, z); o.rotation.set(0, rng.next() * 6.28, 0); o.scale.set(k, k * (0.85 + rng.next() * 0.4), k); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, tint.setScalar(0.78 + rng.next() * 0.4)); });
-			m.castShadow = true; m.computeBoundingSphere(); group.add(m); if (geo === pine) { pines.push(m); }
+			// Pines that stand where the bay of the coast base is get their own piece, so that they can be hidden there.
+			const two = geo === pine ? [ good.filter(q => !inBay(q[0], q[1])), good.filter(q => inBay(q[0], q[1])) ] : [ good, [] ], pair = two.map(a => a.length ? new THREE.InstancedMesh(geo, matP, a.length) : null), at2 = [ 0, 0 ];
+			good.forEach(([ x, z ]) => { const w = geo === pine && inBay(x, z) ? 1 : 0, m = pair[w], i = at2[w]++; const k = size * (0.7 + rng.next() * 0.75); o.position.set(x, land(x, z) - sink, z); o.rotation.set(0, rng.next() * 6.28, 0); o.scale.set(k, k * (0.85 + rng.next() * 0.4), k); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, tint.setScalar(0.78 + rng.next() * 0.4)); });
+			pair.forEach((m, w) => { if (!m) { return; } m.castShadow = true; m.computeBoundingSphere(); group.add(m); m.userData.wet = w === 1; if (geo === pine) { pines.push(m); } });
 		};
 		const slope = (x, z) => Math.hypot(land(x + 8, z) - land(x - 8, z), land(x, z + 8) - land(x, z - 8)) / 16, wet = (x, z, a, lat) => Math.abs(lat - at(a).river) < 40;
 		const base = (x, z) => x > -260 && x < 130 && z < 420 && z > -1080 || Math.abs(x) < 80 && z > 0 && z < 1500;
@@ -122,5 +141,6 @@ export function makeTerrain(scene) {
 			for (const T of [ [ A, B, M ], [ A, M, g0 ], [ B, g1, M ], [ g0, M, g1 ] ]) { const e = new THREE.Vector3(...T[1]).sub(new THREE.Vector3(...T[0])), f = new THREE.Vector3(...T[2]).sub(new THREE.Vector3(...T[0])), nn = e.cross(f).normalize(); if (nn.x * Math.cos(m) + nn.z * Math.sin(m) > 0) { nn.negate(); } const d = Math.max(0, Math.min(1, nn.dot(SUNDIR) * 0.8 + 0.45)); for (const v of T) { pk.push(...v); pc.push(...mixc(hz, mixc(dk, lit, d), smooth(60, 900, v[1]) * (r ? 0.62 : 0.8))); } } } }
 	const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pk, 3)); pg.setAttribute("color", new THREE.Float32BufferAttribute(pc, 3));
 	const far = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); far.frustumCulled = false; group.add(far);
-	return { group, river, far, pines, flag: group.userData.flag };
+	let bay = null; const sea = on => { if (on && !bay) { bay = makeSea(river); group.add(bay); } if (bay) { bay.visible = on; } };      // made when somebody first goes to the coast
+	return { group, river, far, pines, sea, flag: group.userData.flag };
 }

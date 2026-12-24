@@ -70,6 +70,8 @@ export function person(kind) {
 	dressTorso(t, c, H, torso, wide);
 	if (sculpted) { t.tube(H * 0.034, H * 0.041, H * 0.10, c.skin, 0, torso + H * 0.035, H * 0.006, 0.06); } else { t.tube(H * 0.032, H * 0.036, H * 0.06, c.skin, 0, torso + H * 0.03, 0); }
 	if (c.vest) { t.ball(wide * 0.62, c.skin, 0, torso * 0.98, -wide * 0.2, [ 1.05, 0.5, 0.75 ]); }
+	// The slope from the neck to the shoulder.
+	for (const s of [ -1, 1 ]) { t.add(new THREE.CapsuleGeometry(H * 0.036, H * 0.085, 6, 16), c.shirt, s * H * 0.07, torso * 0.915, H * 0.003, 0, 0, s * (Math.PI / 2 - 0.3), [ 1, 1, 1.25 ]); }
 	const chest = mk(t);
 	const p = new Builder(); p.add(new THREE.CapsuleGeometry(H * 0.082, H * 0.05, 4, 12), c.shorts, 0, 0, 0, 0, 0, Math.PI / 2, [ 0.95, 1, 0.9 ]); dressHips(p, c, H);
 	const pelvis = mk(p), hd = new THREE.Group(), top = sculpted ? sculptHead(c.face || kind) : null, hm = sculpted ? top.root : mk(headWith(c, headR));
@@ -87,7 +89,7 @@ export function person(kind) {
 	};
 	const limb = {};
 	for (const s of [ "R", "L" ]) {
-		limb["uarm" + s] = seg("uarm" + s, H * 0.031, H * 0.026, armU, c.vest ? c.skin : c.skin, c.vest ? null : (b, l) => b.tube(H * 0.044, H * 0.04, l * (c.sleeves ? 1 : 0.62), c.shirt, 0, c.sleeves ? 0 : -l * 0.22, 0).ball(H * 0.045, c.shirt, 0, -l * 0.5, 0, 1, 10).ball(c.sleeves ? H * 0.039 : 0.001, c.shirt, 0, l * 0.5, 0, 1, 10));
+		limb["uarm" + s] = seg("uarm" + s, H * 0.031, H * 0.026, armU, c.vest ? c.skin : c.skin, c.vest ? null : (b, l) => b.tube(H * 0.0385, H * 0.0385, l * (c.sleeves ? 1 : 0.62), c.shirt, 0, c.sleeves ? 0 : -l * 0.22, 0, 0, 0, 0, 16).ball(H * 0.0385, c.shirt, 0, -l * 0.5, 0, 1, 16).ball(c.sleeves ? H * 0.0385 : 0.001, c.shirt, 0, l * 0.5, 0, 1, 10));
 		limb["farm" + s] = seg("farm" + s, H * 0.026, H * 0.02, armL, c.skin, (b, l) => (c.sleeves ? b.tube(H * 0.036, H * 0.031, l * 0.92, c.shirt, 0, -l * 0.04, 0) : b).ball(sculpted ? H * 0.02 : H * 0.031, c.skin, 0, l / 2 + (sculpted ? 0 : H * 0.014), 0, [ 0.85, 1.2, 0.7 ], 8));
 		limb["thigh" + s] = seg("thigh" + s, H * 0.05, H * 0.041, legU, c.shorts);
 		limb["shin" + s] = seg("shin" + s, H * (c.trousers ? 0.042 : 0.034), H * (c.trousers ? 0.038 : 0.025), legL, c.trousers ? c.shorts : c.skin);
@@ -124,7 +126,7 @@ export function person(kind) {
 		hd.rotation.set(q.nod || 0, q.look || 0, q.tilt || 0, "YXZ");
 		for (const s of [ "R", "L" ]) {
 			const k = s === "R" ? 1 : -1;
-			A.set(k * shW * 1.12, torso * 0.9, 0).applyMatrix4(chest.matrix); const sh = A.clone();
+			A.set(k * shW * 1.12, torso * 0.862, 0).applyMatrix4(chest.matrix); const sh = A.clone();
 			const h = q["hand" + s]; V(h, B); const hand = B.clone();
 			K.set(k * 0.75, -0.7, 0.55); if (q.elbow) { K.set(k * q.elbow[0], q.elbow[1], q.elbow[2]); }
 			two(limb["uarm" + s], limb["farm" + s], sh, hand, armU, armL, K.clone());

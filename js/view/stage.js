@@ -5,20 +5,22 @@ import { faceOf, helmetOf, heroLook } from "../art/family.js";
 import { loadHeads } from "../art/heads.js";
 import { Builder, matte } from "../art/kit.js";
 import { POSES } from "../art/poses.js";
+import { away, other } from "../sim/career.js";
 import { SITE, getSet, hideSets } from "../art/sets.js";
 import { Actor } from "./view.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const EVENING = { wings: "evening", wedding: "evening", callsign: "evening" }, NIGHT = { night: "night", hospital: "night" };
+const EVENING = { wings: "evening", wedding: "evening", callsign: "evening", missing: "evening", saturday: "evening", before: "night", gift: "evening", end: "evening", guide: "evening", last: "evening" }, NIGHT = { night: "night", hospital: "night" };
 export class Stage {
 	constructor(view, weather) { this.view = view; this.weather = weather; this.actors = new Map(); this.cast = []; this.on = false; this.t = 0; }
 	// Heads of the family are only loaded when a career starts.
-	heads(c) { return loadHeads([ "maa", "papa", "teacher", "doctor", "naina", "rohan", ...c ? [ faceOf(c.look, c.age) ] : [ "aditya1", "tara1" ] ]); }
+	heads(c) { return loadHeads([ "maa", "papa", "teacher", "doctor", "naina", "rohan", "rookie", "child", "aditya1", "tara1", ...c ? [ 2, 3 ].map(i => c.look + i) : [] ]); }
 	actor(who, clothes, c) {
-		const mine = who === "hero", key = mine ? [ c.look, faceOf(c.look, c.age), c.first, c.call, clothes ].join("|") : CAST[who]?.helmet ? `${who}|${clothes}` : who; if (!this.actors.has(key)) { const a = new Actor(mine ? heroLook(c, clothes) : CAST[who]?.helmet && clothes !== "pilot" ? { ...CAST[who], face: who, kit: "suit", helmet: "", glove: "" } : who, this.view.sc.scene); a.key = key; this.actors.set(key, a); if (who === "ops") { const pad = new Builder().box(0.3, 0.02, 0.4, "#8a5a3a", 0, 0, 0).box(0.26, 0.03, 0.34, "#fbf8ee", 0, 0.01, 0.01).mesh(matte); pad.position.set(0, 0.2, -0.08); pad.rotation.x = 0.7; a.p.anchors.handL.add(pad); a.grip = { L: "fist" }; } }
+		if (who === "trainee") { c = { look: c.look === "aditya" ? "tara" : "aditya", age: 22, first: other(c), call: "" }; }
+		const mine = who === "hero" || who === "trainee", key = mine ? [ c.look, faceOf(c.look, c.age), c.first, c.call, clothes ].join("|") : CAST[who]?.helmet ? `${who}|${clothes}` : who; if (!this.actors.has(key)) { const a = new Actor(mine ? heroLook(c, clothes) : CAST[who]?.helmet && clothes !== "pilot" ? { ...CAST[who], face: who, helmet: "", glove: "", ...clothes === "home" ? { kit: "shirt", shirt: "#c98a3c", shorts: "#4a4238", edge: "#fff4dc", shoe: "#5a3a2a" } : { kit: "suit" } } : who, this.view.sc.scene); a.key = key; this.actors.set(key, a); if (who === "ops") { const pad = new Builder().box(0.3, 0.02, 0.4, "#8a5a3a", 0, 0, 0).box(0.26, 0.03, 0.34, "#fbf8ee", 0, 0.01, 0.01).mesh(matte); pad.position.set(0, 0.2, -0.08); pad.rotation.x = 0.7; a.p.anchors.handL.add(pad); a.grip = { L: "fist" }; } }
 		return this.actors.get(key);
 	}
-	theme(n, c) { return SITE[n.place][1] > 100 || !c.place ? EVENING[n.id] || NIGHT[n.id] || "day" : n.id === "wedding" ? "evening" : c.place; }
+	theme(n, c) { const far = away(c); return SITE[n.place][1] > 100 || !far ? EVENING[n.id] || NIGHT[n.id] || "day" : n.id === "wedding" ? "evening" : far; }
 	// cast: "person:pose:clothes". jet: which one stands on the apron.
 	show(n, c, { jet = "cheel", cast = n.cast, mood = "calm" } = {}) {
 		this.on = true; this.n = n; this.t = 0; this.base = mood; const set = this.set = getSet(this.view.sc.scene, n.place), S = set.site; hideSets(); set.root.visible = true; for (const a of this.actors.values()) { a.root.visible = false; }
@@ -40,7 +42,7 @@ export class Stage {
 			const busy = [ "phone", "sit", "board", "salute", "dance" ].includes(q.base), talk = q === a && !this.quiet && t - this.line < 2.4 && !busy, name = q.base === "sit" ? "chair" : talk ? "talk" : q.base; q.pose((POSES[name] || POSES.stand)(t + i * 1.7), dt); if (q.seat) { q.seat.visible = q.base === "sit"; } if (q.phone) { q.phone.visible = q.base === "phone"; } if (q.p.helmet) { q.p.helmet.visible = true; }
 			if (q.base !== "sit") { const yaw = this.set.site[3] + Math.PI, to = a && q !== a ? yaw + THREE.MathUtils.clamp((q.lx - a.lx) * 0.6, -0.75, 0.75) : yaw - q.lx * 0.32; q.yaw += (to - q.yaw) * (1 - Math.exp(-5 * dt)); q.root.rotation.y = q.yaw; }
 		});
-		this.aim(false, dt); this.view.shot(dt); this.weather.update(dt);
+		this.aim(false, dt); this.view.time += dt; this.view.land.river.uniforms.t.value = this.view.time; this.view.shot(dt); this.weather.update(dt);
 	}
 	aim(now, dt = 0) {
 		const N = this.cast.length, a = this.cast.find(q => q.who === this.speaker), v = this.view, R = this.set.root, drift = Math.sin(this.t * 0.22) * 0.1; this.cut = now ? 1 : Math.min(1, (this.cut ?? 1) + dt / 0.9);
@@ -52,6 +54,8 @@ export class Stage {
 	// A small picture for the album, taken from the front of the group.
 	photo() {
 		const v = this.view, keep = { p: this.eye.p.clone(), l: this.eye.l.clone(), f: this.eye.f }, N = this.cast.length; this.eye = { p: V(0.3, 1.45, 3.3 + Math.max(0, N - 2) * 0.55), l: V(0, 1.12, 0), f: 36 }; const R = this.set.root; v.set(R.localToWorld(this.eye.p.clone()), R.localToWorld(this.eye.l.clone()), 36); v.shot(0); v.render({ phase: "scene" });
-		const src = v.sc.renderer.domElement, o = document.createElement("canvas"); o.width = 480; o.height = 320; const g = o.getContext("2d"), k = Math.max(480 / src.width, 320 / src.height), sw = 480 / k, sh = 320 / k; g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, 480, 320); this.eye = keep; return o.toDataURL("image/jpeg", 0.8);
+		this.eye = keep; return this.grab();
 	}
+	// What was drawn a moment ago, as a small picture.
+	grab() { const src = this.view.sc.renderer.domElement, o = document.createElement("canvas"); o.width = 480; o.height = 320; const g = o.getContext("2d"), k = Math.max(480 / src.width, 320 / src.height), sw = 480 / k, sh = 320 / k; g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, 480, 320); return o.toDataURL("image/jpeg", 0.8); }
 }

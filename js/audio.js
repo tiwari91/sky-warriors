@@ -58,6 +58,10 @@ export class Sound {
 			case "touch": this.noise(0, 0.35, 2300, 1.2, 0.5, "bandpass", 1300); if (e.q < 2) { this.tone(0, 100, 45, 0.3, 0.6); } break;
 			case "bolt": this.noise(0.35, 2.6, 260, 0.4, 0.9, "lowpass", 45); this.noise(0.5, 0.5, 700, 0.5, 0.35, "lowpass", 90); break;
 			case "veil": this.noise(0, 2.4, 380, 0.7, 0.5, "bandpass", 1300); break;
+			case "order": for (let i = 0; i < 3; i++) { this.tone(i * 0.26, 620, 470, 0.2, 0.15, "square"); } break;
+			case "jump": this.noise(0, 0.5, 900, 0.6, 0.6, "lowpass", 200); this.noise(0.5, 0.9, 500, 0.8, 0.4, "bandpass", 1500); break;
+			case "found": [ 523, 659, 784, 1047, 1319 ].forEach((f, i) => this.tone(i * 0.1, f, f, 0.26, 0.16, "triangle")); break;
+			case "shutter": this.noise(0, 0.05, 4200, 1.2, 0.3, "highpass"); this.noise(0.09, 0.06, 2600, 1.2, 0.24, "highpass"); break;
 			case "hop": this.noise(0, 0.6, 1200, 0.7, 0.2, "bandpass", 300); break;
 			case "end": (e.home ? [ 523, 659, 784, 1047, 784, 1047 ] : [ 392, 370, 349, 262 ]).forEach((f, i) => this.tone(0.1 + i * 0.12, f, f, 0.24, 0.17, "triangle")); break;
 			default: break;

@@ -10,7 +10,7 @@ export const THEMES = {
 	night: { ...DAY, hemi: [ "#5f79b5", "#3a4358", 1.0 ], sun: [ "#a9bfee", 0.85 ], fog: [ "#1c2944", 200, 4200 ], tone: "#1a2440", far: "#2c3b5c", dim: 0.14, night: 1, glow: 1 },
 	snow: { ...DAY, hemi: [ "#d5e4f8", "#c9d3e2", 2.35 ], sun: [ "#f3efe8", 2.1 ], fog: [ "#d3deec", 120, 3600 ], tone: "#eaf0fa", far: "#eef4ff", cold: 1, rain: "snow" },
 	desert: { ...DAY, hemi: [ "#f4deb8", "#c99a62", 2.0 ], sun: [ "#ffd394", 3.7 ], fog: [ "#e3c698", 300, 5200 ], tone: "#ffe6bd", far: "#e8bd8c", dust: 1, rain: "sand" },
-	coast: { ...DAY, hemi: [ "#7088b8", "#48506a", 1.35 ], sun: [ "#b4c4ea", 1.0 ], fog: [ "#25324c", 150, 3400 ], tone: "#1d2a46", far: "#30405f", dim: 0.18, night: 0.25, rain: "rain", glow: 1 }
+	coast: { ...DAY, hemi: [ "#7088b8", "#48506a", 1.35 ], sun: [ "#b4c4ea", 1.0 ], fog: [ "#25324c", 150, 3400 ], tone: "#1d2a46", far: "#30405f", dim: 0.18, night: 0.25, rain: "rain", glow: 1, sea: true }
 };
 const DROP = { snow: { n: 1500, size: 0.32, col: "#ffffff", v: [ 6, -5, 9 ], a: 0.85 }, sand: { n: 500, size: 0.3, col: "#e2bd84", v: [ 34, -1, 10 ], a: 0.4 }, rain: { n: 900, lines: true, len: 0.05, col: "#b9cbe8", v: [ 18, -58, 6 ], a: 0.42 } }, BOX = [ 130, 70, 130 ];
 
@@ -29,7 +29,7 @@ export class Weather {
 	set(name, inside = false) {
 		const T = this.t = THEMES[name] || DAY, S = this.sc, land = this.view.land; this.name = name; this.inside = inside; this.flash = 0;
 		S.hemi.color.set(T.hemi[0]); S.hemi.groundColor.set(T.hemi[1]); S.sun.color.set(T.sun[0]); S.sun.intensity = T.sun[1]; S.renderer.toneMappingExposure = T.exposure; const u = S.sky.material.uniforms; u.tone.value.set(T.tone).convertLinearToSRGB(); u.night.value = T.night; PLACE.cold.value = T.cold; PLACE.dust.value = T.dust;
-		land.pines.forEach(p => { p.visible = !T.dust; }); land.river.uniforms.dim.value = T.dim; land.far.material.color.set(T.far); land.far.material.opacity = 1; const clear = name !== "day"; if (land.far.material.transparent !== clear) { land.far.material.transparent = clear; land.far.material.needsUpdate = true; }
+		land.pines.forEach(p => { p.visible = !T.dust && !(p.userData.wet && T.sea); }); land.sea(!!T.sea); land.river.uniforms.dim.value = T.dim; land.far.material.color.set(T.far); land.far.material.opacity = 1; const clear = name !== "day"; if (land.far.material.transparent !== clear) { land.far.material.transparent = clear; land.far.material.needsUpdate = true; }
 		this.lights.visible = T.glow > 0; this.lights.material.uniforms.a.value = T.glow; for (const k in this.drops) { this.drops[k].mesh.visible = false; } this.veil(0);
 	}
 	veil(v) {

@@ -1,4 +1,4 @@
-// The story of the career, chapters 1 to 3. A line: [ who, mood, text ]. "hero" is the player.
+// The story of the career, chapters 1 to 3. Chapters 4 to 7 are in later.js. A line: [ who, mood, text ]. "hero" is the player.
 // Cast: "person:pose:clothes". Everybody and every place here is invented.
 import { callFor } from "./career.js";
 import { PLACES } from "./task.js";
@@ -44,7 +44,7 @@ export const CH2 = [
 		lines: [ [ "arjun", "happy", "New pilot! Do you play carrom? Say no. Kavya takes salaries." ], [ "kavya", "happy", "Only half of them. Welcome, {me}. No call sign yet?" ], [ "hero", "calm", "Not yet, ma'am." ], [ "kavya", "calm", "It will find you. Usually after something silly." ] ],
 		choices: [ { text: "Play carrom until late", do: { trust: 7, health: -5 }, say: [ [ "kavya", "happy", "Thank you for my new shoes, {me}." ] ] }, { text: "Read the jet's handbook, then sleep", do: { skill: 5, health: 3 }, say: [ [ "arjun", "calm", "A pilot who reads. We must study this." ] ] }, { text: "Call home about the new squadron", do: { family: 7 }, say: [ [ "maa", "happy", "Are the others eating well? Give them my number." ] ] } ] },
 	{ id: "first", ch: 2, kind: "flight", place: "apron", title: "First real mission", cast: [ "ops:board", "hero:salute:pilot" ],
-		lines: [ [ "ops", "calm", "Three unknown drones in the valley. Nobody sits in them. Stop them." ], [ "ops", "happy", "Help Iqbal with the jet, listen to Lobo, and come back in one piece." ] ],
+		lines: [ [ "ops", "calm", "Three unknown drones in the valley. Nobody sits in them. Stop them." ], [ "ops", "happy", "Help Iqbal with the jet, listen to Lobo, and come back in one piece." ], [ "ops", "happy", "The tea stall is watching. Fast, low, soft or calm: they give you a name for it." ] ],
 		task: { base: [ "engine", "tower" ], drones: 3, missile: true, day: "wind", alarm: "Drones in our valley! This one is yours!" }, after: (c, r) => { c.call = callFor(r); } },
 	{ id: "callsign", ch: 2, kind: "call", place: "stall", title: "The tea stall decides", cast: [ "kavya:proud", "hero:shrug:suit", "fuel:stand", "arjun:cheer" ], pic: "The day I became {call}",
 		lines: [ [ "fuel", "happy", "Silence! The council of the tea stall has spoken." ], [ "kavya", "happy", "Every pilot gets a name from the sky. This is yours." ] ] },
