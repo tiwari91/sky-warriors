@@ -75,6 +75,8 @@ export class Sound {
 			case "won": [ 523, 659, 784, 1047, 1319 ].forEach((f, i) => this.tone(i * 0.1, f, f, 0.26, 0.16, "triangle")); this.noise(0, 2.6, 1100, 0.4, 0.22, "bandpass", 1500); break;
 			case "drop": this.noise(0, 0.35, 900, 0.8, 0.35, "bandpass", 300); this.noise(0.35, 0.5, 500, 0.7, 0.4, "lowpass", 200); break;
 			case "served": [ 659, 784, 1047 ].forEach((f, i) => this.tone(i * 0.08, f, f, 0.2, 0.15, "triangle")); this.noise(0, 1.4, 1100, 0.4, 0.16, "bandpass", 1500); break;
+			case "hook": this.tone(0, 1900, 900, 0.05, 0.3, "square"); this.noise(0.05, 0.5, 700, 1.4, 0.35, "bandpass", 260); break; case "sip": for (let i = 0; i < 3; i++) { this.tone(i * 0.16, 190 + i * 40, 330 + i * 40, 0.11, 0.2, "sine"); } break;
+			case "loose": this.tone(0, 500, 1200, 0.07, 0.3, "sine"); this.noise(0, 0.4, 2400, 0.6, 0.3, "bandpass", 900); break; case "tear": this.noise(0, 1.5, 3000, 0.5, 0.5, "bandpass", 900); this.tone(0, 260, 70, 0.4, 0.35, "sawtooth"); break; case "go": this.noise(0, 2.8, 260, 0.5, 0.7, "lowpass", 700); break;
 			case "splash": this.noise(0, 0.7, 1500, 0.7, 0.4, "bandpass", 500); break;
 			case "bolt": this.noise(0.35, 2.6, 260, 0.4, 0.9, "lowpass", 45); this.noise(0.5, 0.5, 700, 0.5, 0.35, "lowpass", 90); break;
 			case "veil": this.noise(0, 2.4, 380, 0.7, 0.5, "bandpass", 1300); break;

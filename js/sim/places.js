@@ -91,7 +91,7 @@ function city() {
 	const towers = [ [ 2950, 22 ], [ 3650, -24 ], [ 4420, 20 ], [ 5180, -18 ] ].map(([ s, lat ]) => { const b = way.beside(s, lat); return { s, lat, r: 15, x: b.x, z: b.z, h: b.p.h, top: 236 }; });
 	return { ...f, name: "city", way, wide, off: (x, z) => near[clamp(Math.round((z - g.z0) / g.cell), 0, g.nz - 1) * g.nx + clamp(Math.round((x - g.x0) / g.cell), 0, g.nx - 1)], towers, bridge, street, runway: [ R0, R1 ], roof: 176, edge: 1e9, water: true };
 }
-// ---------- Flood: a wide green valley under brown water. Only roofs, trees and small hills look out.
+// ---------- Flood: a wide green valley under brown water. Only roofs and trees look out.
 export const WIRE = [ 40, 52 ];                       // the lines between two poles hang between these heights
 function flood() {
 	const way = route([ [ 0, 3700 ], [ 0, 2900 ], [ 240, 2200 ], [ 700, 1550 ], [ 760, 750 ], [ 330, 50 ], [ -280, -500 ], [ -520, -1200 ], [ -240, -1950 ], [ 240, -2600 ], [ 300, -3500 ] ]), wide = s => 150 + 30 * noise2(s / 600, 6.1);
@@ -100,10 +100,17 @@ function flood() {
 	const roofs = [ [ 760, 26 ], [ 1230, -26 ], [ 1700, 10 ], [ 2200, 44 ], [ 2730, -8 ], [ 3240, -44 ], [ 3730, 12 ], [ 4220, -14 ], [ 4710, 30 ], [ 5240, -20 ] ].map(([ s, lat ], i) => { const b = way.beside(s, lat); return { id: i, s, lat, x: b.x, z: b.z, h: b.p.h, y: i === 9 ? 1.6 : 9.4 }; }), poles = [ 1480, 2470, 3960, 4960 ];
 	const f = field(g, (x, z, k) => {
 		const d = Math.min(near[k], 990), w = wide(way.dots[at[k]].s), e = d + (noise2(x / 140, z / 140) - 0.5) * 90, up = Math.max(0, e - w - 20), r = ridge(x + 900, z, 330); let h = -9 + 5 * noise2(x / 70, z / 70) + up * (0.3 + 0.42 * r) * smooth(0, 120, up) * smooth(1700, 200, up) + 8 * smooth(0, 60, up) + 60 * r * smooth(160, 460, up);
-		// Low islands in the water, away from the roofs.
-		h += 15 * smooth(0.74, 0.86, noise2(x / 120 + 40, z / 120)) * smooth(60, 100, d); return h;
+		return h;
 	}, 0);
 	return { ...f, name: "flood", way, wide, roofs, poles, roof: 260, edge: 1e9, water: true };
 }
-const MAKE = { desert, sea, peaks, pass, city, flood }, made = {};
+// ---------- Dunes: a wide open desert in the evening. Long waves of sand, table hills far away, old ruins.
+function dunes() {
+	const way = route([ [ 0, 7000 ], [ 0, 5800 ], [ 180, 4500 ], [ 420, 3200 ], [ 300, 1900 ], [ -60, 600 ], [ -320, -700 ], [ -260, -2100 ], [ 40, -3500 ], [ 260, -4900 ], [ 200, -6300 ], [ 120, -7600 ] ]), wide = () => 300, g = { x0: -2100, z0: -8300, cell: 30, nx: 141, nz: 530 }, { near } = lane(way, g, 40);
+	const f = field(g, (x, z, k) => {
+		const d = Math.min(near[k], 1190), u = (x * 0.5 + z + 60 * noise2(x / 240, z / 240)) / 210, w = u - Math.floor(u), wave = w < 0.72 ? smooth(0, 0.72, w) : 1 - smooth(0.72, 1, w), n = noise2(x / 420 + 11, z / 420);
+		const table = smooth(0.56, 0.64, noise2(x / 560 + 21, z / 560 + 8)) * smooth(480, 760, d), tower = smooth(0.74, 0.8, noise2(x / 170 + 3, z / 170)) * smooth(260, 340, d); return wave * (7 + 15 * n) * (1 - table) + 12 * n + table * (120 + 90 * n) + tower * 70 * (1 - table) + 8 * noise2(x / 60, z / 60) * table;
+	}); return { ...f, name: "dunes", way, wide, roof: 330, edge: 1e9 };
+}
+const MAKE = { desert, sea, peaks, pass, city, flood, dunes }, made = {};
 export const place = id => made[id] ||= MAKE[id]();

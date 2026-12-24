@@ -35,6 +35,7 @@ Each mission gives a bronze, silver or gold medal. Medals are stars, and stars o
 - Drone swarm: islands, a lighthouse with five lamps and twelve small drones. Hold SPACE for the cannon. Hits in a row give more points.
 - Escort: a high pass in the snow and a big slow plane. Shoot the drones, throw your flares for the big plane with F, and lead it through the white-out.
 - Air drop: a flooded valley, people on the roofs, wind that turns. Put the ring on a marked roof and press SPACE. When the computer gets wet, the smoke on the roofs shows the wind.
+- Refuel: put your pipe into the basket behind a flying tanker, with small and soft moves. One hose breaks. Then a race home between two walls of sand; the fuel you took is the speed you have.
 - Night storm: a city by the sea, rain and very little fuel. Go around the glowing columns, because lightning comes down there. Four lamps beside the runway show the right height. Hold the up key just before the wheels touch.
 - Valley alarm: three drones, one rocket behind you, one landing.
 
