@@ -14,6 +14,7 @@ export const CAST = {
 	fuel: { h: 1.76, skin: "#a9714b", hair: "#2a1c16", shirt: "#d98a2b", stripe: "#f6e7c4", shorts: "#4a5a72", style: "turban", ...suit },
 	engine: { h: 1.7, skin: "#94603f", hair: "#8f8b86", shirt: "#3f6f8f", stripe: "#f2c14b", shorts: "#3f6f8f", style: "uncle", ...suit },
 	marshal: { h: 1.72, skin: "#b57d55", hair: "#17110f", shirt: "#d6ee3a", stripe: "#ff6a2b", shorts: "#33425a", style: "ears", ...suit },
+	guard: { h: 1.72, skin: "#8c5a3a", hair: "#17110f", shirt: "#d6ee3a", stripe: "#ff6a2b", shorts: "#4a5560", style: "cap", ...suit },
 	hand: { h: 1.7, skin: "#9a6442", hair: "#1a1310", shirt: "#7b8a94", stripe: "#e0872f", shorts: "#4a5560", style: "cap", ...suit }
 };
 const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), K = new THREE.Vector3(), HV = new THREE.Vector3();

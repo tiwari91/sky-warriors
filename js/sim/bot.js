@@ -26,10 +26,10 @@ function decide(g, r, k, plan, press) {
 		plan.want ??= r.chance(k.slip * 1.5) ? r.pick([ 0, 1, 2 ]) : [ 0, 1, 2 ].sort((a, b) => value(g, b) - value(g, a))[0];
 		if (plan.wait > 0) { return; } plan.wait = 0.35; press(g.sel < plan.want ? "right" : g.sel > plan.want ? "left" : "fire");
 	} else if (g.phase === "fuel") {
-		const t = g.truck, y = g.yak; plan.fill ??= clamp(0.77 + r.gauss() * k.noise * 0.8, 0.36, 1.05); plan.over ??= r.gauss() * k.noise * 4;
+		const t = g.truck, y = g.tug; plan.fill ??= clamp(0.77 + r.gauss() * k.noise * 0.8, 0.36, 1.05); plan.over ??= r.gauss() * k.noise * 4;
 		if (t.mode === "drive") {
-			const left = t.z - (MARK.z + plan.over), yak = t.z - 4 > y.z && t.z - y.z < 5 + t.v * t.v / 30 && Math.abs(y.x - ROAD(y.z)) < 4.4 && !r.chance(k.slip), stop = t.v * t.v / 34 + t.v * k.late;
-			const o = {}; if (yak) { o.down = t.v > 0.3; return o; } if (left < -2) { o.down = t.v > -2; } else if (left < stop) { o.down = t.v > 0.6; } else { o.up = t.v < 12; }
+			const left = t.z - (MARK.z + plan.over), busy = y.near && t.z > 98 && t.z - 101 < 3 + t.v * t.v / 30 + t.v * k.late && !r.chance(k.slip), stop = t.v * t.v / 34 + t.v * k.late;
+			const o = {}; if (busy) { o.down = t.v > 0.3; return o; } if (left < -2) { o.down = t.v > -2; } else if (left < stop) { o.down = t.v > 0.6; } else { o.up = t.v < 12; }
 			const e = ROAD(t.z - 6) - t.x; if (Math.abs(e) > 2.5) { o[e > 0 ? "right" : "left"] = true; } return o;
 		}
 		return { fire: t.fill < plan.fill };

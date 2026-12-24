@@ -30,8 +30,8 @@ export const SAY = {
 	ops: [ [ "ops", "Who flies? Quick, before they all volunteer." ], [ "ops", "I need one pilot. Awake, if possible." ] ],
 	tired: [ [ "pilot", "Not sleeping, ma'am. Resting my eyes, tactically." ], [ "pilot", "Night duty, ma'am. But chai is also a fuel." ] ],
 	fresh: [ [ "pilot", "Yes ma'am! Boots on, hair combed, let's go!" ], [ "pilot", "Finally! I was losing at ludo anyway." ] ],
-	fuel: [ [ "fuel", "Balbir's tanker express, coming! Mind the yak, he outranks us." ], [ "fuel", "One full plate of fuel, coming hot. Well, not hot. Please, not hot." ] ],
-	yak: [ [ "fuel", "Sorry sir! ...He is not even looking at me." ], [ "fuel", "Oho! Move, Group Captain Yak!" ] ],
+	fuel: [ [ "fuel", "Tanker express! Mind the baggage train." ], [ "fuel", "One full plate of fuel, coming up!" ] ],
+	bump1: [ [ "fuel", "Oho! Small kiss. No scratch, no paperwork." ], [ "fuel", "Sorry, sorry! Brakes were sleeping." ] ],
 	fill: [ [ "fuel", "Say when! Up to the green line is one mission." ], [ "fuel", "Say when. Not like at weddings, please." ] ],
 	more: [ [ "fuel", "That is a snack, not a meal. More!" ] ],
 	light: [ [ "engine", "So little? You are feeding a bird, not a jet." ], [ "pilot", "Light tank, light heart. Let's be quick." ] ],
@@ -64,6 +64,6 @@ export const SAY = {
 	eject: [ [ "pilot", "I am out! Parachute is fine. Send chai to the river." ] ],
 	butter: [ [ "tower", "Did you land? My tea did not even move." ] ],
 	okland: [ [ "tower", "Good landing. Welcome home!" ] ],
-	grass: [ [ "tower", "The runway is the grey part. The yak is upset." ] ],
+	grass: [ [ "tower", "The runway is the grey part. Tell your friends." ] ],
 	bump: [ [ "engine", "That was a landing? I felt it in my teeth." ] ]
 };

@@ -52,13 +52,14 @@ export function makeTerrain(scene) {
 	const pine = (() => { const b = new Builder(); b.tube(0.35, 0.25, 2.4, "#6a4a34", 0, 1.2, 0, 0, 0, 0, 5); for (const [ r, h, y, c ] of [ [ 2.9, 4.6, 4, "#3e6b46" ], [ 2.3, 4, 6.6, "#497a4c" ], [ 1.5, 3.6, 9.2, "#5b8c55" ] ]) { b.add(new THREE.ConeGeometry(r, h, 7), c, 0, y, 0); } return b.geometry(); })();
 	const rock = (() => { const g = new THREE.IcosahedronGeometry(2.4, 0); g.scale(1, 0.7, 1.2); const b = new Builder(); b.add(g, "#93897f"); return b.geometry(); })();
 	const house = (() => { const b = new Builder(); b.box(7, 4, 5, "#f1e4cc", 0, 2, 0).box(7.2, 1.2, 5.2, "#8a5a3a", 0, 0.6, 0); const r = new THREE.CylinderGeometry(0.1, 4.7, 2.6, 4, 1); r.rotateY(Math.PI / 4); b.add(r, "#c2503a", 0, 5.3, 0, 0, 0, 0, [ 1.25, 1, 0.95 ]); for (const x of [ -2, 0, 2 ]) { b.box(1, 1.3, 0.1, "#2e7f8a", x, 2.4, 2.55).box(1, 1.3, 0.1, "#2e7f8a", x, 2.4, -2.55); } return b.geometry(); })();
-	const seg = 370, spots = [];
+	const yak = (() => { const b = new Builder(), F = "#4a362e"; b.ball(1, F, 0, 1.5, 0.2, [ 0.75, 0.75, 1.3 ], 8).ball(0.45, F, 0, 1.25, -1.5, [ 0.8, 0.9, 1.1 ], 7).ball(0.26, "#cbb8a4", 0, 1.0, -1.9, 1, 6); for (const s of [ -1, 1 ]) { b.add(new THREE.ConeGeometry(0.08, 0.7, 5), "#e6ddc8", s * 0.45, 1.8, -1.45, 0, 0, -s * 0.6).tube(0.15, 0.12, 0.95, "#2d201b", s * 0.4, 0.45, -0.7, 0, 0, 0, 5).tube(0.15, 0.12, 0.95, "#2d201b", s * 0.4, 0.45, 1, 0, 0, 0, 5); } return b.geometry(); })();
+	const seg = 370;
 	const matP = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 	for (let s = 0; s < L; s += seg) {
-		const P = [], R = [], V = [];
+		const P = [], R = [], V = [], Y = [];   // Y: animals, only by the villages, more than a kilometre from the fence
 		for (let i = 0; i < 330; i++) { const a = s + rng.next() * seg, p = at(a), t = rng.next(), lat = (rng.next() < 0.5 ? -1 : 1) * (t < 0.3 ? 26 + rng.next() * p.w * 0.75 : p.w * 0.8 + rng.next() * 300), b = beside(a, lat); P.push([ b.x, b.z, lat, a, p ]); }
 		for (let i = 0; i < 26; i++) { const a = s + rng.next() * seg, p = at(a), b = beside(a, p.river + (rng.next() < 0.5 ? -1 : 1) * (24 + rng.next() * 26)); R.push([ b.x, b.z, 0, a, p ]); }
-		if (s > 1500 && s < L - 2400 && rng.next() < 0.5) { const p = at(s + 180), side = p.river > 0 ? -1 : 1; for (let i = 0; i < 9; i++) { const a = s + 120 + rng.next() * 140, b = beside(a, side * (58 + rng.next() * 60)); V.push([ b.x, b.z, side * 80, a, p ]); } }
+		if (s > 1500 && s < L - 2400 && rng.next() < 0.5) { const p = at(s + 180), side = p.river > 0 ? -1 : 1; for (let i = 0; i < 9; i++) { const a = s + 120 + rng.next() * 140, b = beside(a, side * (58 + rng.next() * 60)); V.push([ b.x, b.z, side * 80, a, p ]); if (i < 6) { const c = beside(s + 60 + rng.next() * 60, side * (50 + rng.next() * 50)); Y.push([ c.x, c.z, side * 80, a, p ]); } } }
 		const put = (geo, list, size, ok, sink = 0.4) => {
 			const good = list.filter(ok); if (!good.length) { return; }
 			const m = new THREE.InstancedMesh(geo, matP, good.length);
@@ -69,7 +70,7 @@ export function makeTerrain(scene) {
 		const base = (x, z) => x > -260 && x < 130 && z < 420 && z > -1080 || Math.abs(x) < 80 && z > 0 && z < 1500;
 		put(pine, P, 1.25, ([ x, z, lat, a, p ]) => !base(x, z) && !wet(x, z, a, lat) && land(x, z) < 270 && slope(x, z) < 0.95 && noise2(x / 70, z / 70) > (Math.abs(lat) < p.w * 0.8 ? 0.52 : 0.26));
 		put(rock, R, 1.2, ([ x, z ]) => !base(x, z), 0.8); put(house, V, 1.15, ([ x, z, lat, a ]) => !wet(x, z, a, lat) && slope(x, z) < 0.35, 0.8);
-		V.length && spots.push(s);
+		put(yak, Y, 1.5, ([ x, z, lat, a ]) => !wet(x, z, a, lat) && slope(x, z) < 0.3, 0.1);
 	}
 
 	// Rope bridges with prayer flags.

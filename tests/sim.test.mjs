@@ -5,7 +5,7 @@ import { DT, Game } from "../js/sim/game.js";
 import { SKILLS, makeBot } from "../js/sim/bot.js";
 import { AT, COURSE, L, at, beside, ground, wrap } from "../js/sim/world.js";
 import { GATES, SPEED } from "../js/sim/flight.js";
-import { SIGNALS, TRUCK } from "../js/sim/base.js";
+import { ROAD, SIGNALS, TRUCK } from "../js/sim/base.js";
 import { FAULTS, PILOTS, SAY } from "../js/sim/story.js";
 import { compare } from "./flightlock.mjs";
 
@@ -48,7 +48,8 @@ test("hands off on the last part still lands the jet", () => { const g = air({ s
 
 const to = (phase, seed = 1) => { const b = makeBot("careful", seed), g = new Game({ seed }); return until(g, x => x.phase === phase, b, 90); };
 test("the tanker cannot leave with too little fuel, and too much spills", () => { const g = to("fuel"); g.truck.mode = "fill"; run(g, 0.5, { fire: true }); run(g, 2); assert.equal(g.phase, "fuel"); assert.ok(g.truck.fill < TRUCK.need); run(g, 9, { fire: true }); assert.ok(g.truck.spill > 0 && g.fuel === 1); });
-test("the yak stops the tanker and nobody is hurt", () => { const g = to("fuel"); g.yak.x = g.truck.x; g.yak.z = g.truck.z - 9; g.yak.dir = 0; run(g, 3, { up: true }); assert.ok(g.truck.bumps >= 1); });
+test("the baggage train stops the tanker", () => { const g = to("fuel"); g.tug.stop = 99; g.tug.d = ROAD(95) + 140; run(g, 6, { up: true }); assert.ok(g.truck.bumps >= 1 && g.phase === "fuel"); });
+test("no animals on the airfield", () => { for (const f of [ "../js/sim/base.js", "../js/sim/story.js", "../js/art/base.js", "../js/view/view.js", "../js/ui.js" ]) { assert.ok(!/\b(yaks?|cows?|dogs?|goats?)\b/i.test(readFileSync(new URL(f, import.meta.url), "utf8")), f); } });
 test("fixing the right thing finds the fault, the wrong thing only costs time", () => { const g = to("engine"); const wrong = g.fault.at === 0 ? 1 : 0; g.eng.at = g.eng.x = wrong; g.step({}); g.step({ fire: true }); assert.equal(g.eng.wrong, 1); assert.ok(!g.eng.found); run(g, 2); g.eng.at = g.eng.x = g.fault.at; g.step({ fire: true }); assert.ok(g.eng.found); });
 test("signals: right key on time is perfect, wrong key is a miss", () => { const g = to("marshal"); until(g, x => x.sig.t >= SIGNALS.hit); g.step({ [g.sig.list[0]]: true }); g.step({}); until(g, x => x.sig.t >= SIGNALS.hit); g.step({ [[ "up", "down" ].find(k => k !== g.sig.list[1])]: true }); assert.deepEqual(g.sig.marks, [ 2, 0 ]); });
 test("the tower says no before the checks are done", () => { const g = to("tower"); run(g, 0.3); g.step({ fire: true }); assert.equal(g.phase, "tower"); assert.ok(!g.tow.go && g.tow.early === 1); });

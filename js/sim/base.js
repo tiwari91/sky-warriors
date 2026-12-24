@@ -10,6 +10,16 @@ export const TIME = { ops: 14, engine: 20, tower: 7, scramble: 75 };
 export const SIGNALS = { gap: 2.1, hit: 1.25, great: 0.17, ok: 0.5 };
 const ROUTES = [ [ "up", "left", "right", "up" ], [ "up", "right", "left", "right" ], [ "left", "up", "right", "down" ], [ "right", "up", "left", "up" ], [ "up", "right", "down", "right" ], [ "right", "left", "up", "right" ] ];
 
+// The loop of the baggage tractor: two straight sides and two half circles.
+const X0 = -140, X1 = -92, R = 5, ZC = 90, LOOP = 2 * (X1 - X0) + 2 * Math.PI * R;
+export function loopAt(d) {
+	d = (d % LOOP + LOOP) % LOOP; const w = X1 - X0, c = Math.PI * R;
+	if (d < w) { return { x: X0 + d, z: ZC + R, h: Math.PI / 2 }; } d -= w;
+	if (d < c) { const a = d / R; return { x: X1 + Math.sin(a) * R, z: ZC + Math.cos(a) * R, h: Math.PI / 2 - a }; } d -= c;
+	if (d < w) { return { x: X1 - d, z: ZC - R, h: -Math.PI / 2 }; } d -= w;
+	const a = d / R; return { x: X0 - Math.sin(a) * R, z: ZC - Math.cos(a) * R, h: -Math.PI / 2 - a };
+}
+
 export function startOps(g) {
 	const tiredOne = g.rng.next() < 0.6 ? PILOTS.findIndex(p => p.gift === g.day.need) : g.rng.pick([ 0, 1, 2 ]);
 	g.energy = PILOTS.map((p, i) => i === tiredOne ? 0.25 : g.rng.pick([ 0.65, 1, 1 ]));
@@ -27,13 +37,13 @@ export function stepOps(g, dt, hit) {
 export function startFuel(g) {
 	const z = TRUCK.z;
 	g.truck = { x: ROAD(z), z, h: 0, v: 0, mode: "drive", fill: 0.2, rate: 0, idle: 0, spill: 0, bumps: 0, off: 0, wait: 0 };
-	g.yak = { x: -118, z: 92, dir: 1, t: g.rng.range(0, 3), mad: 0 };
+	g.tug = { d: ROAD(ZC + R) - X0 - 5.2 * g.rng.range(1.5, 5), stop: 0, near: false, cars: [] }; g.tug.cars = [ 0, 4.6, 8.4 ].map(b => loopAt(g.tug.d - b));
 }
 export function stepFuel(g, dt, hit, input) {
-	const k = g.truck, y = g.yak;
-	// The yak walks across the road and back, and stops to think.
-	y.t += dt; const walk = Math.sin(y.t * 0.8) > -0.35 ? 1 : 0;
-	y.moving = walk; y.x += y.dir * walk * 2.4 * dt; if (y.x > -104) { y.dir = -1; } if (y.x < -132) { y.dir = 1; }
+	const k = g.truck, y = g.tug;
+	// The baggage tractor pulls two trailers round a loop that crosses the tanker road twice.
+	y.stop = Math.max(0, y.stop - dt); y.d += y.stop > 0 ? 0 : 5.2 * dt; y.cars = [ 0, 4.6, 8.4 ].map(b => loopAt(y.d - b));
+	y.near = y.cars.some(c => Math.abs(c.x - ROAD(c.z)) < 7) || [ 4, 9, 14 ].some(a => { const c = loopAt(y.d + a); return Math.abs(c.x - ROAD(c.z)) < 4; });
 	if (k.mode === "drive") {
 		const go = (input.up ? 1 : 0) - (input.down ? 1 : 0);
 		if (k.wait > 0) { k.wait -= dt; k.v = Math.min(k.v, 0) * (1 - 2 * dt); }
@@ -45,10 +55,9 @@ export function stepFuel(g, dt, hit, input) {
 		k.x += Math.sin(k.h) * k.v * dt; k.z -= Math.cos(k.h) * k.v * dt;
 		k.x = clamp(k.x, ROAD(k.z) - 9, Math.min(ROAD(k.z) + 9, -103.5)); k.z = Math.min(k.z, 138);
 		if (k.z < 36) { k.z = 36; k.v = 0; }
-		// Nose of the truck against the yak. Nobody is hurt; the yak does not even blink.
+		// Nose of the tanker against the train: a small bump, everybody stops, nobody is hurt.
 		const nx = k.x + Math.sin(k.h) * 4.2, nz = k.z - Math.cos(k.h) * 4.2;
-		if (k.v > 0.5 && Math.abs(nx - y.x) < 2.7 && nz < y.z + 1.6 && nz > y.z - 3) { k.v = -3; k.wait = 0.8; k.bumps++; y.mad = 1.5; g.emit("yak"); g.say("yak"); }
-		y.mad = Math.max(0, y.mad - dt);
+		if (k.v > 0.5 && y.cars.some(c => Math.abs(nx - c.x) < 2.9 && Math.abs(nz - c.z) < 1.9)) { k.v = -3; k.wait = 0.8; k.bumps++; y.stop = 1.2; g.emit("bump", { x: nx, z: nz }); g.say("bump1"); }
 		const off = Math.hypot(k.x - MARK.x, k.z - MARK.z);
 		if (off < TRUCK.reach && Math.abs(k.v) < 0.7 && !input.up) { k.mode = "fill"; k.v = 0; k.off = off; g.emit("parked", { off }); g.say("fill"); }
 		// Nobody waits for ever.

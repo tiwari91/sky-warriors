@@ -1,11 +1,11 @@
 // Reads the simulation and moves everything you can see. It never changes the game.
 import * as THREE from "three";
-import { AT, L, RUNWAY, at, ground, noise2 } from "../sim/world.js";
-import { GATES, SPEED, TANK } from "../sim/flight.js";
-import { JET, MARK } from "../sim/base.js";
+import { L, RUNWAY, at, ground, noise2 } from "../sim/world.js";
+import { GATES, SPEED } from "../sim/flight.js";
+import { MARK, ROAD } from "../sim/base.js";
 import { PILOTS } from "../sim/story.js";
 import { makeTerrain } from "../art/terrain.js";
-import { makeBase, makeTanker, makeYak } from "../art/base.js";
+import { makeBase, makePaddle, makeTanker, makeTug } from "../art/base.js";
 import { makeDrone, makeJet, makeRocket } from "../art/jet.js";
 import { person } from "../art/people.js";
 import { POSES, mixPose } from "../art/poses.js";
@@ -30,7 +30,7 @@ export class View {
 	constructor(sc) {
 		this.sc = sc; const scene = sc.scene; this.time = 0;
 		this.land = makeTerrain(scene); this.base = makeBase(scene, this.land.flag);
-		this.jet = makeJet(); scene.add(this.jet.root); this.tanker = makeTanker(); scene.add(this.tanker.root); this.yak = makeYak(); scene.add(this.yak.root);
+		this.jet = makeJet(); scene.add(this.jet.root); this.tanker = makeTanker(); scene.add(this.tanker.root); this.tug = makeTug(); this.tug.forEach(c => scene.add(c.root)); this.driver = new Actor("hand", scene); this.guard = new Actor("guard", scene); this.paddle = makePaddle(); this.guard.root.add(this.paddle);
 		this.drones = [ 0, 1, 2 ].map(() => { const d = makeDrone(); d.visible = false; scene.add(d); return d; }); this.rockets = [ 0, 1, 2, 3 ].map(() => { const r = makeRocket(); r.visible = false; scene.add(r); return r; }); this.enemy = makeRocket("#5a4152"); this.enemy.scale.setScalar(2); this.enemy.visible = false; scene.add(this.enemy);
 		this.who = { ops: new Actor("ops", scene), fuel: new Actor("fuel", scene), engine: new Actor("engine", scene), marshal: new Actor("marshal", scene), tower: new Actor("hand", scene) }; this.pilots = PILOTS.map(p => new Actor(p.id, scene));
 		const stick = () => { const b = new Builder(); b.tube(0.035, 0.045, 0.34, "#26282c", 0, 0, 0).pill(0.06, 0.62, "#ff5a1f", 0, 0.5, 0); const m = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, emissive: "#ff4a10", emissiveIntensity: 0.7 })); m.position.y = this.who.marshal.p.height * 0.095; return m; };
@@ -56,7 +56,7 @@ export class View {
 	event(e, g) {
 		const P = this.puffs, f = g.fly, j = this.jet.root.position;
 		if (e.type === "picked") { this.picked = { i: e.i, t: 0 }; }
-		if (e.type === "yak") { this.shake = 0.5; P.burst(g.yak.x, 1, g.yak.z, 14, 2, { size: 1, life: 0.8, colour: "#cdbfa5", alpha: 0.5, drag: 2 }); }
+		if (e.type === "bump") { this.shake = 0.5; P.burst(e.x, 1, e.z, 14, 2, { size: 1, life: 0.8, colour: "#cdbfa5", alpha: 0.5, drag: 2 }); }
 		if (e.type === "fixed") { const s = SPOT[g.eng.at]; P.burst(s[0], s[1] + 0.4, s[2] + 0.5, 22, 2.6, { size: 0.22, grow: -0.6, life: 0.8, colour: "#ffe27a", alpha: 1, g: 3 }); }
 		if (e.type === "ready") { this.shake = Math.max(this.shake, 0.2); }
 		if (e.type === "mach") { this.coneT = 0; this.shake = 0.7; }
@@ -118,14 +118,16 @@ export class View {
 	}
 
 	ground(g, dt, t, title) {
-		const J = this.jet, ph = g.phase, k = g.truck, y = g.yak, S = this.sc, at0 = t - (this.t0 || 0);
+		const J = this.jet, ph = g.phase, k = g.truck, y = g.tug, S = this.sc, at0 = t - (this.t0 || 0);
 		// Jet on the apron, or waiting on the runway while the tower thinks.
 		J.root.position.set(g.taxi.x, 0.06, g.taxi.z); J.root.rotation.set(0, -g.taxi.h, 0); J.body.rotation.set(0, 0, 0); J.gear.visible = true; J.wheelsOut(1); this.wheelTurn += g.taxi.v * dt / 0.4; J.wheels.forEach(w => { w.rotation.x = -this.wheelTurn; }); J.arms.forEach(a => { a.visible = ph !== "engine" && ph !== "fuel"; }); J.fault(ph === "engine" && !g.eng.found || ph === "fuel" || ph === "ops" || ph === "alarm" || !g.eng.found ? g.fault.id : "", t);
 		if (ph === "tower") { J.root.position.set(0, 0.1, RUNWAY.start); J.root.rotation.set(0, 0, 0); }
 		J.glow(ph === "tower" ? 0.16 : ph === "marshal" ? 0.08 : 0, t); if (ph === "marshal" && Math.random() < dt * 20) { this.puffs.add(J.root.position.x - Math.sin(g.taxi.h) * 9, 2, J.root.position.z + Math.cos(g.taxi.h) * 9, { size: 1.6, grow: 2, life: 0.9, colour: "#cfc6b6", alpha: 0.16, v: [ -7, 0.6, 0 ] }); }
-		// Tanker, driver's bounce, yak.
+		// Tanker, driver's bounce, train.
 		const T = this.tanker; T.root.position.set(k.x, 0.06 + Math.abs(Math.sin(t * 9)) * 0.02 * Math.min(1, Math.abs(k.v) / 5), k.z); T.root.rotation.set(-(this.lastV !== undefined ? THREE.MathUtils.clamp((k.v - this.lastV) / Math.max(dt, 0.001) * -0.0035, -0.04, 0.04) : 0), -k.h, 0); this.lastV = k.v; T.wheels.forEach(w => { w.rotation.x -= k.v * dt / 0.6; });
-		const Y = this.yak; Y.root.position.set(y.x, 0.06, y.z); Y.yaw = turnTo(Y.yaw ?? -1.57, y.dir > 0 ? -Math.PI / 2 : Math.PI / 2, 3, dt); Y.root.rotation.y = Y.yaw; Y.legs.forEach((l, i) => { l.rotation.x = y.moving && ph === "fuel" ? Math.sin(y.t * 7 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.42 : 0; }); Y.head.rotation.set(0.1 * Math.sin(t * 2), y.mad > 0 ? (y.dir > 0 ? -0.9 : 0.9) : 0.2 * Math.sin(t * 0.7), 0);
+		this.tug.forEach((c, i) => { const q = y.cars[i]; c.root.position.set(q.x, 0.06, q.z); c.root.rotation.y = -q.h; if (!y.stop) { c.w.forEach(w => { w.rotation.x -= 5.2 * dt / w.position.y; }); } });
+		const d = y.cars[0]; this.driver.at(d.x - Math.sin(d.h) * 0.45, 0.62, d.z + Math.cos(d.h) * 0.45, -d.h); this.driver.pose(POSES.sit(t), dt);
+		const gz = 101.5, gx = ROAD(gz) + 6.6, G = this.guard, hand = V(); G.at(gx, 0.06, gz); G.face(k.z > gz - 3 ? k.x : gx, k.z > gz - 3 ? k.z : 140, dt); G.pose(POSES.paddle(t, y.near), dt); G.root.updateMatrixWorld(true); G.p.handPos(hand); this.paddle.position.copy(G.root.worldToLocal(hand)); this.paddleTurn = damp(this.paddleTurn ?? 0, y.near ? Math.PI : 0, 9, dt); this.paddle.rotation.y = this.paddleTurn;
 		if (title) { const a = t * 0.05; this.set(V(-58 + Math.sin(a) * 7, 7 + Math.sin(a * 1.3), 74 + Math.cos(a) * 5), V(-118, 9.5, 57), 50); S.focus({ x: -110, y: 0, z: 50 }, 90); return; }
 		if (ph === "alarm") { const u = Math.min(1, g.t / 2.6); this.set(V(-70 - 60 * ease(u), 13 - 7 * u, 84 - 46 * ease(u)), V(-150, 4, 14), 50); S.focus({ x: -130, y: 0, z: 40 }, 80); } else if (ph === "ops") {
 			const u = this.picked ? Math.min(1, this.picked.t / 1.4) : 0; this.set(V(-152.8 + (g.sel - 1) * 0.4 + u * 1.5, 2.0, 18.2 + u), V(-153 + (g.sel - 1) * 0.5 + u * 6, 0.62 + u * 0.8, 10.5), 38); S.focus({ x: -150, y: 0, z: 12 }, 30);

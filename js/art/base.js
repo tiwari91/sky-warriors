@@ -1,7 +1,7 @@
-// The air base: runway, apron, hangar, tower, tea stall, tanker and the yak.
+// The air base: runway, apron, hangar, tower, tea stall, tanker, baggage train and fence.
 import * as THREE from "three";
 import { Builder, canvas, matte, satin } from "./kit.js";
-import { RUNWAY } from "../sim/world.js";
+import { RUNWAY, land } from "../sim/world.js";
 import { JET, MARK, ROAD } from "../sim/base.js";
 import { makeJet } from "./jet.js";
 
@@ -31,6 +31,7 @@ export function makeBase(scene, flagMaker) {
 	// Yellow taxi line, tanker road and the box where the tanker stops.
 	b.box(58, 0.02, 0.35, Y, -53, 0.1, 45);
 	for (let z = 134; z > 60; z -= 5) { b.box(0.45, 0.02, 2.6, "#fff4dc", ROAD(z) - 4.3, 0.1, z, 0, -Math.atan2(ROAD(z - 5) - ROAD(z), 5), 0); b.box(0.45, 0.02, 2.6, "#fff4dc", ROAD(z) + 4.3, 0.1, z, 0, -Math.atan2(ROAD(z - 5) - ROAD(z), 5), 0); }
+	for (const z of [ 97.6, 82.4 ]) { for (let i = -3; i <= 3; i++) { b.box(0.7, 0.02, 0.5, "#f7c331", ROAD(z) + i * 1.15, 0.11, z); } }
 	for (const [ x, z, w, d ] of [ [ 0, -5, 5, 0.5 ], [ 0, 5, 5, 0.5 ], [ -2.5, 0, 0.5, 10.5 ], [ 2.5, 0, 0.5, 10.5 ] ]) { b.box(w, 0.03, d, Y, MARK.x + x, 0.11, MARK.z + z); }
 	// Runway lights and a windsock pole.
 	for (let z = RUNWAY.z1; z <= RUNWAY.z0; z += 50) { for (const s of [ -1, 1 ]) { b.tube(0.25, 0.2, 0.5, "#d9dde0", s * 25, 0.25, z).ball(0.24, z < -760 ? "#ff6048" : "#fff2b8", s * 25, 0.6, z, 1, 6); } }
@@ -49,13 +50,14 @@ export function makeBase(scene, flagMaker) {
 	// Tea stall, crates, drums, cones.
 	const SX = -182, SZ = 88; b.box(7, 1.2, 1.2, "#8a5a3a", SX, 0.6, SZ).box(7.4, 0.14, 1.5, "#c98f4e", SX, 1.25, SZ).box(0.16, 3.4, 0.16, "#5b4433", SX - 3.4, 1.7, SZ).box(0.16, 3.4, 0.16, "#5b4433", SX + 3.4, 1.7, SZ).box(0.16, 3, 0.16, "#5b4433", SX - 3.4, 1.5, SZ + 3).box(0.16, 3, 0.16, "#5b4433", SX + 3.4, 1.5, SZ + 3); for (let i = 0; i < 8; i++) { b.box(1, 0.1, 5, i % 2 ? "#f3ead6" : "#d8463c", SX - 3.5 + i, 3.4, SZ + 1, 0.12, 0, 0); } b.tube(0.35, 0.28, 0.5, "#c9ced2", SX - 1.6, 1.6, SZ).tube(0.3, 0.3, 0.35, "#8f8f94", SX, 1.5, SZ); for (let i = 0; i < 5; i++) { b.tube(0.07, 0.09, 0.16, "#e9c9a0", SX + 1 + i * 0.3, 1.4, SZ); }
 	for (const [ x, z, c ] of [ [ -182, 18, "#a3764f" ], [ -180.4, 18.4, "#8a6142" ], [ -181.4, 16.6, "#b58a5c" ] ]) { b.box(1.5, 1.5, 1.5, c, x, 0.75, z); } b.box(1.5, 1.5, 1.5, "#a3764f", -181.3, 2.25, 17.6, 0, 0.4); for (let i = 0; i < 5; i++) { b.tube(0.55, 0.55, 1.6, i % 2 ? "#2e7f8a" : "#d8463c", -181 + (i % 3) * 1.2, 0.8, 11 + Math.floor(i / 3) * 1.2); }
-	for (const [ x, z ] of [ [ -80, 36 ], [ -80, 54 ], [ -100, 34.5 ], [ -112, 38 ] ]) { b.add(new THREE.ConeGeometry(0.35, 1, 10), "#ff6a2b", x, 0.5, z).box(0.8, 0.08, 0.8, "#33363a", x, 0.05, z).tube(0.22, 0.17, 0.2, "#fff", x, 0.55, z); }
+	for (const [ x, z ] of [ [ -80, 36 ], [ -80, 54 ], [ -100, 34.5 ], [ -112, 38 ], [ -127, 100.5 ], [ -109, 100.5 ], [ -125, 79 ], [ -104.6, 80 ] ]) { b.add(new THREE.ConeGeometry(0.35, 1, 10), "#ff6a2b", x, 0.5, z).box(0.8, 0.08, 0.8, "#33363a", x, 0.05, z).tube(0.22, 0.17, 0.2, "#fff", x, 0.55, z); }
 	// The mission board behind the three pilots.
 	b.box(7.4, 3.6, 0.2, "#5b4433", -153, 2.7, 6.2).box(0.2, 4.4, 0.2, "#5b4433", -156.2, 2.2, 6.4).box(0.2, 4.4, 0.2, "#5b4433", -149.8, 2.2, 6.4);
 	const m = b.mesh(matte); root.add(m);
 	const map = canvas(1024, 480, (g, w, h) => { g.fillStyle = "#24463f"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); for (let x = 0; x <= w; x += 20) { g.lineTo(x, 60 + i * 44 + Math.sin(x / 90 + i) * 22 + Math.sin(x / 37 + i * 2) * 9); } g.stroke(); } g.strokeStyle = "#7fd0e0"; g.lineWidth = 10; g.beginPath(); for (let x = 0; x <= w; x += 20) { g.lineTo(x, 240 + Math.sin(x / 120) * 70); } g.stroke(); g.strokeStyle = "#f7c331"; g.setLineDash([ 18, 14 ]); g.lineWidth = 6; g.beginPath(); g.moveTo(80, 390); g.bezierCurveTo(300, 60, 700, 60, 930, 330); g.stroke(); g.setLineDash([]); g.fillStyle = "#ff6a5a"; for (const [ x, y ] of [ [ 560, 110 ], [ 660, 140 ], [ 740, 180 ] ]) { g.beginPath(); g.moveTo(x, y - 20); g.lineTo(x + 18, y + 14); g.lineTo(x - 18, y + 14); g.fill(); } });
 	const mm = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.2), new THREE.MeshStandardMaterial({ map, roughness: 0.9 })); mm.position.set(-153, 2.8, 6.31); root.add(mm);
 	const fl = []; for (let i = 0; i <= 26; i++) { const u = i / 26; fl.push([ TX + 3 + (-36 - TX - 3) * u, 14 - 7 * u - 9 * u * (1 - u), TZ - 4 + (88 - TZ + 4) * u, 0.7 ]); } flagMaker(fl, root); const fl2 = []; for (let i = 0; i <= 14; i++) { const u = i / 14; fl2.push([ SX - 3.4 + 6.8 * u, 4.4 - 2 * u * (1 - u), SZ - 1.4, Math.PI / 2 ]); } const f2 = flagMaker(fl2, root); f2.scale.set(1, 1, 1);
+	fence(root);
 	// Windsock.
 	const sock = new THREE.Group(); sock.position.set(-36, 7.8, 88); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.62 - i * 0.08, 0.7 - i * 0.08, 1.1, 12, 1, true).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: i % 2 ? "#fff4dc" : "#ef6a2c", side: THREE.DoubleSide })); s.position.x = -0.6 - i * 1.05; sock.add(s); } root.add(sock);
 	// Two more jets asleep in the hangar line.
@@ -75,12 +77,27 @@ export function makeTanker() {
 	for (const [ x, z ] of [ [ -1.1, -2.7 ], [ 1.1, -2.7 ], [ -1.1, 1.6 ], [ 1.1, 1.6 ], [ -1.1, 2.9 ], [ 1.1, 2.9 ] ]) { const w = new Builder(); w.tube(0.6, 0.6, 0.45, "#1d1f22", 0, 0, 0, 0, 0, Math.PI / 2, 16).tube(0.3, 0.3, 0.48, "#f7b32b", 0, 0, 0, 0, 0, Math.PI / 2, 8).box(0.5, 0.12, 0.9, "#8f9294", 0, 0, 0); const m = w.mesh(matte); m.position.set(x, 0.6, z); root.add(m); wheels.push(m); }
 	return { root, wheels };
 }
-export function makeYak() {
-	const root = new THREE.Group(); root.rotation.order = "YXZ"; const b = new Builder(), F = "#3b2a24";
-	b.ball(1, F, 0, 1.55, 0.2, [ 0.78, 0.8, 1.35 ], 16).ball(0.7, "#4a362e", 0, 2.05, -0.45, [ 0.9, 0.75, 0.9 ], 12); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; b.add(new THREE.ConeGeometry(0.22, 0.95, 5), i % 2 ? F : "#2d201b", Math.sin(a) * 0.66, 1.0, 0.2 + Math.cos(a) * 1.12, Math.PI); }
-	b.round(1.5, 0.12, 1.1, 0.05, "#d8463c", 0, 2.34, 0.45).box(1.52, 0.05, 0.2, "#f7c331", 0, 2.38, 0.2).box(1.52, 0.05, 0.2, "#f7c331", 0, 2.38, 0.7);
-	root.add(b.mesh(matte));
-	const head = new THREE.Group(); head.position.set(0, 1.75, -1.35); const h = new Builder(); h.ball(0.44, F, 0, 0, -0.1, [ 0.85, 1, 1.15 ]).ball(0.27, "#cbb8a4", 0, -0.25, -0.5, [ 1, 0.8, 0.9 ], 10); for (const s of [ -1, 1 ]) { h.ball(0.09, "#fff", s * 0.24, 0.08, -0.48, 1, 8).ball(0.05, "#111", s * 0.25, 0.07, -0.56, 1, 6).box(0.2, 0.07, 0.1, "#2d201b", s * 0.24, 0.17, -0.5).add(new THREE.TorusGeometry(0.5, 0.075, 6, 10, 1.7), "#e6ddc8", s * 0.4, 0.72, -0.05, 0, 0, s > 0 ? -1.6 : -1.6 + 1.7 + 1.36); } h.ball(0.09, "#f7c331", 0, -0.62, -0.3, 1, 8); head.add(h.mesh(matte)); root.add(head);
-	const legs = [ [ -0.4, -0.7 ], [ 0.4, -0.7 ], [ -0.4, 1 ], [ 0.4, 1 ] ].map(([ x, z ]) => { const l = new Builder(); l.tube(0.17, 0.13, 0.95, "#2d201b", 0, -0.45, 0).round(0.3, 0.16, 0.34, 0.05, "#171210", 0, -0.88, -0.03); const m = l.mesh(matte); m.position.set(x, 0.96, z); root.add(m); return m; });
-	root.scale.setScalar(1.25); return { root, head, legs };
+// Baggage tractor and two trailers.
+export function makeTug() {
+	const cars = [], add = (b, wheels) => { const root = new THREE.Group(); root.rotation.order = "YXZ"; root.add(b.mesh(satin)); const w = wheels.map(([ x, z, r ]) => { const q = new Builder(); q.tube(r, r, 0.3, "#1d1f22", 0, 0, 0, 0, 0, Math.PI / 2, 14).tube(r * 0.5, r * 0.5, 0.32, "#e8ecee", 0, 0, 0, 0, 0, Math.PI / 2, 8).box(0.33, r * 0.3, r * 1.2, "#8f9294", 0, 0, 0); const m = q.mesh(matte); m.position.set(x, r, z); root.add(m); return m; }); cars.push({ root, w }); };
+	const t = new Builder(); t.round(1.6, 0.75, 2.9, 0.12, "#f7c331", 0, 0.85, 0).round(1.5, 0.35, 1.1, 0.1, "#f7c331", 0, 1.35, -0.85).box(1.64, 0.16, 2.94, "#23262a", 0, 0.62, 0).round(1.2, 0.2, 0.6, 0.08, "#23262a", 0, 1.3, 0.55).round(1.2, 0.6, 0.16, 0.07, "#23262a", 0, 1.6, 0.9);
+	for (const x of [ -0.7, 0.7 ]) { t.box(0.07, 1.2, 0.07, "#23262a", x, 1.85, 1.15).box(0.07, 1.1, 0.07, "#23262a", x, 1.85, -0.3).ball(0.12, "#fff8d8", x * 0.8, 1.2, -1.46, 1, 8); } t.round(1.6, 0.08, 1.7, 0.03, "#f3ead6", 0, 2.45, 0.42).ball(0.15, "#ff7a1e", 0, 2.58, 0.4, 1, 8).add(new THREE.TorusGeometry(0.22, 0.03, 6, 14), "#23262a", 0, 1.62, -0.05, -0.9);
+	add(t, [ [ -0.75, -0.95, 0.36 ], [ 0.75, -0.95, 0.36 ], [ -0.75, 0.95, 0.42 ], [ 0.75, 0.95, 0.42 ] ]);
+	for (const load of [ [ "#a3764f", "#8a6142", "#c98f4e" ], [ "#5f7f8f", "#c2503a", "#5f7f8f" ] ]) { const b = new Builder(); b.box(1.6, 0.14, 2.7, "#7d8184", 0, 0.62, 0).box(0.1, 0.08, 1.4, "#33363a", 0, 0.55, -1.9).box(1.6, 0.4, 0.06, "#f7c331", 0, 0.85, 1.35).box(1.6, 0.4, 0.06, "#f7c331", 0, 0.85, -1.35); load.forEach((c, i) => { b.round(1.25, 0.75, 0.78, 0.05, c, 0, 1.08, -0.85 + i * 0.85).box(1.27, 0.08, 0.1, "#e8ecee", 0, 1.2, -0.85 + i * 0.85); }); add(b, [ [ -0.75, -0.85, 0.28 ], [ 0.75, -0.85, 0.28 ], [ -0.75, 0.85, 0.28 ], [ 0.75, 0.85, 0.28 ] ]); }
+	return cars;
+}
+// STOP on one side, GO on the other.
+export function makePaddle() {
+	const face = (bg, text) => canvas(256, 256, (g, w) => { g.clearRect(0, 0, w, w); g.fillStyle = "#fff"; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "900 82px 'Arial Rounded MT Bold', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 128, 134); });
+	const root = new THREE.Group(), pole = new Builder().tube(0.025, 0.025, 1.5, "#e8ecee", 0, 0.35, 0).mesh(matte); root.add(pole);
+	[ [ "#d8322b", "STOP", 0 ], [ "#2f9e58", "GO", Math.PI ] ].forEach(([ c, t, y ]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.36, 28), new THREE.MeshStandardMaterial({ map: face(c, t), roughness: 0.7 })); m.position.set(0, 1.3, y ? -0.012 : 0.012); m.rotation.y = y; m.castShadow = true; root.add(m); });
+	return root;
+}
+// Wire fence round the whole airfield.
+export const FENCE = { x0: -262, x1: 122, z0: -1070, z1: 420 };
+function fence(root) {
+	const { x0, x1, z0, z1 } = FENCE, wire = canvas(128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = "#98a3a8"; g.lineWidth = 5; for (let i = -4; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32 + 128, 128); g.moveTo(i * 32, 0); g.lineTo(i * 32 - 128, 128); g.stroke(); } }); wire.wrapS = wire.wrapT = THREE.RepeatWrapping;
+	const mat = new THREE.MeshLambertMaterial({ map: wire, transparent: true, side: THREE.DoubleSide }), posts = [], H = 2.6;
+	for (const [ ax, az, bx, bz ] of [ [ x0, z0, x1, z0 ], [ x1, z0, x1, z1 ], [ x1, z1, x0, z1 ], [ x0, z1, x0, z0 ] ]) { const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 6), pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) { const u = i / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = land(x, z); pos.push(x, y - 0.1, z, x, y + H, z); uv.push(i * 9, 0, i * 9, 3.9); posts.push([ x, y, z ]); if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); root.add(new THREE.Mesh(g, mat)); }
+	const p = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, H + 0.5, 6).translate(0, H / 2, 0), new THREE.MeshLambertMaterial({ color: "#c3cbd0" }), posts.length), m = new THREE.Matrix4(); posts.forEach(([ x, y, z ], i) => p.setMatrixAt(i, m.makeTranslation(x, y, z))); p.frustumCulled = false; root.add(p);
 }

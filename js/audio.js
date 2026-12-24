@@ -25,7 +25,7 @@ export class Sound {
 			case "move": this.tone(0, 520, 640, 0.05, 0.09, "triangle"); break;
 			case "picked": [ 523, 784 ].forEach((f, i) => this.tone(i * 0.09, f, f, 0.16, 0.15, "triangle")); break;
 			case "phase": if (e.phase !== "takeoff") { this.noise(0, 0.3, 700, 0.9, 0.14, "bandpass", 2600); } break;
-			case "yak": this.voice(0, 128, 160, 1.1, 0.4, "oh"); this.voice(0.02, 64, 82, 1.1, 0.35, "oh"); this.tone(0, 160, 60, 0.12, 0.4, "square"); break;
+			case "bump": for (const a of [ 0.15, 0.4 ]) { this.tone(a, 420, 415, 0.16, 0.12, "square", 0.12); } this.tone(0, 160, 60, 0.12, 0.4, "square"); break;
 			case "parked": this.noise(0, 0.5, 3200, 0.8, 0.2, "highpass", 900); this.tone(0.1, 660, 660, 0.12, 0.12, "triangle"); break;
 			case "spill": for (let i = 0; i < 8; i++) { this.noise(i * 0.09, 0.14, 1500 + Math.random() * 1500, 0.8, 0.22); } break;
 			case "filled": this.tone(0, 420, 300, 0.12, 0.2, "square"); this.tone(0.1, 880, 880, 0.2, 0.12, "triangle"); break;
