@@ -1,6 +1,6 @@
 // A pretend player for tests and balance. It sees the game a little late and makes mistakes.
 import { AT, L, at, beside, ground, wrap } from "./world.js";
-import { ROAD, MARK, SIGNALS, TRUCK } from "./base.js";
+import { ROAD, MARK, SIGNALS, TRUCK, clearNow } from "./base.js";
 import { PILOTS } from "./story.js";
 import { clamp, makeRng } from "./rng.js";
 
@@ -40,7 +40,7 @@ function decide(g, r, k, plan, press) {
 	} else if (g.phase === "marshal") {
 		const m = g.sig; if (m.done) { return; } if (plan.i !== m.i) { plan.i = m.i; plan.at = SIGNALS.hit + r.gauss() * k.timing; plan.key = r.chance(k.slip * 0.7) ? r.pick([ "left", "right", "up", "down" ]) : m.list[m.i]; }
 		if (m.t >= plan.at) { press(plan.key); }
-	} else if (g.phase === "tower") { if (g.tow.green ? true : r.chance(k.slip * 0.1)) { press("fire"); } } else if (g.phase === "takeoff") { return fly(g, r, k, plan, press); }
+	} else if (g.phase === "tower") { const w = g.tow; if (!w.green) { if (r.chance(k.slip * 0.1)) { press("fire"); } return; } if (clearNow(w, g.t) && (plan.seen = (plan.seen || 0) + 1) > 1 + k.late * 3 || r.chance(k.slip * 0.14)) { press("fire"); } if (!clearNow(w, g.t)) { plan.seen = 0; } } else if (g.phase === "takeoff") { return fly(g, r, k, plan, press); }
 }
 function value(g, i) { return (PILOTS[i].gift === g.day.need ? 1 : 0) + g.energy[i] * 0.9; }
 function fly(g, r, k, plan, press) {
@@ -49,7 +49,7 @@ function fly(g, r, k, plan, press) {
 	plan.n = (plan.n || 0) * 0.9 + r.gauss() * k.noise * 0.35; if (r.chance(k.slip * 0.03)) { plan.lapse = 0.5 + k.slip * 3; plan.key = r.pick([ "left", "right", "down", "none" ]); }
 	if ((plan.lapse = (plan.lapse || 0) - 0.1) > 0) { return { [plan.key]: true, fast: true }; }
 	const p = at(f.s), to = beside(f.s + f.v * 1.8, 0); let aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n, y = p.floor + k.low + 12;
-	const d = f.drone; if (d) { aim = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h) + plan.n * 0.6; y = d.y; if (f.locked && r.chance(0.5) || r.chance(k.slip * 0.03)) { press("fire"); } }
+	const d = f.drone; if (d) { aim = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h) + plan.n * 0.6; y = d.y; if (d.hide && k.look > 0.5) { y = Math.max(y, p.floor + 70); aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n; } if (f.locked && r.chance(0.5) || r.chance(k.slip * 0.03)) { press("fire"); } }
 	if (Math.abs(aim) > 0.09) { o[aim > 0 ? "right" : "left"] = true; }
 	if (f.home) { o.slow = f.s > L - 1900; if (f.s > L - 60 && f.alt < 9 && r.chance(k.look)) { o.up = true; } if (Math.abs(aim) < 0.12) { o.left = o.right = false; } return o; }
 	const m = f.missile; if (m && m.d < 640) { plan.side ??= f.lat > 0 ? "left" : "right"; if (Math.abs(f.lat) > p.w * 0.6) { plan.side = f.lat > 0 ? "left" : "right"; } o.left = o.right = false; if (!r.chance(k.slip * 0.6)) { o[plan.side] = true; } if (m.d < 430 - k.late * 200 || r.chance(k.slip * 0.05)) { press("flare"); } }

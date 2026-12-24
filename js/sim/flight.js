@@ -8,6 +8,10 @@ export const LIVES = 3;
 export const GATES = [ 1760, 1380, 1010, 660, 350 ].map(d => ({ s: L - d, y: 6 + (d + 60) * 0.075 }));   // height falls towards the runway
 export const BRIDGE = 58;
 const GEAR = 1.7;
+export const ROCKETS = 7;
+export const KINDS = { steady: "flies straight", weaver: "zigzags", diver: "hides behind rocks" };
+// Can you see it? Looks along the line between two points.
+export function sees(a, b) { for (let i = 1; i < 12; i++) { const u = i / 12; if (ground(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) > a.y + (b.y - a.y) * u) { return false; } } return true; }
 
 export function startFlight(g) {
 	const p = g.pilot, tired = g.tired, fault = g.eng.found ? "" : g.fault.id;
@@ -18,6 +22,7 @@ export function startFlight(g) {
 		wind: (g.day.id === "wind" ? 1 : 0.18) * (p.gift === "steady" ? 0.25 : 1), nap: 0, napAt: tired > 0.6 ? 24 : 1e9,
 		score: 0, low: 0, lowTime: 0, best: 0, crashes: 0, dead: 0, deadWhy: "",
 		drones: [], drone: null, shots: [], wasted: 0, killed: 0, fled: 0, cool: 0, lock: 0, locked: false, dronesDone: false, wait: 1,
+		rockets: ROCKETS, order: [ "steady", ...(g.rng.chance(0.5) ? [ "weaver", "diver" ] : [ "diver", "weaver" ]) ], rough: g.tow && g.tow.bad === "wind", white: g.tow && g.tow.bad === "cloud" ? 5 : 0, slips: 0,
 		missile: null, missileDone: false, flares: 3, flare: 0, hard: 0, dodged: null, hits: 0,
 		gates: GATES.map(() => 0), bridges: 0, home: false, landed: null, roll: 0, rounds: 0, mach: false, quiet: 0
 	};
@@ -46,23 +51,29 @@ function drones(g, f, dt) {
 		f.wait -= dt;
 		if (f.wait <= 0) {
 			const n = f.drones.length, easy = g.quick && n === 0, w = g.day.id === "quick" ? 1.35 : 1;
-			f.drone = { n, gap: 640, s: f.s + 640, a: easy ? 12 : (46 + 14 * n) * w, w: (0.62 + 0.13 * n) * w, ph: g.rng.range(0, 6), up: 62 + g.rng.range(0, 30), t: 0, x: 0, y: 0, z: 0, alive: true, easy };
-			f.drones.push(f.drone); f.lock = 0; f.locked = false; g.emit("drone", { n }); g.say("drone");
+			f.drone = { n, kind: f.order[n], juke: 0, side: 1, hold: 0, hide: 0, seen: true, gap: 640, s: f.s + 640, a: easy ? 12 : (46 + 14 * n) * w, w: (0.62 + 0.13 * n) * w, ph: g.rng.range(0, 6), up: 62 + g.rng.range(0, 30), t: 0, x: 0, y: 0, z: 0, alive: true, easy };
+			f.drones.push(f.drone); f.lock = 0; f.locked = false; g.emit("drone", { n }); g.say(f.drone.kind);
 		}
 	}
 	const d = f.drone;
 	if (d) {
 		d.t += dt; d.gap += (235 - d.gap) * Math.min(1, 0.55 * dt);
-		const lat = d.a * Math.sin(d.t * d.w + d.ph), s = f.s + d.gap, b = beside(s, lat), y = Math.max(ground(b.x, b.z) + 28, b.p.floor + d.up + 20 * Math.sin(d.t * 0.8 + d.ph));
-		d.s = s; d.x = b.x; d.z = b.z; d.y += (y - d.y) * (d.t < dt * 1.5 ? 1 : Math.min(1, 2.5 * dt)); d.h = b.p.h; d.roll = -Math.cos(d.t * d.w + d.ph) * 0.5;
+		// Steady: slow curves. Weaver: jumps to the other side as soon as you aim. Diver: goes low behind the rock ribs and comes back.
+		const s = f.s + d.gap; let lat = d.a * 0.55 * Math.sin(d.t * d.w * 0.8 + d.ph), up = d.up + 20 * Math.sin(d.t * 0.8 + d.ph), over = 28;
+		if (d.kind === "weaver") { d.juke -= dt; if (d.juke <= 0 && (f.lock > 0.3 || d.t < 0.1)) { d.side = -d.side; d.juke = 1.25; } lat = lat * 0.5 + d.side * 50; }
+		if (d.kind === "diver") { const c = (d.t + 2.6) % 6.4; if (c < 3.2 && d.hide) { d.hide = 0; } if (c >= 3.2 && !d.hide && d.t > 1) { d.hide = at(s).river > 0 ? -1 : 1; } if (d.hide) { lat = d.hide * 118; up = 24; over = 7; } }
+		d.lat = d.lat === undefined ? lat : d.lat + clamp((lat - d.lat) * 2.6, -78, 78) * dt; const b = beside(s, d.lat), y = Math.max(ground(b.x, b.z) + over, b.p.floor + up), was = d.x;
+		d.s = s; d.x = b.x; d.z = b.z; d.y += (y - d.y) * (d.t < dt * 1.5 ? 1 : Math.min(1, 2.5 * dt)); d.h = b.p.h; d.roll = was ? clamp((d.lat - (d.lat0 ?? d.lat)) / dt * 0.011, -0.9, 0.9) * 0.12 + (d.roll || 0) * 0.88 : 0; d.lat0 = d.lat; d.look = (d.look || 0) - dt; if (d.look <= 0) { d.look = 0.08; d.seen = sees(f, d); }
 		const n = nose(f), vx = d.x - f.x, vy = d.y - f.y, vz = d.z - f.z, dist = Math.hypot(vx, vy, vz), ang = Math.acos(clamp((n.x * vx + n.y * vy + n.z * vz) / dist, -1, 1));
 		d.dist = dist; d.ang = ang;
-		const inside = ang < f.cone * (f.locked ? 1.5 : 1) && dist < 560;
+		const inside = ang < f.cone * (f.locked ? 1.5 : 1) && dist < 560 && d.seen;
 		if (!d.shot) {
-			const was = f.lock; f.lock = clamp(f.lock + (inside ? dt / f.lockTime : -dt * 0.7), 0, 1);
-			if (f.lock >= 1 && !f.locked) { f.locked = true; g.emit("locked"); } else if (f.locked && !inside) { f.locked = false; f.lock = 0.7; }
+			const was = f.lock; f.lock = clamp(f.lock + (inside ? dt / f.lockTime : -dt * (d.seen ? 0.8 : 1.6)), 0, 1);
+			if (f.lock >= 1 && !f.locked) { f.locked = true; g.emit("locked"); } else if (f.locked && !inside) { f.locked = false; f.lock = 0.6; f.slips++; g.emit("lost"); }
+			// Wait too long and it shakes you off.
+			d.hold = f.locked ? d.hold + dt : 0; if (d.hold > 2.2 && d.kind !== "steady") { f.locked = false; f.lock = 0.1; d.hold = 0; d.juke = 0; f.slips++; g.emit("lost"); }
 			if (Math.floor(was * 5) < Math.floor(f.lock * 5) && !f.locked) { g.emit("beep"); }
-			if (d.t > 16 || f.s > AT.missile - 150) { f.fled++; d.alive = false; f.drone = null; f.wait = 1.4; f.lock = 0; f.locked = false; g.emit("fled", { x: d.x, y: d.y, z: d.z }); g.say("fled"); if (f.drones.length >= 3 || f.s > AT.missile - 150) { f.dronesDone = true; } }
+			if (d.t > 17 || f.s > AT.missile - 150) { f.fled++; d.alive = false; f.drone = null; f.wait = 1.4; f.lock = 0; f.locked = false; g.emit("fled", { x: d.x, y: d.y, z: d.z }); g.say("fled"); if (f.drones.length >= 3 || f.s > AT.missile - 150) { f.dronesDone = true; } }
 		}
 	}
 	for (const m of f.shots) {
@@ -72,7 +83,7 @@ function drones(g, f, dt) {
 			if (dist < step + 6) {
 				t.alive = false; m.t = 9; f.killed++; f.score += 500; f.drone = null; f.wait = 1.6; f.lock = 0; f.locked = false;
 				g.emit("boom", { x: t.x, y: t.y, z: t.z }); g.say("hit"); if (f.drones.length >= 3) { f.dronesDone = true; }
-			} else { m.dx = vx / dist; m.dy = vy / dist; m.dz = vz / dist; m.x += m.dx * step; m.y += m.dy * step; m.z += m.dz * step; }
+			} else if (m.t > 0.25 && m.y < ground(m.x, m.z)) { m.t = 9; t.shot = false; f.lock = 0; f.locked = false; g.emit("puff", { x: m.x, y: m.y, z: m.z }); g.say("rock"); } else { m.dx = vx / dist; m.dy = vy / dist; m.dz = vz / dist; m.x += m.dx * step; m.y += m.dy * step; m.z += m.dz * step; }
 		} else { const step = (f.v + 230) * dt; m.x += m.dx * step; m.y += m.dy * step; m.z += m.dz * step; if (m.y < ground(m.x, m.z)) { m.t = 9; g.emit("puff", { x: m.x, y: m.y, z: m.z }); } }
 	}
 	f.shots = f.shots.filter(m => m.t < 3);
@@ -152,9 +163,10 @@ export function stepFlight(g, dt, hit, input) {
 	const runway = f.home && f.s > L - 1500, into = turn !== 0 && Math.sign(turn) !== Math.sign(aim) && wall > 0.2;
 	let help = turn === 0 ? clamp(aim * (runway ? 1.5 : 0.85 + wall), -0.42, 0.42) : into ? clamp(aim * wall, -0.3, 0.3) : 0;
 	const d = f.drone;
-	if (d && !d.shot && d.dist < 620) { const to = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h); if (Math.abs(to) < f.cone * 2.4) { help += clamp(to * 1.1, -0.16, 0.16); } }
+	if (d && !d.shot && !d.hide && d.dist < 620) { const to = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h); if (Math.abs(to) < f.cone * 2.4) { help += clamp(to * 1.1, -0.16, 0.16); } }
 	if (f.nap > 0) { help *= 0.3; }
-	const gust = f.wind * (Math.sin(f.t * 0.9) + Math.sin(f.t * 2.3 + 1)) * (f.home ? 0.5 : 1), shake = f.fault === "panel" ? 0.05 : 0;
+	f.white = Math.max(0, f.white - dt);
+	const gust = (f.wind + (f.rough && f.flew < 9 ? 1.3 : 0)) * (Math.sin(f.t * 0.9) + Math.sin(f.t * 2.3 + 1)) * (f.home ? 0.5 : 1), shake = f.fault === "panel" ? 0.05 : 0;
 	const ease = 1 - Math.exp(-dt * (turn ? 4.4 : 3.4) * f.lag);
 	f.bank += (bankWant + help * 1.3 + gust * 0.05 - f.bank) * ease;
 	const quickSlow = Math.sqrt(135 / Math.max(70, f.v));
@@ -172,7 +184,7 @@ export function stepFlight(g, dt, hit, input) {
 		if (room < floor) { pitchWant = Math.max(pitchWant, clamp((floor - room) / 32, 0, 0.42)); }
 		if (climb === 0 && alt > 120) { pitchWant = Math.max(-0.12, -(alt - 120) / 900); }
 		const roof = p.floor + 330 - f.y; if (roof < 60) { pitchWant = Math.min(pitchWant, roof / 200); }
-		if (d && !d.shot && climb === 0 && d.dist < 620) { pitchWant += clamp((d.y - f.y) / d.dist - f.pitch, -0.12, 0.12) * 0.9; }
+		if (d && !d.shot && !d.hide && climb === 0 && d.dist < 620) { pitchWant += clamp((d.y - f.y) / d.dist - f.pitch, -0.12, 0.12) * 0.9; }
 	}
 	f.pitch += (pitchWant - f.pitch) * (1 - Math.exp(-dt * 3.6 * f.lag));
 
@@ -189,8 +201,8 @@ export function stepFlight(g, dt, hit, input) {
 
 	// Shooting.
 	f.cool = Math.max(0, f.cool - dt);
-	if (hit.fire && f.cool === 0 && !f.home && (f.drone || f.s > 1500)) {
-		const on = f.locked && f.drone && !f.drone.shot, side = f.shots.length % 2 ? 1 : -1; f.cool = on ? 0.6 : 1.1;
+	if (hit.fire && f.cool === 0 && f.rockets > 0 && !f.home && (f.drone || f.s > 1500)) {
+		const on = f.locked && f.drone && !f.drone.shot, side = f.shots.length % 2 ? 1 : -1; f.cool = on ? 0.6 : 1.1; f.rockets--;
 		f.shots.push({ x: f.x + Math.cos(f.h) * side * 3.4, y: f.y - 1, z: f.z + Math.sin(f.h) * side * 3.4, dx: n.x, dy: n.y, dz: n.z, t: 0, target: on ? f.drone : null });
 		if (on) { f.drone.shot = true; } else { f.wasted++; } g.emit("fire", { on: !!on });
 	}

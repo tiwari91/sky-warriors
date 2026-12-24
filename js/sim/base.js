@@ -6,7 +6,7 @@ export const JET = { x: -92, z: 45, h: Math.PI / 2 };                 // parked,
 export const MARK = { x: -108, z: 47 };                               // where the tanker stops
 export const ROAD = z => MARK.x - 26 * Math.pow(clamp((z - 58) / 72, 0, 1), 1.6);
 export const TRUCK = { z: 132, reach: 4, need: 0.35, bandLo: 0.66, bandHi: 0.86, spill: 1 };
-export const TIME = { ops: 14, engine: 20, tower: 7, scramble: 75 };
+export const TIME = { ops: 14, engine: 20, scramble: 75 };
 export const SIGNALS = { gap: 2.1, hit: 1.25, great: 0.17, ok: 0.5 };
 const ROUTES = [ [ "up", "left", "right", "up" ], [ "up", "right", "left", "right" ], [ "left", "up", "right", "down" ], [ "right", "up", "left", "up" ], [ "up", "right", "down", "right" ], [ "right", "left", "up", "right" ] ];
 
@@ -110,11 +110,22 @@ export function stepMarshal(g, dt, hit) {
 	if (key && m.t > 0.35) { const off = Math.abs(m.t - SIGNALS.hit); judge(key !== want ? 0 : off < SIGNALS.great ? 2 : off < SIGNALS.ok ? 1 : 1); } else if (m.t > SIGNALS.gap) { judge(0); }
 }
 
-export function startTower(g) { g.tow = { ticks: 0, early: 0, green: false, go: false, react: 0 }; }
+// The tower: check the lists, then look outside. Launch in a green moment or wait for the next one.
+export const LOOKS = [ "wind", "cloud", "plane" ];
+export function startTower(g) {
+	const r = g.rng, kind = r.pick(LOOKS); let open, auto;
+	if (kind === "plane") { const c = r.chance(0.5) ? r.range(2.3, 2.7) : 0, e = Math.max(c, 1.3) + r.range(3.4, 4.2); open = [ [ 0, c ], [ e, 99 ] ]; auto = e + 2.2; } else { const a = r.range(3, 4.4), b = a + r.range(1.15, 1.5), c = b + r.range(1.7, 2.2); open = [ [ a, b ], [ c, c + 2 ], [ c + 3.6, 99 ] ]; auto = c + 1.4; }
+	g.tow = { ticks: 0, early: 0, green: false, go: false, react: 0, kind, open, auto, bad: "", refused: 0 };
+}
+export const clearNow = (w, t) => w.open.some(([ a, b ]) => t >= a && t <= b);
 export function stepTower(g, dt, hit) {
 	const w = g.tow; if (w.go) { return; }
-	const n = Math.min(4, Math.floor((g.t - 0.5) / 0.5));
-	if (n > w.ticks) { w.ticks = n; g.emit("tick", { n }); if (n === 4) { w.green = true; w.greenAt = g.t; g.emit("green"); } }
-	if (hit.fire && !w.green) { w.early++; if (w.early === 1) { g.say("early"); } g.emit("wrong"); }
-	if (w.green && (hit.fire || g.t > TIME.tower)) { w.go = true; w.react = g.t - w.greenAt; g.say(g.eng.found ? "clear" : "clearBut"); g.emit("cleared"); g.next("takeoff", 1.5); }
+	const n = Math.min(4, Math.floor((g.t - 0.2) / 0.28));
+	if (n > w.ticks) { w.ticks = n; g.emit("tick", { n }); if (n === 4) { w.green = true; w.greenAt = g.t; g.emit("look"); g.say(w.kind); } }
+	const ok = clearNow(w, g.t); if (w.green && ok !== w.ok) { w.ok = ok; if (ok) { g.emit("green"); } }
+	if (hit.fire && !w.green) { w.early++; if (w.early === 1) { g.say("early"); } g.emit("wrong"); return; }
+	if (!w.green) { return; }
+	// A transport plane on the runway: the tower stops you. Wind and cloud: you may go, but you will feel it.
+	if (hit.fire && !ok && w.kind === "plane") { w.refused++; g.clock += 2; g.emit("wrong"); g.say("busy"); return; }
+	if (hit.fire || g.t > w.auto) { w.go = true; w.waited = g.t - w.greenAt; w.slept = !hit.fire; if (hit.fire && !ok) { w.bad = w.kind; } g.say(w.bad ? "risky" : g.eng.found ? "clear" : "clearBut"); g.emit("cleared"); g.next("takeoff", 1.1); }
 }

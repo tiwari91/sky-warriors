@@ -27,7 +27,7 @@ addEventListener("keyup", e => { const k = MAP[e.code]; if (k) { keys[k] = false
 const quiet = () => { for (const k in keys) { keys[k] = false; } }; addEventListener("blur", () => { quiet(); if (app.state === "play" && !app.bot && !params.has("noblur")) { app.state = "pause"; ui.pause(true); } });
 addEventListener("resize", () => sc.resize());
 
-const SHOUT = { mach: [ "SONIC!" ], lift: [ "Airborne!" ], boom: [ "Got it!" ], fled: [ "It got away", "", true ], dodged: [ "Fooled it!", "+700" ], bridge: [ "Under the bridge!", "+400" ], crash: [ "Crunch!", "", true, 1.4 ], struck: [ "Hit!", "", true ], dry: [ "Tank is empty", "Weak engine now. Land soon.", true, 2 ], eject: [ "Parachute time", "", true, 3 ], fixed: [ "Found it!" ], missed: [ "Time is up", "", true ], around: [ "Go round", "Land earlier this time", true ], spill: [ "Too much!", "", true ] };
+const SHOUT = { lost: [ "Lock lost", "", true, 0.9 ], mach: [ "SONIC!" ], lift: [ "Airborne!" ], boom: [ "Got it!" ], fled: [ "It got away", "", true ], dodged: [ "Fooled it!", "+700" ], bridge: [ "Under the bridge!", "+400" ], crash: [ "Crunch!", "", true, 1.4 ], struck: [ "Hit!", "", true ], dry: [ "Tank is empty", "Weak engine now. Land soon.", true, 2 ], eject: [ "Parachute time", "", true, 3 ], fixed: [ "Found it!" ], missed: [ "Time is up", "", true ], around: [ "Go round", "Land earlier this time", true ], spill: [ "Too much!", "", true ] };
 function handle(g) {
 	for (const e of g.events) {
 		if (e.type === "say") { ui.say(e.who, e.text, g.pilot); } view.event(e, g); sound.event(e); app.log?.push(e.type);

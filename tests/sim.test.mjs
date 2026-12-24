@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DT, Game } from "../js/sim/game.js";
 import { SKILLS, makeBot } from "../js/sim/bot.js";
 import { AT, COURSE, L, at, beside, ground, wrap } from "../js/sim/world.js";
-import { GATES, SPEED } from "../js/sim/flight.js";
-import { ROAD, SIGNALS, TRUCK } from "../js/sim/base.js";
+import { GATES, ROCKETS, SPEED } from "../js/sim/flight.js";
+import { ROAD, SIGNALS, TRUCK, clearNow } from "../js/sim/base.js";
 import { FAULTS, PILOTS, SAY } from "../js/sim/story.js";
 import { compare } from "./flightlock.mjs";
 
@@ -14,7 +14,7 @@ const test = (name, fn) => { try { fn(); passed++; console.log("ok   " + name); 
 const run = (g, secs, input = {}) => { for (let i = 0; i < secs / DT; i++) { g.step(input); } return g; };
 const until = (g, f, input = () => ({}), secs = 60) => { for (let i = 0; i < secs / DT && !f(g); i++) { g.step(input(g)); } assert.ok(f(g), `never got there (phase ${g.phase})`); return g; };
 const seen = (g, t) => g.events.some(e => e.type === t);
-const play = (kind, seed) => { const g = new Game({ seed }), b = makeBot(kind, seed); for (let t = 0; t < 600 && !g.over; t += DT) { g.step(b(g)); } return g; };
+const play = (kind, seed, each = () => {}) => { const g = new Game({ seed }), b = makeBot(kind, seed); for (let t = 0; t < 600 && !g.over; t += DT) { g.step(b(g)); each(g); } return g; };
 // A jet in the middle of the valley, ready to test. fuel, pilot and fault can be chosen.
 function air({ seed = 1, s = 1700, fuel = 0.75, pilot = 0, tired = 0, fault = null, day = "quick" } = {}) {
 	const g = new Game({ seed }); g.day = { id: day, need: "sharp" }; g.pilot = PILOTS[pilot]; g.tired = tired; g.fuel = fuel; g.eng.found = !fault; if (fault) { g.fault = FAULTS.find(f => f.id === fault); } g.enter("takeoff");
@@ -59,4 +59,17 @@ test("report card: six people, each with a grade and one line", () => { const r 
 test("lines are short enough to read", () => { for (const l of Object.values(SAY).flat()) { assert.ok(l[1].length <= 72, l[1]); } });
 test("all three pretend players finish, better ones do better, 2 to 5 minutes", () => { const res = Object.keys(SKILLS).map(k => { let home = 0, crashes = 0; for (let s = 1; s <= 12; s++) { const g = play(k, s); assert.ok(g.over, `${k} ${s} stuck`); assert.ok(g.total < 330 && g.total > 100, `${k} ${s} ${g.total}`); home += g.over.home; crashes += g.over.crashes; } return { home, crashes }; }); assert.equal(res[0].home, 12); assert.ok(res[1].home >= 11 && res[2].home >= 6 && res[2].crashes > res[1].crashes); });
 test("the jet flies exactly as in version 0.1 for a fixed list of keys", () => { for (const r of compare()) { assert.ok(r.points > 40 && r.d < 0.01, `${r.name}: ${r.d}`); } });
+
+const tower = kind => { let seed = 1; while (new Game({ seed }).tow.kind !== kind) { seed++; } const g = new Game({ seed }); g.pilot = PILOTS[0]; g.tired = 0; g.fuel = 0.75; g.queue = null; g.enter("tower"); until(g, x => x.tow.green); return g; };
+test("tower: launching in a red moment has a price, waiting for green has none", () => {
+	for (const kind of [ "wind", "cloud" ]) { const g = tower(kind); g.step({}); g.step({ fire: true }); assert.equal(g.tow.bad, kind); until(g, x => x.phase === "takeoff"); assert.ok(kind === "wind" ? g.fly.rough : g.fly.white > 0); const h = tower(kind); until(h, x => clearNow(x.tow, x.t)); h.step({}); h.step({ fire: true }); assert.ok(h.tow.go && !h.tow.bad); until(h, x => x.phase === "takeoff"); assert.ok(!h.fly.rough && h.fly.white === 0); }
+	const p = tower("plane"); until(p, x => !clearNow(x.tow, x.t)); const c = p.clock; p.step({}); p.step({ fire: true }); assert.ok(!p.tow.go && p.tow.refused === 1 && p.clock > c + 1.9);
+});
+test("tower: the decision takes 9 seconds at most, also when nobody presses a key", () => { for (let seed = 1; seed < 30; seed++) { const w = new Game({ seed }).tow; assert.ok(w.auto < 9.6, `${w.kind} ${w.auto}`); } });
+test("three drones, three kinds: one steady, one zigzags, one hides behind rocks", () => {
+	const seenBy = { steady: 0, weaver: 0, diver: 0 }, span = {}; for (let seed = 1; seed <= 8; seed++) { const g = play("careless", seed, x => { const d = x.fly?.drone; if (d) { if (!d.seen) { seenBy[d.kind]++; } (span[d.kind] ??= []).push(Math.abs(d.lat)); } }); assert.deepEqual([ ...g.fly.order ].sort(), [ "diver", "steady", "weaver" ]); assert.equal(g.fly.order[0], "steady"); }
+	assert.ok(seenBy.diver > 200 && seenBy.diver > seenBy.steady * 3, JSON.stringify(seenBy)); assert.ok(Math.max(...span.diver) > 90 && Math.max(...span.steady) < 60);
+});
+test("a lock can be lost: hold it too long, or lose sight, and it is gone", () => { const g = air({ s: AT.drones + 10, pilot: 1 }); g.fly.order = [ "weaver", "steady", "diver" ]; const b = makeBot("careful", 3); until(g, x => x.fly.locked, x => ({ ...b(x), fire: false }), 25); until(g, x => x.fly.slips > 0, x => ({ ...b(x), fire: false }), 6); assert.ok(g.fly.slips > 0 && !g.fly.locked); });
+test("rockets run out", () => { const g = air({ s: 1600 }); for (let i = 0; i < 12; i++) { g.step({ fire: true }); run(g, 1.3); } assert.equal(g.fly.rockets, 0); assert.equal(g.fly.wasted, ROCKETS); });
 console.log(`${passed} passed`);

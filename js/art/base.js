@@ -33,6 +33,8 @@ export function makeBase(scene, flagMaker) {
 	for (let z = 134; z > 60; z -= 5) { b.box(0.45, 0.02, 2.6, "#fff4dc", ROAD(z) - 4.3, 0.1, z, 0, -Math.atan2(ROAD(z - 5) - ROAD(z), 5), 0); b.box(0.45, 0.02, 2.6, "#fff4dc", ROAD(z) + 4.3, 0.1, z, 0, -Math.atan2(ROAD(z - 5) - ROAD(z), 5), 0); }
 	for (const z of [ 97.6, 82.4 ]) { for (let i = -3; i <= 3; i++) { b.box(0.7, 0.02, 0.5, "#f7c331", ROAD(z) + i * 1.15, 0.11, z); } }
 	for (const [ x, z, w, d ] of [ [ 0, -5, 5, 0.5 ], [ 0, 5, 5, 0.5 ], [ -2.5, 0, 0.5, 10.5 ], [ 2.5, 0, 0.5, 10.5 ] ]) { b.box(w, 0.03, d, Y, MARK.x + x, 0.11, MARK.z + z); }
+	// Holding point beside the start of the runway.
+	const hold = new Builder().box(56, 0.06, 26, "#8b8c91", -48, 0.02, 200).box(56, 0.06, 0.5, "#f7c331", -48, 0.04, 200).box(0.8, 0.06, 22, "#f7c331", -24.6, 0.045, 200).mesh(matte, { cast: false }); root.add(hold);
 	// Runway lights and a windsock pole.
 	for (let z = RUNWAY.z1; z <= RUNWAY.z0; z += 50) { for (const s of [ -1, 1 ]) { b.tube(0.25, 0.2, 0.5, "#d9dde0", s * 25, 0.25, z).ball(0.24, z < -760 ? "#ff6048" : "#fff2b8", s * 25, 0.6, z, 1, 6); } }
 	b.tube(0.14, 0.1, 8, "#e8ecee", -36, 4, 88);
@@ -59,7 +61,7 @@ export function makeBase(scene, flagMaker) {
 	const fl = []; for (let i = 0; i <= 26; i++) { const u = i / 26; fl.push([ TX + 3 + (-36 - TX - 3) * u, 14 - 7 * u - 9 * u * (1 - u), TZ - 4 + (88 - TZ + 4) * u, 0.7 ]); } flagMaker(fl, root); const fl2 = []; for (let i = 0; i <= 14; i++) { const u = i / 14; fl2.push([ SX - 3.4 + 6.8 * u, 4.4 - 2 * u * (1 - u), SZ - 1.4, Math.PI / 2 ]); } const f2 = flagMaker(fl2, root); f2.scale.set(1, 1, 1);
 	fence(root);
 	// Windsock.
-	const sock = new THREE.Group(); sock.position.set(-36, 7.8, 88); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.62 - i * 0.08, 0.7 - i * 0.08, 1.1, 12, 1, true).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: i % 2 ? "#fff4dc" : "#ef6a2c", side: THREE.DoubleSide })); s.position.x = -0.6 - i * 1.05; sock.add(s); } root.add(sock);
+	const sock = new THREE.Group(); sock.position.set(-36, 7.8, 88); sock.scale.setScalar(1.7); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.62 - i * 0.08, 0.7 - i * 0.08, 1.1, 12, 1, true).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: i % 2 ? "#fff4dc" : "#ef6a2c", side: THREE.DoubleSide })); s.position.x = -0.6 - i * 1.05; sock.add(s); } root.add(sock);
 	// Two more jets asleep in the hangar line.
 	for (const [ x, z, h ] of [ [ -204, 31, 1.571 ], [ -204, 50, 1.571 ], [ -92, -24, 1.571 ] ]) { const j = makeJet(); j.root.position.set(x, 0.05, z); j.root.rotation.y = -h; j.glow(0, 0); root.add(j.root); }
 	return { root, sock, tower: { x: TX, z: TZ } };

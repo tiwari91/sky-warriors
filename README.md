@@ -25,7 +25,12 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 - Operations officer: the pilot. Steady hands, sharp shot or fast turns. A sleepy pilot is slower and yawns.
 - Fuel truck: more fuel is a longer flight, but the jet turns slower.
 - Engine technician: one of five things is wrong. If you miss it, a warning lamp comes on and the jet is a little worse.
-- Marshaller and tower: good signals and a fast start. Under 75 seconds, the first drone does not see you coming.
+- Marshaller: good signals bring the jet to the runway without a detour.
+- Tower: wind, a cloud or a transport plane is in the way. Launch in a green moment, or risk a red one. Under 75 seconds, the first drone does not see you coming.
+
+## Drones
+
+The steady one flies in slow curves. The weaver zigzags as soon as you aim. The diver goes low behind rock ribs and comes back. You lose the lock if you lose sight of the drone, or if you wait too long to fire. There are 7 rockets.
 
 ## Code
 
@@ -36,5 +41,7 @@ npm test          # rules and pretend players, in Node
 npm run balance   # three pretend players, many missions
 PLAYWRIGHT_FROM=<a package.json next to an installed playwright> npm run smoke
 ```
+
+The flight handling and the camera are locked: `tests/flightlock.mjs` and `tests/cameralock.mjs` compare them with a recorded path from version 0.1.
 
 `?seed=5` starts a fixed mission.

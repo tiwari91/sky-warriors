@@ -1,8 +1,8 @@
 // Everything flat on the screen: job names, keys, gauges, radio lines and the report card.
 import { CREW, FAULTS, PILOTS, STATIONS } from "./sim/story.js";
-import { SIGNALS, TIME, TRUCK } from "./sim/base.js";
+import { SIGNALS, TIME, TRUCK, clearNow } from "./sim/base.js";
 import { BASE } from "./sim/game.js";
-import { GATES, LIVES, TANK } from "./sim/flight.js";
+import { GATES, KINDS, LIVES, ROCKETS, TANK } from "./sim/flight.js";
 
 const COLOUR = { ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
 const k = (s, on) => `<kbd${on ? " class=\"down\"" : ""}>${s}</kbd>`, el = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
@@ -32,9 +32,9 @@ export class UI {
 		if (ph === "fuel" && g.truck.mode === "fill") { h = `<span class="hot">Hold ${k("SPACE", i.fire)} to fill, let go to stop</span>`; }
 		if (ph === "engine" && !q) { h = `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)} walk along the jet</span><span class="hot">${k("SPACE", i.fire)} fix what looks wrong</span>`; }
 		if (ph === "marshal" && !q) { h = "<span class=\"hot\">Press the arrow when the ring closes</span>"; }
-		if (ph === "tower" && !g.tow.go) { h = g.tow.green ? `<span class="hot">${k("SPACE", i.fire)} Clear for take-off!</span>` : "<span>Wait for the green light</span>"; }
+		if (ph === "tower" && !g.tow.go) { h = !g.tow.green ? "<span>Checking the lists</span>" : g.tow.ok ? `<span class="hot">${k("SPACE", i.fire)} launch now!</span>` : `<span>${{ wind: "Strong gusts. Wait for green, or risk it", cloud: "Cloud in the way. Wait for green, or risk it", plane: "Runway is busy. Wait for green" }[g.tow.kind]}</span>`; }
 		if (ph === "takeoff") {
-			const f = g.fly; if (f.dead > 0 || f.landed) { h = f.landed && f.v > 3 ? `<span>${k("S", i.slow)} brake</span>` : null; } else if (!f.air) { h = f.ready ? `<span class="hot">${k(ARROW.up, i.up)} pull up!</span>` : `<span class="hot">Hold ${k("W", i.fast)} full power</span>`; } else if (f.missile) { h = null; } else if (f.home) { h = f.s > this.homeAt - 900 ? `<span>Hold ${k(ARROW.up, i.up)} just above the runway for a soft landing</span>` : `<span>Fly through the gates</span><span>${k("S", i.slow)} slower</span>`; } else if (f.drone) { h = f.locked ? `<span class="hot">${k("SPACE", i.fire)} fire!</span>` : `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)}${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} keep the drone in the circle</span>`; } else if (f.flew < 14) { h = `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)} turn</span><span>${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} climb, dive</span><span>${k("W", i.fast)} faster</span><span>${k("S", i.slow)} slower</span>`; }
+			const f = g.fly; if (f.dead > 0 || f.landed) { h = f.landed && f.v > 3 ? `<span>${k("S", i.slow)} brake</span>` : null; } else if (!f.air) { h = f.ready ? `<span class="hot">${k(ARROW.up, i.up)} pull up!</span>` : `<span class="hot">Hold ${k("W", i.fast)} full power</span>`; } else if (f.missile) { h = null; } else if (f.home) { h = f.s > this.homeAt - 900 ? `<span>Hold ${k(ARROW.up, i.up)} just above the runway for a soft landing</span>` : `<span>Fly through the gates</span><span>${k("S", i.slow)} slower</span>`; } else if (f.drone) { h = f.locked ? `<span class="hot">${k("SPACE", i.fire)} fire!</span>` : `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)}${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} ${f.drone.hide ? "stay in the middle, it will come back" : "keep the drone in the circle"}</span>`; } else if (f.flew < 14) { h = `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)} turn</span><span>${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} climb, dive</span><span>${k("W", i.fast)} faster</span><span>${k("S", i.slow)} slower</span>`; }
 		}
 		this.part("keys", h);
 	}
@@ -58,26 +58,29 @@ export class UI {
 		const m = g.sig, show = ph === "marshal" && g.t > 1.1; const p = this.part("sigs", show ? m.list.map((s, i) => `<div class="${i < m.i ? `g${m.marks[i]}` : i === m.i ? "now" : ""}">${ARROW[s]}</div>`).join("") : null);
 		if (p && !m.done) { const n = p.children[m.i], u = m.t / SIGNALS.hit; n.style.setProperty("--r", Math.max(0.86, 1.9 - 0.9 * Math.max(0, u)).toFixed(3)); n.style.setProperty("--o", u < 0 ? 0 : 1); }
 	}
-	tower(g, ph) { const w = g.tow, show = ph === "tower", rows = [ [ "Pilot", g.pilot ? g.pilot.call : "" ], [ "Fuel", g.fuel ? `${Math.round(g.fuel * 100)}%` : "" ], [ "Engine", g.eng.found ? "fixed" : "looks okay?" ], [ "Runway", "in place" ] ]; this.part("checks", show ? rows.map((r, i) => `<div><i class="${i === 2 && !g.eng.found ? "q" : ""}">${i < w.ticks ? (i === 2 && !g.eng.found ? "?" : "\u2713") : ""}</i>${r[0]}: ${r[1]}</div>`).join("") : null); this.part("lamp", show ? "" : null, `lamp${w.green ? " g" : ""}`); }
+	tower(g, ph) { const w = g.tow, show = ph === "tower", rows = [ [ "Pilot", g.pilot ? g.pilot.call : "" ], [ "Fuel", g.fuel ? `${Math.round(g.fuel * 100)}%` : "" ], [ "Engine", g.eng.found ? "fixed" : "looks okay?" ], [ "Runway", "in place" ] ]; this.part("checks", show ? rows.map((r, i) => `<div><i class="${i === 2 && !g.eng.found ? "q" : ""}">${i < w.ticks ? (i === 2 && !g.eng.found ? "?" : "\u2713") : ""}</i>${r[0]}: ${r[1]}</div>`).join("") : null, `checks${w.green ? " small" : ""}`);
+		// The next seconds as a strip that slides to the left: green is a good moment.
+		const X = 78, now = g.t, on = show && w.green && !w.go; this.part("strip", on ? `<div class="track">${w.open.map(([ a, b ]) => { const l = Math.max(0, 70 + (a - now) * X), r = Math.min(560, 70 + (b - now) * X); return r > l ? `<i style="left:${l.toFixed(0)}px;width:${(r - l).toFixed(0)}px"></i>` : ""; }).join("")}<u class="${clearNow(w, now) ? "g" : ""}"></u></div><b>now</b><span>${{ wind: "gusts", cloud: "cloud", plane: "transport plane" }[w.kind]} in red</span>` : null); }
 
 	air(g, f, ph, view) {
 		const on = ph === "takeoff", W = innerWidth, H = innerHeight; this.homeAt = GATES[4].s + 560;
-		if (!on) { for (const n of [ "dial", "score", "lowtag", "lampline", "mark", "aim", "arrow", "chase", "lids", "black" ]) { this.part(n, null); } return; }
+		if (!on) { for (const n of [ "dial", "score", "lowtag", "lampline", "mark", "aim", "arrow", "chase", "lids", "black", "white" ]) { this.part(n, null); } return; }
 		const kmh = Math.round(f.v * 6.2 / 5) * 5, fuel = f.seconds / TANK; this.part("dial", `<div class="big">${f.fault === "cover" && f.lamp ? "???" : kmh}<small>km/h</small></div><div class="r"><span>Fuel</span><span>${Math.ceil(f.seconds)} s</span></div><div class="bar"><i style="width:${(fuel * 100).toFixed(0)}%;background:${heat(f.seconds > 50 ? 1 : f.seconds > 22 ? 0.6 : 0)}"></i></div>`);
-		this.part("score", `<b>${Math.round(f.score / 5) * 5}</b><div class="pips">Jets left ${Array.from({ length: LIVES }, (_, i) => `<i class="${i < LIVES - f.crashes ? "" : "no"}"></i>`).join("")}</div>`);
+		this.part("score", `<b>${Math.round(f.score / 5) * 5}</b><div class="pips">Jets left ${Array.from({ length: LIVES }, (_, i) => `<i class="${i < LIVES - f.crashes ? "" : "no"}"></i>`).join("")}</div><div class="pips rk">Rockets ${Array.from({ length: ROCKETS }, (_, i) => `<i class="${i < f.rockets ? "" : "no"}"></i>`).join("")}</div>`);
 		this.part("lowtag", f.air && f.low > 0 && f.dead <= 0 ? [ "", "Low", "LOW x4", "VERY LOW x9" ][f.low] : null, `lowtag l${f.low}`);
 		this.part("lampline", f.lamp && !f.landed ? `${f.lamp} ${({ OIL: "low: engine is hot", SPEED: "dial blind", ENGINE: "coughs", TYRE: "soft", PANEL: "loose: jet shakes" })[f.lamp]}` : null);
 		// Drone marker and aiming circle.
 		const d = f.drone; if (d && f.dead <= 0) {
 			const s = view.project(d.x, d.y, d.z), n = { x: f.x + Math.sin(f.h) * 400 * Math.cos(f.pitch), y: f.y + Math.sin(f.pitch) * 400, z: f.z - Math.cos(f.h) * 400 * Math.cos(f.pitch) }, a = view.project(n.x, n.y, n.z), r = Math.tan(f.cone) / Math.tan(view.sc.camera.fov * Math.PI / 360) * H / 2;
 			const am = this.part("aim", `<i style="width:${Math.round(r) * 2}px;height:${Math.round(r) * 2}px"></i><u></u>`); am.style.transform = `translate(${a.x}px,${a.y}px)`;
-			const see = s.front && s.x > 30 && s.x < W - 30 && s.y > 30 && s.y < H - 30, c = 2 * Math.PI * 46, m = this.part("mark", see ? `<div class="box"></div><svg width="104" height="104"><circle cx="52" cy="52" r="46" fill="none" stroke="${f.locked ? "#ff4a35" : "#ffd45a"}" stroke-width="7" stroke-dasharray="${(c * f.lock).toFixed(0)} ${c.toFixed(0)}"/></svg><em>${d.shot ? "" : f.locked ? "SPACE!" : `drone ${d.n + 1} of 3`}</em>` : null, `mark${f.locked ? " lock" : ""}`); if (m) { m.style.transform = `translate(${s.x}px,${s.y}px)`; }
+			const see = s.front && s.x > 30 && s.x < W - 30 && s.y > 30 && s.y < H - 30, c = 2 * Math.PI * 46, m = this.part("mark", see ? `<div class="box"></div><svg width="104" height="104"><circle cx="52" cy="52" r="46" fill="none" stroke="${f.locked ? "#ff4a35" : "#ffd45a"}" stroke-width="7" stroke-dasharray="${(c * f.lock).toFixed(0)} ${c.toFixed(0)}"/></svg><em>${d.shot ? "" : f.locked ? "SPACE!" : !d.seen ? "behind rocks" : d.t < 4 ? KINDS[d.kind] : `drone ${d.n + 1} of 3`}</em>` : null, `mark${f.locked ? " lock" : d.seen ? "" : " hid"}`); if (m) { m.style.transform = `translate(${s.x}px,${s.y}px)`; }
 			const left = !s.front ? s.x > W / 2 : s.x < W / 2, ar = this.part("arrow", see ? null : ARROW[left ? "left" : "right"]); if (ar) { ar.style.left = left ? "60px" : `${W - 60}px`; ar.style.top = "46%"; }
 		} else { this.part("mark", null); this.part("aim", null); this.part("arrow", null); }
 		const m = f.missile; if (m && f.dead <= 0) {
 			const w = Math.round(Math.min(380, W * 0.29)), h = Math.round(w / 2.4), close = m.d < 480, text = m.early > 0 ? "Too early! Wait for it" : m.back > 0 ? "It comes back! Turn harder" : close ? `${f.hard > 0.3 ? "" : "TURN + "}F  FLARES NOW!` : f.hard > 0.3 ? "Good, keep turning..." : "Hold \u2190 or \u2192 and turn hard!"; const c = this.part("chase", `<div class="bar" style="width:${w}px;margin:-16px 0 4px"><i style="width:${Math.max(0, 100 - m.d / 10.5).toFixed(0)}%"></i></div><div class="mir" style="width:${w}px;height:${h}px"></div><p class="${close && m.back <= 0 ? "f" : ""}">${text}</p><p style="margin-top:58px;font-size:19px">Flares ${f.flares}</p>`); c.style.top = "76px";
 		} else { this.part("chase", null); }
 		if (f.nap > 0) { const u = Math.sin(Math.PI * (1 - f.nap / 1.1)) * 0.8, l = this.part("lids", "<i></i><i></i>"); l.children[0].style.transform = `translateY(${-100 + 92 * u}%)`; l.children[1].style.transform = `translateY(${100 - 92 * u}%)`; } else { this.part("lids", null); }
+		const fog = f.air && f.white > 0 ? Math.min(0.86, f.white / 2) : 0, wh = this.part("white", fog > 0 ? "" : null); if (wh) { wh.style.opacity = fog; }
 		const dark = f.dead > 0 && f.crashes <= LIVES ? Math.max(0, 1 - f.dead * 2.2) : f.t < 0.35 ? 1 - f.t / 0.35 : 0, bl = this.part("black", dark > 0 ? "" : null); if (bl) { bl.style.opacity = dark; }
 	}
 	report(g, ph) {

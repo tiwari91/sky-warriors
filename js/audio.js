@@ -17,7 +17,7 @@ export class Sound {
 	tone(at, f0, f1, dur, gain, type = "sine", hold = 0) { const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); if (hold) { g.gain.setValueAtTime(gain, t + hold); } g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.03); }
 	voice(at, f0, f1, dur, gain, vowel = "ay") { const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), v = { ay: [ 560, 2300 ], oh: [ 500, 950 ], aa: [ 900, 1400 ] }[vowel]; o.type = "sawtooth"; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); for (const f of v) { const b = c.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = f * (0.93 + Math.random() * 0.14); b.Q.value = 5; o.connect(b); b.connect(g); } g.connect(this.out); o.start(t); o.stop(t + dur + 0.05); }
 	// Radio talk: a click, then a quick babble in the voice of that person.
-	talk(who, text) { const f = { ops: 235, fuel: 112, engine: 128, marshal: 165, tower: 140, pilot: 180 }[who] || 150; this.noise(0, 0.05, 2600, 1, 0.09); const n = Math.min(13, Math.ceil(text.length / 5)); for (let i = 0; i < n; i++) { const p = f * (0.9 + Math.random() * 0.35); this.voice(0.06 + i * 0.1 + Math.random() * 0.02, p, p * (0.9 + Math.random() * 0.3), 0.085, 0.13, [ "ay", "aa", "oh" ][Math.floor(Math.random() * 3)]); } }
+	talk(who, text) { const f = { ops: 235, fuel: 112, engine: 128, marshal: 165, tower: 140, pilot: 180 }[who] || 150; this.noise(0, 0.04, 3200, 1.4, 0.16); this.noise(0.04, 0.05 + text.length * 0.021, 2300, 0.8, 0.018); const n = Math.min(13, Math.ceil(text.length / 5)); for (let i = 0; i < n; i++) { const p = f * (0.9 + Math.random() * 0.35); this.voice(0.06 + i * 0.1 + Math.random() * 0.02, p, p * (0.9 + Math.random() * 0.3), 0.085, 0.13, [ "ay", "aa", "oh" ][Math.floor(Math.random() * 3)]); } const e = 0.1 + n * 0.1; this.noise(e, 0.05, 2800, 1.4, 0.13); this.tone(e + 0.05, 1480, 1480, 0.07, 0.05, "sine", 0.05); }
 	event(e) {
 		if (!this.ctx || !this.on) { return; }
 		switch (e.type) {
@@ -40,6 +40,8 @@ export class Sound {
 			case "mach": this.noise(0, 1.5, 160, 0.5, 1, "lowpass", 60); this.noise(0, 0.1, 2400, 0.5, 0.5, "highpass"); this.noise(0.3, 0.9, 120, 0.5, 0.6, "lowpass", 50); break;
 			case "bridge": this.noise(0, 0.5, 2400, 0.8, 0.6, "bandpass", 300); [ 784, 988, 1175 ].forEach((f, i) => this.tone(0.15 + i * 0.07, f, f, 0.2, 0.14, "triangle")); break;
 			case "drone": case "lamp": for (let i = 0; i < 2; i++) { this.tone(i * 0.18, 880, 880, 0.1, 0.12, "square"); } break;
+			case "lost": this.tone(0, 900, 380, 0.3, 0.13, "square"); break;
+			case "look": this.tone(0, 988, 988, 0.1, 0.1, "triangle"); break;
 			case "beep": this.tone(0, 1150, 1150, 0.05, 0.1, "square"); break;
 			case "locked": this.tone(0, 1700, 1700, 0.35, 0.13, "square", 0.3); break;
 			case "fire": this.noise(0, 0.9, 900, 0.7, 0.6, "bandpass", 3400); this.tone(0, 240, 60, 0.3, 0.3, "sawtooth"); break;

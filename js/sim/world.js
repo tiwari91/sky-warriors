@@ -52,6 +52,9 @@ export function noise2(x, y) {
 }
 const ridge = (x, y) => { let v = 0, a = 0.55, f = 1; for (let k = 0; k < 4; k++) { v += a * (1 - Math.abs(2 * noise2(x * f, y * f) - 1)); a *= 0.48; f *= 2.07; } return v; };
 
+export const RIBS = { from: 3650, to: L - 5350, gap: 460 };
+const ribAt = (s, side) => { const u = ((s - RIBS.from) / RIBS.gap + (side > 0 ? 0 : 0.5)) % 1; return 1 - smooth(26, 78, Math.abs(u - 0.5) * RIBS.gap); };
+
 export const GRID = { x0: -1700, z0: -5300, cell: 22, nx: 265, nz: 415 };
 const { x0, z0, cell, nx, nz } = GRID;
 export const HEIGHT = new Float32Array(nx * nz), WATER = new Float32Array(nx * nz), NEAR = new Uint16Array(nx * nz);
@@ -63,6 +66,9 @@ for (let j = 0, n = 0; j < nz; j++) {
 		const p = COURSE[bi], u = Math.max(0, best) / 400, up = Math.pow(u, 1.3), lat = (x - p.x) * -p.dz + (z - p.z) * p.dx;
 		const rough = (1 - p.home) * 5 * noise2(x / 60, z / 60);
 		let h = p.floor * Math.exp(-u * 1.2) + 640 * up / (1 + 0.42 * up) * (0.62 + 0.62 * ridge(x / 900 + 7, z / 900 + 3)) + Math.min(1, u * 1.5) * 110 * (ridge(x / 260, z / 260) - 0.5) + rough;
+		// Rock ribs on the sides of the drone valley: a drone can hide behind them. The middle stays free.
+		const side = Math.sign(lat), rib = p.s > RIBS.from && p.s < RIBS.to && best < 200 && side * p.river < 25 ? ribAt(p.s, side) : 0;
+		if (rib) { h += rib * 92 * smooth(84, 122, Math.abs(lat)) * (1 - smooth(60, 200, best)); }
 		const r = Math.abs(lat - p.river); WATER[n] = -1e3;
 		if (r < 70 && best < 30) { h += (p.floor - 6 - h) * (1 - smooth(16, 60, r)); if (r < 48) { WATER[n] = p.floor - 1.5; } }
 		HEIGHT[n] = h; NEAR[n] = bi;
