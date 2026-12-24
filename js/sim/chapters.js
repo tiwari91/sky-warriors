@@ -55,9 +55,9 @@ export const CH2 = [
 ];
 
 export const CH3 = [
-	{ id: "convert", ch: 3, kind: "flight", lesson: true, jet: "garuda", place: "apron", title: "A bigger bird. {me} is {age}", cast: [ "wso:proud", "hero:stand:pilot" ],
+	{ id: "convert", ch: 3, kind: "flight", lesson: true, jet: "su30", place: "apron", title: "A bigger bird. {me} is {age}", cast: [ "wso:proud", "hero:stand:pilot" ],
 		lines: [ [ "wso", "happy", "I am Ira. I sit behind you, watch the screen, and bring biscuits." ], [ "wso", "calm", "She is heavy but quick. Turn and press E: the nozzles swing her round." ] ],
-		task: { from: 2100, drones: 1, hops: [ [ 6400, HOME, 170 ] ] }, pass: r => r.home ? { ok: true, text: "You and the Garuda are friends now" } : { ok: false, text: "She threw you off. Again" } },
+		task: { from: 2100, drones: 1, hops: [ [ 6400, HOME, 170 ] ] }, pass: r => r.home ? { ok: true, text: "You and the Sukhoi are friends now" } : { ok: false, text: "She threw you off. Again" } },
 	{ id: "posting", ch: 3, kind: "scene", place: "office", title: "A hard posting", cast: [ "ops:board", "hero:stand:suit" ],
 		lines: [ [ "ops", "calm", "Three far bases need a pilot, {call}. None of them is a holiday." ], [ "hero", "calm", "Which one is easy, ma'am?" ], [ "ops", "happy", "The one you do not pick. It is always that one." ] ],
 		choices: [ [ "snow", "Take socks. Then take more socks." ], [ "desert", "The sand gets into everything. Even into the tea." ], [ "coast", "Learn to like rain that comes from the side." ] ].map(([ id, t ]) => ({ text: `${PLACES[id].name}, ${PLACES[id].text.toLowerCase()}`, note: PLACES[id].risk, set: c => { c.place = id; }, say: [ [ "ops", "happy", t ] ] })) },
@@ -70,7 +70,7 @@ export const CH3 = [
 	{ id: "hospital", ch: 3, kind: "scene", place: "phone", title: c => `${PLACES[c.place].name}, late at night`, cast: [ "hero:phone:suit", "kavya:stand" ],
 		lines: [ [ "maa", "sad", "Papa is in hospital. His heart. He says I must not tell you." ], [ "hero", "shocked", "Maa... there is a mission in the morning." ], [ "maa", "calm", "I know. I am not asking. I am only telling." ] ],
 		choices: [ { text: "Go home tonight. The mission waits a week", do: { family: 15, trust: -8 }, set: c => { c.flags.papa = "went"; }, say: [ [ "kavya", "calm", "Go. I tell Meera ma'am. She will shout, then help." ] ] }, { text: "Fly in the morning, then take the first train", do: { family: -7, trust: 9 }, note: "You will fly with a heavy heart", set: c => { c.flags.heavy = true; c.flags.papa = "late"; }, say: [ [ "hero", "sad", "Tell him to wait for me. Tell him it is an order." ] ] }, { text: "Ask Kavya to sit with him. Her leave starts today", do: { family: 3, trust: 2 }, note: "It is not the same as you", set: c => { c.flags.papa = "kavya"; }, say: [ [ "kavya", "happy", "I take the carrom board. He will be well, and poor." ] ] } ] },
-	{ id: "hard", ch: 3, kind: "flight", jet: "garuda", place: "apron", title: c => `${PLACES[c.place].name}. ${PLACES[c.place].risk}`, cast: [ "ops:board", "hero:salute:pilot", "wso:proud" ],
+	{ id: "hard", ch: 3, kind: "flight", jet: "su30", place: "apron", title: c => `${PLACES[c.place].name}. ${PLACES[c.place].risk}`, cast: [ "ops:board", "hero:salute:pilot", "wso:proud" ],
 		lines: c => [ [ "ops", "calm", { snow: "Drones over the pass, {call}. The runway is ice. Brake early.", desert: "Drones behind the dunes, {call}. Full power cooks the engine. Short bites only.", coast: "Drones in the storm, {call}. It is night. Trust your ring and your ears." }[c.place] ], [ "wso", "happy", { snow: "I brought soup. If it freezes, it is a weapon.", desert: "I brought water. And a broom.", coast: "I brought a torch. For the biscuits." }[c.place] ] ],
 		task: c => ({ base: [ "fuel", "tower" ], drones: 3, missile: true, place: c.place, alarm: "Drones! Everybody up, and hold on to your hats!" }) },
 	{ id: "after3", ch: 3, kind: "scene", place: "stall", title: "Two weeks later", cast: [ "papa:stand", "hero:stand:suit", "maa:stand" ], pic: c => `${PLACES[c.place].name}. Papa came to see it himself`,

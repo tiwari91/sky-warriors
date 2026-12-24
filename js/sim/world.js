@@ -92,7 +92,7 @@ export const beside = (s, lat) => { const p = at(s); return { x: p.x - p.dz * la
 export function follow(x, z, last) {
 	const n = COURSE.length, c = Math.round(last / L * n);
 	let best = 1e12, bi = 0;
-	for (let k = -14; k <= 14; k++) { const p = COURSE[(c + k + n * 2) % n], d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < best) { best = d; bi = c + k; } }
+	for (let k = -14; k <= 14; k++) { const p = COURSE[((c + k) % n + n) % n], d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < best) { best = d; bi = c + k; } }
 	const p = COURSE[(bi + n * 2) % n];
 	return { s: bi / n * L + (x - p.x) * p.dx + (z - p.z) * p.dz, lat: (x - p.x) * -p.dz + (z - p.z) * p.dx };
 }

@@ -1,6 +1,6 @@
 // One mission from alarm to report card. Fixed step, seeded: the same seed and keys give the same mission.
 import { makeRng } from "./rng.js";
-import { DAYS, JETS, SAY } from "./story.js";
+import { DAYS, JETS, SAY, jetId } from "./story.js";
 import { TIME, TRUCK, startEngine, startFuel, startMarshal, startOps, startTower, stepEngine, stepFuel, stepMarshal, stepOps, stepTower } from "./base.js";
 import { LIVES, startFlight, stepFlight } from "./flight.js";
 import { setTask, taskFlight, taskReport } from "./task.js";
@@ -12,8 +12,8 @@ const STEP = { ops: stepOps, fuel: stepFuel, engine: stepEngine, marshal: stepMa
 export const BASE = [ "ops", "fuel", "engine", "marshal", "tower" ];
 
 export class Game {
-	constructor({ seed = 1, avoid = "", jet = "cheel", task = null } = {}) {
-		this.jet = JETS[jet];
+	constructor({ seed = 1, avoid = "", jet = "tejas", task = null } = {}) {
+		this.jet = JETS[jetId(jet)];
 		this.seed = seed; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
 		this.phase = "alarm"; this.t = 0; this.clock = 0; this.total = 0; this.events = []; this.was = {}; this.queue = null; this.took = {};
 		this.day = this.rng.pick(DAYS.filter(d => d.id !== avoid)); this.over = null;

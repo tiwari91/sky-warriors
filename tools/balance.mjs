@@ -1,7 +1,7 @@
 // Three pretend players, many missions: who comes home, how long it takes, which grades they get.
 import { DT, Game } from "../js/sim/game.js";
 import { makeBot } from "../js/sim/bot.js";
-const n = Number(process.argv[2] || 60), jet = process.argv[3] || "cheel", avg = l => l.reduce((a, b) => a + b, 0) / l.length;
+const n = Number(process.argv[2] || 60), jet = process.argv[3] || "tejas", avg = l => l.reduce((a, b) => a + b, 0) / l.length;
 for (const kind of [ "careful", "average", "careless" ]) {
 	const all = [], why = {};
 	for (let seed = 1; seed <= n; seed++) {

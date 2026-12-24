@@ -46,14 +46,14 @@ export function node(c) {
 	const n = c.extra === "doctor" ? DOCTOR : STORY[index(c)], lines = l => (val(l, c) || []).map(([ who, mood, text ]) => ({ who, mood, text: fill(text, c) })), text = t => t && fill(val(t, c), c);
 	const o = { ...n, place: val(n.place, c), title: text(n.title), cast: val(n.cast, c), pic: text(n.pic), lines: lines(n.lines) };
 	if (n.choices) { o.choices = val(n.choices, c).map(q => ({ ...q, text: fill(q.text, c), note: text(q.note), say: lines(q.say), hints: BARS.filter(k => q.do && q.do[k]).map(k => ({ bar: k, up: q.do[k] > 0, big: Math.abs(q.do[k]) >= 8 })) })); }
-	if (n.kind === "flight") { o.task = { ...val(n.task, c), id: n.id, pilot: hero(c), look: c.look, skill: c.skill, calm: calm(c), tired: c.health < 40 ? 0.7 : c.health < 60 ? 0.35 : 0 }; o.jet = val(n.jet, c) || "cheel"; o.again = c.tries[n.id] || 0; }
+	if (n.kind === "flight") { o.task = { ...val(n.task, c), id: n.id, pilot: hero(c), look: c.look, skill: c.skill, calm: calm(c), tired: c.health < 40 ? 0.7 : c.health < 60 ? 0.35 : 0 }; o.jet = val(n.jet, c) || "tejas"; o.again = c.tries[n.id] || 0; }
 	if (n.kind === "rank") { o.rank = RANKS[n.to]; o.needs = [ [ "Years", Math.max(c.age, o.rank.age), o.rank.age ], [ "Skill", Math.round(c.skill), o.rank.skill ], [ "Trust", Math.round(c.trust), o.rank.trust ] ]; o.late = c.skill < o.rank.skill || c.trust < o.rank.trust; }
 	if (n.kind === "board") { const R = RANKS[5]; o.rank = R; o.needs = [ [ "Skill", Math.round(c.skill), R.skill ], [ "Trust", Math.round(c.trust), R.trust ], [ "Health", Math.round(c.health), R.health ] ]; o.chosen = o.needs.every(([ , a, b ]) => a >= b); }
 	if (n.kind === "call") { o.word = CALLS[c.call].word; o.why = CALLS[c.call].why; }
 	return o;
 }
 // The next promotion, for the small line next to the bars.
-export const goal = c => { const r = c.path ? null : RANKS[c.rank + 1]; return r && { name: r.name, skill: r.skill, trust: r.trust, health: r.health || 0, ready: c.skill >= r.skill && c.trust >= r.trust }; };
+export const goal = c => { const r = c.path || c.flags.chosen !== undefined ? null : RANKS[c.rank + 1]; return r && { name: r.name, skill: r.skill, trust: r.trust, health: r.health || 0, ready: c.skill >= r.skill && c.trust >= r.trust }; };
 // Chapter 3 is lived far from home. Everything else happens at Kite Hill.
 export const away = c => c.place && c.rank < 3 ? c.place : "";
 function next(c) {

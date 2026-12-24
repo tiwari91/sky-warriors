@@ -1,6 +1,6 @@
 // The flight. Arcade flying: bank to turn, let go and the jet levels itself.
 import { clamp } from "./rng.js";
-import { afterStep, placeStep, taskHelp } from "./task.js";
+import { afterStep, flyOn, goHome, placeStep, taskHelp } from "./task.js";
 import { AT, L, RUNWAY, at, beside, follow, ground, smooth, wrap } from "./world.js";
 
 export const TANK = 215;                                              // seconds of normal flying in a full tank
@@ -123,7 +123,7 @@ function backSeat(g, f, dt) {
 
 export function stepFlight(g, dt, hit, input) {
 	const f = g.fly, J = g.jet; f.t += dt; f.braking = !!input.slow;
-	if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0) { f.dead = 0; respawn(g); } return; }
+	if (f.dead > 0) { f.dead -= dt; if (g.task) { flyOn(g, f, dt); } if (f.dead <= 0) { f.dead = 0; respawn(g); } return; }
 	const W = g.place ? placeStep(g, f, dt) : null;      // weather of a far base; quick play has none
 	const heavy = 1.14 - 0.3 * f.seconds / J.tank;
 	const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0), climb = (input.up ? 1 : 0) - (input.down ? 1 : 0);
@@ -146,6 +146,7 @@ export function stepFlight(g, dt, hit, input) {
 		return;
 	}
 	if (f.landed) {
+		if (g.task) { goHome(g, f, dt); }
 		f.roll += dt; f.v = Math.max(0, f.v - (input.slow || input.down ? 34 : 24) * (W ? W.brake : 1) * dt); f.pitch *= 1 - 3 * dt; f.bank = f.fault === "tyre" ? 0.05 * Math.sin(f.roll * 13) * Math.min(1, f.v / 30) : f.bank * (1 - 6 * dt); f.h *= 1 - 2 * dt; f.x += (clamp(f.x, -14, 14) - f.x) * 1.4 * dt; f.x += Math.sin(f.h) * f.v * dt; f.z -= f.v * dt; f.y = GEAR + Math.max(0, f.bounce * Math.sin(Math.min(Math.PI, f.roll * 3.4)));
 		if (f.v < 1 && f.roll > 2.4) { g.finish(true); }
 		return;
@@ -186,7 +187,7 @@ export function stepFlight(g, dt, hit, input) {
 	const quickSlow = Math.sqrt(135 / Math.max(70, f.v));
 	f.h = wrap(f.h + (Math.sin(clamp(f.bank, -1.35, 1.35)) * 0.6 * agile * quickSlow * (turn && !into ? 1 + 0.5 * wall : 1) + help * 0.42 + shake * 0.35) * dt);
 
-	// Garuda only: the moving nozzles swing the nose round for a moment. It costs a lot of speed.
+	// Su-30MKI only: the moving nozzles swing the nose round for a moment. It costs a lot of speed.
 	if (J.nozzle) { f.vectorCool = Math.max(0, f.vectorCool - dt); if (hit.nozzle && turn && f.vectorCool === 0 && f.v > 105 && !f.home) { f.vector = 0.75; f.vectorDir = turn; f.vectorCool = 5; f.vectors++; g.emit("nozzle"); if (f.vectors < 3) { g.say("nozzle"); } } if (f.vector > 0) { f.vector -= dt; f.h = wrap(f.h + f.vectorDir * 1.05 * dt); f.v = Math.max(82, f.v - 72 * dt); f.bank += (f.vectorDir * 1.25 - f.bank) * Math.min(1, 6 * dt); } backSeat(g, f, dt); }
 
 	// Up and down. Nose lifts by itself when the ground comes near.

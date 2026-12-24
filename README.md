@@ -1,5 +1,7 @@
 # Sky Warriors: Himalaya
 
+A made-up story. Not connected with the Indian Air Force or any aircraft maker.
+
 A small playable test for desktop browsers. An alarm rings at a mountain air base. You do every job on the ground, one person after another. Then you fly the jet that your crew made ready. One mission takes 3 to 4 minutes.
 
 ## Run it
@@ -18,7 +20,7 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 | SPACE | choose, pump, fix, clear for take-off | fire when the drone is locked |
 | W or Shift / S | | faster / slower |
 | F | | flares |
-| E | | nozzle turn, Garuda only |
+| E | | nozzle turn, Su-30MKI only |
 | P, R, M | pause, start again, sound | the same |
 
 ## Career
@@ -33,9 +35,9 @@ At the end you get a photo album with 6 to 8 pictures from your own flights and 
 
 ## Two jets
 
-Choose with the arrow keys on the first screen. Cheel is a light delta jet that turns easily. Garuda is a heavy twin-engine jet: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed.
+Choose with the arrow keys on the first screen. The Tejas is a small jet that turns easily. The Su-30MKI is big and has two engines: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed.
 
-The size of the Garuda follows the published size of a real heavy fighter. The mesh, the paint and the marks are our own.
+The shapes follow the published sizes of the real aircraft. The meshes, the paint and the kite badge are our own. The speeds, tanks and rockets are made for the game. They are not facts about the real aircraft.
 
 ## What the crew changes
 
@@ -56,11 +58,13 @@ The steady one flies in slow curves. The weaver zigzags as soon as you aim. The 
 The heads and hands are sculpted. `tools/blender/heads.py` makes the files in `models/`: `Blender -b --factory-startup -P tools/blender/heads.py -- [names]`. If a file is missing, the game draws simple heads.
 
 ```bash
-npm test          # rules and pretend players, in Node
+npm test          # rules and pretend players, in Node, with the safe gap between two jets
 npm run lives     # five kinds of careers: rank, length, ending, bars
 npm run balance   # three pretend players, many missions
 PLAYWRIGHT_FROM=<a package.json next to an installed playwright> npm run smoke
 ```
+
+When two jets fly together, the other pilot keeps a safe gap to you, to your camera and to the ground. `node tools/gaps.mjs` prints the smallest gap of every flight.
 
 The flight handling and the camera are locked: `tests/flightlock.mjs` and `tests/cameralock.mjs` compare them with a recorded path from version 0.1.
 

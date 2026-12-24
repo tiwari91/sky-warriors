@@ -8,7 +8,7 @@
 	"author": "Shankar Tiwari",
 	"scripts": {
 		"start": "node tools/serve.mjs",
-		"test": "node tests/sim.test.mjs && node tests/life.test.mjs",
+		"test": "node tests/sim.test.mjs && node tests/life.test.mjs && node tests/pairs.test.mjs",
 		"balance": "node tools/balance.mjs",
 		"lives": "node tools/lives.mjs",
 		"smoke": "node tests/smoke.mjs && node tests/cameralock.mjs && node tests/career.mjs"

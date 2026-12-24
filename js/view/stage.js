@@ -22,7 +22,7 @@ export class Stage {
 	}
 	theme(n, c) { const far = away(c); return SITE[n.place][1] > 100 || !far ? EVENING[n.id] || NIGHT[n.id] || "day" : n.id === "wedding" ? "evening" : far; }
 	// cast: "person:pose:clothes". jet: which one stands on the apron.
-	show(n, c, { jet = "cheel", cast = n.cast, mood = "calm" } = {}) {
+	show(n, c, { jet = "tejas", cast = n.cast, mood = "calm" } = {}) {
 		this.on = true; this.n = n; this.t = 0; this.base = mood; const set = this.set = getSet(this.view.sc.scene, n.place), S = set.site; hideSets(); set.root.visible = true; for (const a of this.actors.values()) { a.root.visible = false; }
 		const v = this.view; v.empty(); v.park(jet, helmetOf(c.look)); this.weather.set(this.theme(n, c), set.indoor); const lamp = v.sc.lamp, dark = this.weather.t.dim < 1; set.root.updateMatrixWorld(true);
 		if (set.light) { lamp.position.copy(set.root.localToWorld(dark ? V(1.1, 2.3, 2.6) : V(...set.light))); lamp.intensity = dark ? 26 : set.indoor ? 9 : 0; } else { lamp.position.copy(set.root.localToWorld(V(1.5, 3.2, 3))); lamp.intensity = dark ? 26 : 0; }

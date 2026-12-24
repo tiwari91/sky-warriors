@@ -79,7 +79,7 @@ export function stepFuel(g, dt, hit, input) {
 	}
 }
 
-export function startEngine(g) { g.eng = { at: 0, x: 0, wrong: 0, hold: 0, found: false, seen: 1, fix: 0 }; g.fault = g.rng.pick(FAULTS); if (g.jet.id === "garuda") { const at = g.fault.at ? g.fault.at + 1 : g.talk.next() < 0.5 ? 0 : 1; g.fault = { ...g.fault, at }; } }
+export function startEngine(g) { g.eng = { at: 0, x: 0, wrong: 0, hold: 0, found: false, seen: 1, fix: 0 }; g.fault = g.rng.pick(FAULTS); if (g.jet.stations.length === 6) { const at = g.fault.at ? g.fault.at + 1 : g.talk.next() < 0.5 ? 0 : 1; g.fault = { ...g.fault, at }; } }
 export function stepEngine(g, dt, hit) {
 	const e = g.eng;
 	e.x += clamp(e.at - e.x, -3.4 * dt, 3.4 * dt);

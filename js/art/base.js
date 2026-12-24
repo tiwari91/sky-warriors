@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { Builder, canvas, matte, satin } from "./kit.js";
 import { RUNWAY, land } from "../sim/world.js";
 import { JET, MARK, ROAD } from "../sim/base.js";
-import { makeJet } from "./jet.js";
+import { MAKE } from "./jets/index.js";
+import { asleep } from "./plane.js";
 
 const flat = (w, d, tex, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; return m; };
 const speckle = (g, w, h, n, a, b) => { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? a : b; const r = 1 + i * 13 % 4; g.fillRect(i * 7919 % w, i * 104729 % h, r, r); } };
@@ -63,7 +64,7 @@ export function makeBase(scene, flagMaker) {
 	// Windsock.
 	const sock = new THREE.Group(); sock.position.set(-36, 7.8, 88); sock.scale.setScalar(1.7); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.62 - i * 0.08, 0.7 - i * 0.08, 1.1, 12, 1, true).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: i % 2 ? "#fff4dc" : "#ef6a2c", side: THREE.DoubleSide })); s.position.x = -0.6 - i * 1.05; sock.add(s); } root.add(sock);
 	// Two more jets asleep in the hangar line.
-	for (const [ x, z, h ] of [ [ -204, 31, 1.571 ], [ -204, 50, 1.571 ], [ -92, -24, 1.571 ] ]) { const j = makeJet(); j.root.position.set(x, 0.05, z); j.root.rotation.y = -h; j.glow(0, 0); root.add(j.root); }
+	for (const [ x, z, h ] of [ [ -204, 31, 1.571 ], [ -204, 50, 1.571 ], [ -92, -24, 1.571 ] ]) { const j = asleep(MAKE.tejas()); j.position.set(x, 0.05, z); j.rotation.y = -h; root.add(j); }
 	return { root, sock, tower: { x: TX, z: TZ }, name(t) { const old = sm.material.map; sm.material.map = nameSign(t.toUpperCase()); old.dispose(); } };
 }
 

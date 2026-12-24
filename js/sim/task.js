@@ -1,6 +1,7 @@
 // Career flights: lessons and missions made of the same parts as quick play. Nothing here runs in quick play.
 import { clamp } from "./rng.js";
-import { DAYS } from "./story.js";
+import { escort } from "./pair.js";
+import { DAYS, JETS } from "./story.js";
 import { AT, L, at, beside, ground, smooth, wrap } from "./world.js";
 
 // Three invented bases. Each is hard in its own way.
@@ -21,40 +22,48 @@ export function taskFlight(g) {
 	const f = g.fly, t = g.task; f.most = t.drones; f.dronesDone = t.drones === 0; f.missileDone = !t.missile; f.hop = 0; f.strain = 0; f.quickTime = 0; f.veil = 0; f.heat = 0; f.told = !t.drones; f.lockTime *= 1 - 0.35 * (t.skill || 0) / 100;
 	if (t.calm > 0) { f.lockTime *= 0.8; f.wind *= 0.6; } else if (t.calm < 0) { f.lag *= 0.9; f.lockTime *= 1.2; }      // a quiet heart, or a heavy one
 	if (t.from) { const p = at(t.from); Object.assign(f, { x: p.x, z: p.z, y: p.floor + 62, alt: 62, h: p.h, v: 125, s: t.from, air: true, flew: 5, wheels: 0, thrust: 0.5, ready: true }); }
-	if (t.lead) { f.lead = { s: f.s + 70, v: 132, lat: 0, t: 0, y: f.y + 6, x: f.x, z: f.z, h: f.h, bank: 0, held: 0, away: 0 }; slot(f, f.lead); }
-	if (t.wing) { f.wing = { who: t.wing, mode: "follow", x: f.x + 20, y: f.y + 3, z: f.z + 40, h: f.h, bank: 0, s: f.s - 40, lat: 24, help: t.drones > 0 }; }
+	if (t.lead) { f.lead = { who: "teacher", jet: JETS[t.mate || "tejas"], s: f.s + 70, v: 132, lat: 0, t: 0, y: f.y + 6, gy: f.y + 6, x: f.x, z: f.z, h: f.h, bank: 0, held: 0, away: 0 }; slot(f, f.lead); }
+	if (t.wing) { f.wing = { who: t.wing, jet: JETS[t.mate || "tejas"], mode: t.from ? "follow" : "wait", x: f.x, y: f.y, z: f.z, h: f.h, bank: 0, s: f.s + (t.hold ? 14 : 28), lat: t.hold ? 36 : 34, help: t.drones > 0 }; }
 	if (t.find) { const b = beside(t.find.s, t.find.lat); f.find = { x: b.x, y: ground(b.x, b.z), z: b.z, s: t.find.s, found: false, left: 0, tries: 0 }; }
 	if (g.place) { g.emit("place"); }
 }
 const near = (a, b, k) => a + (b - a) * Math.min(1, k);
 // The wing partner: follows, takes one drone, and can get into trouble. In a guide flight he only follows a slow, gentle leader.
 function wingStep(g, f, dt) {
-	const t = g.task, w = f.wing, d = f.drone; let s = f.s + (t.hold ? 8 : 28), lat = f.lat + 23, y = f.y + 2;
-	if (w.mode === "gone") { return; }
+	const t = g.task, w = f.wing, d = f.drone; let s = f.s + (t.hold ? 14 : 28), lat = f.lat + (t.hold ? 36 : 34), y = f.y + 2, rush = 0;
+	const fresh = w.was && Math.hypot(f.x - w.was[0], f.z - w.was[1]) > 40; w.was = [ f.x, f.z ]; if (w.mode === "gone") { return; }
+	// He takes off after you and joins from behind, out of sight.
+	if (w.mode === "wait") { if (!f.air || f.flew < 2.5) { return; } w.mode = "follow"; w.s = f.s - 240; w.lat = f.lat + 46; w.y = f.y + 40; escort(g, f, w, { s: w.s, lat: w.lat, y: w.y, v: f.v }, dt); }
 	if (w.help && d && !d.chase && !d.shot && d.t > 8.5 && d.seen) { w.help = false; d.alive = false; f.killed++; f.drone = null; f.wait = 1.6; f.lock = 0; f.locked = false; g.emit("boom", { x: d.x, y: d.y, z: d.z }); g.sayText(w.who, "That one was mine! You can have the next."); if (f.drones.length >= f.most) { f.dronesDone = true; } }
 	if (t.trouble && !w.saved && w.mode === "follow" && f.dronesDone && f.s > t.trouble) {
 		w.mode = "hit"; w.count = f.killed; w.rockets = f.rockets = Math.max(3, f.rockets); f.most = f.drones.length + 1; f.dronesDone = false; f.lock = 0; const n = f.drones.length;
-		f.drone = { n, kind: "steady", chase: true, juke: 0, side: 1, hold: 0, hide: 0, seen: true, gap: 430, s: f.s + 430, a: 16, w: 0.6, ph: 0, up: 78, t: 0, x: 0, y: 0, z: 0, alive: true, easy: true }; f.drones.push(f.drone); w.s = f.s + 500; w.lat = 0;
+		f.drone = { n, kind: "steady", chase: true, juke: 0, side: 1, hold: 0, hide: 0, seen: true, gap: 260, s: f.s + 260, a: 16, w: 0.6, ph: 0, up: 78, t: 0, x: 0, y: 0, z: 0, alive: true, easy: true }; f.drones.push(f.drone);
 		g.emit("order"); g.sayText("tower", "Storm front! All jets home now. That is an order."); w.say = 3.2;
 	}
 	if (w.mode === "hit") {
 		w.say -= dt; if (w.say < 0 && !w.said) { w.said = true; g.sayText(w.who, "It sits behind me and does not let go! A little help?"); } if (f.rockets < w.rockets) { w.broke = true; }
-		if (f.killed > w.count) { w.mode = "follow"; w.saved = true; w.back = 1; g.sayText(w.who, "You saved me! And you broke an order. Lunch is on me."); } else if (f.dronesDone) { w.mode = "gone"; g.emit("jump", { x: w.x, y: w.y, z: w.z }); g.sayText(w.who, "No more engine! I jump! Look for the orange smoke!"); return; } else if (d) { s = d.s + 62; lat = (d.lat || 0) * 0.8; y = d.y + 7; }
+		if (f.killed > w.count) { w.mode = "follow"; w.saved = true; w.back = 1; g.sayText(w.who, "You saved me! And you broke an order. Lunch is on me."); } else if (f.dronesDone) { w.mode = "gone"; g.emit("jump", { x: w.x, y: w.y, z: w.z }); g.sayText(w.who, "No more engine! I jump! Look for the orange smoke!"); return; } else if (d) { rush = 120; s = d.s + 62; lat = (d.lat || 0) * 0.8; y = d.y + 7; }
 	}
 	if (t.hold && !f.lead && !w.done) {      // guide flight
-		const gentle = f.v < 128 && Math.abs(f.bank) < 0.75; w.trust = clamp((w.trust ?? 0.4) + (gentle ? 0.6 : -0.9) * dt, 0, 1); w.in = w.trust > 0.5; if (w.in) { w.held = (w.held || 0) + dt; } w.away = w.in ? 0 : (w.away || 0) + dt;
-		if (w.away > 3.5) { w.away = -3; g.sayText(w.who, "I lost your lights! Slower, please, and gently."); } s -= 95 * (1 - w.trust); lat += 26 * Math.sin(f.t * 1.3) * (1 - w.trust); y += 20 * (1 - w.trust); if ((w.held || 0) >= t.hold) { w.done = true; g.emit("signal", { q: 2, i: 3 }); g.sayText(w.who, "I see the runway behind your wing! Thank you, thank you."); }
+		const gentle = f.v < 128 && Math.abs(f.bank) < 0.75 && !w.tight; w.trust = clamp((w.trust ?? 0.4) + (gentle ? 0.6 : -0.9) * dt, 0, 1); w.in = w.trust > 0.5; if (w.in) { w.held = (w.held || 0) + dt; } w.away = w.in ? 0 : (w.away || 0) + dt;
+		if (w.away > 3.5) { w.away = -3; g.sayText(w.who, "I lost your lights! Slower, please, and gently."); } s -= 95 * (1 - w.trust); lat += (10 + 14 * Math.sin(f.t * 1.3)) * (1 - w.trust); y += 20 * (1 - w.trust); if ((w.held || 0) >= t.hold) { w.done = true; g.emit("signal", { q: 2, i: 3 }); g.sayText(w.who, "I see the runway behind your wing! Thank you, thank you."); }
 	}
-	const k = w.back ? 0.7 : 2.4; if (f.home) { s = f.s - 150; lat = f.lat + 6; y = f.y + 14; } w.s += clamp(s - (w.goal ?? s), 0, 4); w.goal = s;      // he moves along with the leader, and corrects the rest
-	w.s = Math.abs(s - w.s) > 2500 ? s : near(w.s, s, k * dt); const was = w.lat; w.lat = near(w.lat, lat, 1.6 * dt); const q = beside(w.s, w.lat), a = q.p.h; w.x = q.x; w.z = q.z; w.y = Math.max(near(w.y, y, 2 * dt), ground(q.x, q.z) + 9); w.h = f.home ? f.h : a; w.bank = near(w.bank, clamp((w.lat - was) / dt * 0.03 + wrap(at(w.s + 60).h - a) * 2.2, -0.9, 0.9), 3 * dt);
+	if (lat > 78 && !f.home && w.mode !== "hit") { const over = lat - 78; lat = 78; s += over; y += over * 0.45; }      // no room beside you: a little further ahead and higher
+	if (f.home) { s = f.s - 150; lat = f.lat + 46; y = f.y + 16; } w.lat = near(w.lat, lat, 1.6 * dt); if (w.high === undefined || fresh) { w.high = y; } w.high = near(w.high, y, 2 * dt); go(g, f, w, s, f.v, w.high, dt, fresh, rush);
 }
+// To the place beside the middle of the valley, not lower than the ground on the way.
+function go(g, f, o, s, v, y, dt, fresh, rush) { const s0 = o.real ?? s; let top = y; for (const u of [ 0, 60, 130, 210, 300 ]) { const b = beside(s0 + u, o.lat); top = Math.max(top, ground(b.x, b.z) + 14 - u * 0.05); } escort(g, f, o, { s, lat: o.lat, y: top, v, rush }, dt, fresh); o.s = o.real; }
+// You crashed and wait for the next jet: he flies on.
+export function flyOn(g, f, dt) { const o = f.wing || f.lead; if (!o || o.mode === "gone" || o.vx === undefined) { return; } if (f.wing) { go(g, f, o, o.real, 125, o.high, dt, false, 0); } else { o.s += 125 * dt; slot(f, o); escort(g, f, o, { s: o.s, lat: o.lat, y: o.gy, v: 125 }, dt); } }
+// You are on the ground again: he passes beside the runway, high enough, and flies on.
+export function goHome(g, f, dt) { const w = f.wing; if (!w || w.mode === "gone" || w.vx === undefined) { return; } const p = at(w.real); w.lat = near(w.lat, 46, dt); w.high = near(w.high, p.floor + 74, 0.6 * dt); go(g, f, w, w.real, 128, w.high, dt, false, 0); }
 function findStep(g, f, dt) {
 	const q = f.find, d = Math.hypot(f.x - q.x, f.z - q.z); q.d = d;
 	if (!q.found && d < 135 && f.alt < 85) { q.found = true; g.emit("found"); g.sayText("pilot", "I see him! He waves! He waves with a jalebi box!"); }
 	if (q.found) { q.left += dt; if (q.left > 3.4) { g.finish(true); } } else if (f.s > q.s + 420) { if (++q.tries > 2) { g.finish(true); return; } const p = at(q.s - 1500); Object.assign(f, { x: p.x, z: p.z, h: p.h, s: q.s - 1500, bank: 0, pitch: 0, y: p.floor + 90 }); f.v = Math.min(f.v, 130); g.emit("hop"); g.sayText("tower", "Round again. Lower. Look for orange smoke by the river."); }
 }
 function slot(f, m) {
-	const p = beside(m.s, m.lat), q = beside(m.s - 34, m.lat - 21); const h = p.p.h; m.bank += (clamp(wrap(at(m.s + 60).h - h) * 2.4, -0.7, 0.7) - m.bank) * 0.02; m.x = p.x; m.z = p.z; m.h = h; m.sx = q.x; m.sz = q.z; m.sy = m.y - 3; m.off = Math.hypot(f.x - m.sx, (f.y - m.sy) * 1.1, f.z - m.sz); m.ahead = m.s - 34 - f.s;
+	const p = beside(m.s, m.lat), q = beside(m.s - 34, m.lat - 21); const h = p.p.h; m.h = h; if (m.vx === undefined) { m.x = p.x; m.z = p.z; } m.sx = q.x; m.sz = q.z; m.sy = m.gy - 3; m.off = Math.hypot(f.x - m.sx, (f.y - m.sy) * 1.1, f.z - m.sz); m.ahead = m.s - 34 - f.s;
 }
 // While you follow another jet, letting go of the keys keeps you roughly in place.
 export const taskHelp = {
@@ -72,8 +81,9 @@ export function placeStep(g, f, dt) {
 export function afterStep(g, f, dt) {
 	const t = g.task, m = f.lead; if (Math.abs(f.bank) > 0.95) { f.strain += dt; } if (f.v > 165) { f.quickTime += dt; }
 	if (m) {
-		m.t += dt; const gap = m.ahead; let v = 133 + 9 * Math.sin(m.t * 0.42); if (gap > 190) { v = 96; } else if (gap < -70) { v = 178; } m.v += (v - m.v) * Math.min(1, 1.2 * dt); m.s += m.v * dt; m.lat = 26 * Math.sin(m.t * 0.33); const p = at(m.s); let top = -1e9; for (const u of [ 0, 90, 180 ]) { const q = beside(m.s + u, m.lat); top = Math.max(top, ground(q.x, q.z)); } m.y += (Math.max(p.floor + 74 + 14 * Math.sin(m.t * 0.27), top + 40) - m.y) * Math.min(1, 0.9 * dt); slot(f, m);
-		m.in = m.off < 34; if (m.in) { m.held += dt; m.away = 0; } else { m.away += dt; } const n = Math.floor(m.held / (t.hold / 4)); if (n > (m.said || 0) && n < 4) { m.said = n; g.emit("beep"); if (n === 2) { g.sayText("teacher", "Good. Now stay there. Stay..."); } } if (m.away > 5) { m.away = 0; g.sayText("teacher", gap > 40 ? "Come closer, I do not bite." : gap < -30 ? "You passed me. This is not a race." : "Find my left wing. Small moves."); }
+		m.t += dt; const gap = m.ahead; let v = 133 + 9 * Math.sin(m.t * 0.42); if (gap > 190) { v = 96; } else if (gap < -70) { v = 178; } m.v += (v - m.v) * Math.min(1, 1.2 * dt); m.s += m.v * dt; m.lat = 26 * Math.sin(m.t * 0.33); const p = at(m.s); let top = -1e9; for (const u of [ 0, 90, 180 ]) { const q = beside(m.s + u, m.lat); top = Math.max(top, ground(q.x, q.z)); } m.gy += (Math.max(p.floor + 74 + 14 * Math.sin(m.t * 0.27), top + 40) - m.gy) * Math.min(1, 0.9 * dt); slot(f, m);
+		const fresh = m.was && Math.hypot(f.x - m.was[0], f.z - m.was[1]) > 40; m.was = [ f.x, f.z ]; if (fresh && Math.abs(m.ahead + 34) < 90) { m.s += 100; slot(f, m); } escort(g, f, m, { s: m.s, lat: m.lat, y: m.gy, v: m.v }, dt, fresh);
+		m.in = m.off < 34 && !m.tight; if (m.in) { m.held += dt; m.away = 0; } else { m.away += dt; } const n = Math.floor(m.held / (t.hold / 4)); if (n > (m.said || 0) && n < 4) { m.said = n; g.emit("beep"); if (n === 2) { g.sayText("teacher", "Good. Now stay there. Stay..."); } } if (m.away > 5) { m.away = 0; g.sayText("teacher", gap > 40 ? "Come closer, I do not bite." : gap < -30 ? "You passed me. This is not a race." : "Find my left wing. Small moves."); }
 		if (m.held >= t.hold) { g.emit("signal", { q: 2, i: 3 }); g.finish(true); return; }
 	}
 	if (f.wing) { wingStep(g, f, dt); } if (f.find) { findStep(g, f, dt); if (g.over) { return; } }

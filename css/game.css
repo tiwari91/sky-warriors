@@ -14,7 +14,7 @@ kbd.down { transform: translateY(2px); border-bottom-width: 2px; background: var
 .title p { font-size: 21px; max-width: 440px; margin: 34px 0 26px; }
 .go { display: inline-flex; align-items: center; gap: 14px; background: var(--saffron); color: #fff; font: 900 23px/1 var(--sign); padding: 15px 22px; border-radius: 13px; width: max-content; box-shadow: 0 5px 0 #a34a10; animation: beat 1.2s infinite; }
 @keyframes beat { 50% { transform: scale(1.03); } }
-.title small { margin-top: 26px; font-size: 15px; opacity: .85; }
+.title small { margin-top: 26px; font-size: 15px; opacity: .85; } .title small.note { margin-top: 10px; font-size: 13px; opacity: .75; }
 
 /* On the ground */
 .top { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; align-items: flex-start; }

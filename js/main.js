@@ -1,5 +1,6 @@
 // Starts everything: keys, clock, sound, screens.
 import { DT, Game } from "./sim/game.js";
+import { jetId } from "./sim/story.js";
 import { loadHeads } from "./art/heads.js";
 import { CAST } from "./art/people.js";
 import { makeScene } from "./view/scene.js";
@@ -14,7 +15,7 @@ await loadHeads([ "hands", ...Object.keys(CAST) ]);
 await new Promise(r => setTimeout(r, 30));
 const view = new View(sc), ui = new UI(document.getElementById("ui")), sound = new Sound(localStorage.getItem("sky.sound") !== "off");
 let seed = Number(params.get("seed")) || (Math.random() * 1e9 | 0), acc = 0, last = performance.now();
-let jet = params.get("jet") || localStorage.getItem("sky.jet") || "cheel"; if (![ "cheel", "garuda" ].includes(jet)) { jet = "cheel"; }
+const QUICK = [ "tejas", "su30" ], jet = jetId(params.get("jet") || localStorage.getItem("sky.jet"));
 const app = { state: "title", game: new Game({ seed, jet }), bot: null, frames: [], speed: 1, view, sc, ui, hold: false }, keys = {}, taps = {};   // taps: a key that went down and up between two pictures still counts
 const MAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyA: "left", KeyD: "right", KeyW: "fast", KeyS: "slow", ShiftLeft: "fast", ShiftRight: "fast", Space: "fire", Enter: "fire", KeyF: "flare", KeyE: "nozzle" };
 
@@ -32,7 +33,7 @@ addEventListener("keydown", e => {
 	if (app.state === "life") { if (e.code === "Escape") { app.home(); } else if (e.code === "KeyN" && life.mode === "pick") { e.preventDefault(); life.ui.pick(life.at).focus(); } else if (e.code === "KeyD" && life.mode === "album") { life.keep(); } else if (k) { life.key(k); } return; }
 	if (e.code === "KeyR" && app.state !== "title") { if (app.task) { app.launch(app.task); } else { start(); } return; } if (e.code === "KeyT" && app.state === "pause") { app.home(); return; }
 	if ((e.code === "KeyP" || e.code === "Escape") && app.state !== "title") { if (app.state === "play") { app.state = "pause"; ui.pause(true); } else if (app.state === "pause") { app.state = "play"; ui.pause(false); } return; }
-	if (app.state === "title") { if (app.sure && e.code === "Escape") { app.sure = false; } if (k === "fire") { choose(); } const rows = menu() ? [ 0, 2, 1 ] : [ 0, 1 ]; if (!app.sure && (k === "up" || k === "down")) { app.at = rows[(rows.indexOf(app.at) + (k === "down" ? 1 : rows.length - 1)) % rows.length]; } if (app.at === 1 && (k === "left" || k === "right")) { app.jet = app.jet === "cheel" ? "garuda" : "cheel"; localStorage.setItem("sky.jet", app.jet); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); } return; }
+	if (app.state === "title") { if (app.sure && e.code === "Escape") { app.sure = false; } if (k === "fire") { choose(); } const rows = menu() ? [ 0, 2, 1 ] : [ 0, 1 ]; if (!app.sure && (k === "up" || k === "down")) { app.at = rows[(rows.indexOf(app.at) + (k === "down" ? 1 : rows.length - 1)) % rows.length]; } if (app.at === 1 && (k === "left" || k === "right")) { app.jet = QUICK[(QUICK.indexOf(app.jet) + (k === "left" ? QUICK.length - 1 : 1)) % QUICK.length]; localStorage.setItem("sky.jet", app.jet); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); } return; }
 	if (app.game.over && k === "fire" && app.endFor > 0.9) { start(); return; }
 	if (k) { keys[k] = true; taps[k] = true; }
 });

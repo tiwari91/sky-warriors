@@ -4,11 +4,14 @@ export const PILOTS = [
 	{ id: "kavya", name: "Kavya Nair", call: "Carrom", gift: "sharp", good: "Sharp shot", hint: "locks on twice as fast" },
 	{ id: "tenzin", name: "Tenzin Dorje", call: "Jalebi", gift: "turns", good: "Fast turns", hint: "round and round, like his name" }
 ];
-// The two jets. Cheel is the first one: its numbers must stay as they are.
+// The jets. The numbers are made for this game, they are not facts about the real aircraft. Tejas is the first one: its numbers must stay as they are.
 export const JETS = {
-	cheel: { id: "cheel", name: "Cheel", text: "light delta jet", good: "Turns easily, short take-off", tank: 215, cruise: 135, fast: 190, slow: 88, lift: 62, push: 1, turn: 1, lag: 1, rockets: 7, flares: 3, lock: 1, cone: 0, pump: 1, faults: [ 0, 4, 3, 2, 1 ], stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
-	garuda: { id: "garuda", name: "Garuda", text: "heavy twin-engine jet", good: "Fast, 10 rockets, nozzle turn (E)", tank: 290, cruise: 150, fast: 238, slow: 92, lift: 76, push: 0.72, turn: 0.86, lag: 0.82, rockets: 10, flares: 4, lock: 0.7, cone: 0.03, pump: 0.78, nozzle: true, back: true, stations: [ "Left engine", "Right engine", "Side panel", "Wheel", "Air intake", "Nose probe" ] }
+	tejas: { id: "tejas", name: "Tejas", text: "small jet, one engine", size: [ 13.2, 8.2, 4.4 ], good: "Turns easily, short take-off", tank: 215, cruise: 135, fast: 190, slow: 88, lift: 62, push: 1, turn: 1, lag: 1, rockets: 7, flares: 3, lock: 1, cone: 0, pump: 1, faults: [ 0, 4, 3, 2, 1 ], stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
+	su30: { id: "su30", name: "Su-30MKI", text: "big jet, two engines, two seats", size: [ 21.9, 14.7, 6.4 ], fins: 2.2, good: "Fast, 10 rockets, nozzle turn (E)", tank: 290, cruise: 150, fast: 238, slow: 92, lift: 76, push: 0.72, turn: 0.86, lag: 0.82, rockets: 10, flares: 4, lock: 0.7, cone: 0.03, pump: 0.78, nozzle: true, back: true, stations: [ "Left engine", "Right engine", "Side panel", "Wheel", "Air intake", "Nose probe" ] }
 };
+// Names from older versions, in saved games and links.
+const OLD = { cheel: "tejas", garuda: "su30" };
+export const jetId = id => Object.hasOwn(JETS, id) ? id : Object.hasOwn(OLD, id) ? OLD[id] : "tejas";
 export const CREW = {
 	wso: { name: "Ira Menon", job: "Weapons officer" },
 	ops: { name: "Meera Sethi", job: "Operations officer" },
