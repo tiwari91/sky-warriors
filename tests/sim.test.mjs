@@ -7,6 +7,7 @@ import { AT, COURSE, L, at, beside, ground, wrap } from "../js/sim/world.js";
 import { GATES, SPEED } from "../js/sim/flight.js";
 import { SIGNALS, TRUCK } from "../js/sim/base.js";
 import { FAULTS, PILOTS, SAY } from "../js/sim/story.js";
+import { compare } from "./flightlock.mjs";
 
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; console.log("ok   " + name); } catch (e) { console.log("FAIL " + name + "\n     " + e.message); process.exitCode = 1; } };
@@ -56,4 +57,5 @@ test("the next mission is a different day, and faults, tired pilots and signals 
 test("report card: six people, each with a grade and one line", () => { const r = play("average", 2).over; assert.equal(r.rows.length, 6); for (const q of r.rows) { assert.match(q.mark, /^[SABCD]$/); assert.ok(q.text.length > 8 && !/undefined|NaN/.test(q.text), q.text); } });
 test("lines are short enough to read", () => { for (const l of Object.values(SAY).flat()) { assert.ok(l[1].length <= 72, l[1]); } });
 test("all three pretend players finish, better ones do better, 2 to 5 minutes", () => { const res = Object.keys(SKILLS).map(k => { let home = 0, crashes = 0; for (let s = 1; s <= 12; s++) { const g = play(k, s); assert.ok(g.over, `${k} ${s} stuck`); assert.ok(g.total < 330 && g.total > 100, `${k} ${s} ${g.total}`); home += g.over.home; crashes += g.over.crashes; } return { home, crashes }; }); assert.equal(res[0].home, 12); assert.ok(res[1].home >= 11 && res[2].home >= 6 && res[2].crashes > res[1].crashes); });
+test("the jet flies exactly as in version 0.1 for a fixed list of keys", () => { for (const r of compare()) { assert.ok(r.points > 40 && r.d < 0.01, `${r.name}: ${r.d}`); } });
 console.log(`${passed} passed`);
