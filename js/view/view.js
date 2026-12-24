@@ -206,7 +206,7 @@ export class View {
 		J.body.rotation.z = -q.bank; if (f.fault === "tyre" && f.wheels > 0.5) { J.wheels[2].scale.set(1, 0.62, 1.18); }
 		// Roll about the middle of the body, not about the wheels.
 		J.body.position.set(-Math.sin(q.bank) * J.mid, J.mid - Math.cos(q.bank) * J.mid, 0);
-		J.wheelsOut(f.wheels); this.wheelTurn += (f.air && !f.landed ? 0 : f.v) * dt / 0.4; J.wheels.forEach(w => { w.rotation.x = -this.wheelTurn; }); J.glow(ph === "end" ? 0 : 0.18 + f.thrust * 0.95 * (f.cough > 0 ? 0.1 : 1), t); J.arms.forEach((a, i) => { a.visible = !(f.cool > 0.2 && f.shots.length && i === f.shots.length % 2); });
+		J.wheelsOut(f.wheels); this.wheelTurn += (f.air && !f.landed ? 0 : f.v) * dt / 0.4; J.wheels.forEach(w => { w.rotation.x = -this.wheelTurn; }); J.glow(ph === "end" || f.dry ? 0 : 0.18 + f.thrust * 0.95 * (f.cough > 0 ? 0.1 : 1), t); J.arms.forEach((a, i) => { a.visible = !(f.cool > 0.2 && f.shots.length && i === f.shots.length % 2); });
 		return q;
 	}
 	// Camera: behind and above, a little late in the turns.

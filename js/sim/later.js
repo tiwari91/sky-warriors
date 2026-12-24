@@ -78,7 +78,11 @@ export const CH6 = [
 	// The desk officer does not fly this one: the desk has its own work.
 	{ id: "patrol", ch: 6, kind: "flight", mission: "patrol", jet: "tejas", place: "apron", when: c => c.path !== "desk", title: "Six people, one dog, much fog", cast: [ "kavya:stand", "hero:salute:pilot" ],
 		lines: [ [ "kavya", "sad", "A fishing boat is lost, {call}. No helicopter finds it in this fog." ], [ "kavya", "calm", "Its radio still plays a song. You always had the best ears of us all." ], [ "hero", "calm", "Then keep the runway quiet. I have to listen." ] ],
-		won: [ "kavya", "The fishermen sent a fish as long as my arm. The dog signed the letter." ], lost: [ "kavya", "The helicopter took them from the rock at noon. Wet, cold, and singing." ] }
+		won: [ "kavya", "The fishermen sent a fish as long as my arm. The dog signed the letter." ], lost: [ "kavya", "The helicopter took them from the rock at noon. Wet, cold, and singing." ] },
+	// The desk officer signed the repair. So the desk officer flies it first.
+	{ id: "broken", ch: 6, kind: "flight", mission: "broken", jet: "tejas", place: "apron", when: c => c.path === "desk", title: "The signature on the paper", cast: [ "engine:cheer", "hero:salute:pilot" ],
+		lines: [ [ "engine", "happy", "The crack is repaired, {call}! New engine, new oil, new prayer." ], [ "engine", "calm", "Somebody must fly her first. The paper says: safety officer." ], [ "hero", "calm", "I wrote that paper. So I fly. Is anything missing in your tool box?" ], [ "engine", "shocked", "Only one tea spoon. Why?" ] ],
+		won: [ "engine", "New rule on your desk: count the spoons. Signed by me, in tea." ], lost: [ "engine", "You are here, that counts. The jet is in the tea. So is my spoon." ] }
 ];
 
 export const CH7 = [

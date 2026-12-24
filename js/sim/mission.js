@@ -13,9 +13,10 @@ import { storm } from "./missions/storm.js";
 import { drop } from "./missions/drop.js";
 import { refuel } from "./missions/refuel.js";
 import { patrol } from "./missions/patrol.js";
+import { broken } from "./missions/broken.js";
 
-export const MISSIONS = { canyon, swarm, fight, show, escort, storm, drop, refuel, patrol };
-export const BOARD = [ "canyon", "fight", "swarm", "show", "escort", "storm", "drop", "refuel", "patrol" ];                            // only finished missions stand here
+export const MISSIONS = { canyon, swarm, fight, show, escort, storm, drop, refuel, patrol, broken };
+export const BOARD = [ "canyon", "fight", "swarm", "show", "escort", "storm", "drop", "refuel", "patrol", "broken" ];                            // only finished missions stand here
 export const MEDALS = [ "", "bronze", "silver", "gold" ];
 const SMALL = new Set([ "say", "beep", "beep2", "gun", "end", "again" ]);      // not a real event for the player
 

@@ -122,5 +122,15 @@ function mist() {
 		for (const [ a, b, r, top ] of needles) { const d = Math.hypot(x - a, z - b) / r + n * 0.4; if (d < 1.6) { h = Math.max(h, -28 + 34 * smooth(1.5, 0.95, d) + top * smooth(1, 0.35, d) + 22 * m * smooth(1, 0.6, d)); } } return h;
 	}, 0); return { ...f, name: "mist", needles, roof: 420, edge: 1900, water: true };
 }
-const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist }, made = {};
+// ---------- Tea hills: a wide green valley, three hills across it with one low gap each, columns of warm air, and a grass strip at the end.
+function tea() {
+	const way = route([ [ 0, 5200 ], [ 0, 4300 ], [ 220, 3300 ], [ 640, 2300 ], [ 720, 1200 ], [ 340, 200 ], [ -160, -700 ], [ -260, -1700 ], [ 60, -2700 ], [ 420, -3600 ], [ 500, -4700 ], [ 500, -5700 ] ]), T = way.total, wide = () => 230, g = { x0: -1500, z0: -6300, cell: 20, nx: 186, nz: 591 }, { near, at } = lane(way, g, 48);
+	const R0 = T - 1900, R1 = R0 + 1250, ridges = [ [ 2350, 110, 215 ], [ 4550, -120, 200 ], [ 6500, 95, 165 ] ].map(([ s, lat, top ]) => ({ s, lat, top })), lifts = [ [ 1250, -140 ], [ 2000, 130 ], [ 3250, 145 ], [ 4180, -140 ], [ 5400, 120 ], [ 6060, -130 ] ].map(([ s, lat ]) => ({ s, lat, ...way.beside(s, lat) })), colds = [ [ 1640, 10 ], [ 2800, 70 ], [ 3700, 0 ], [ 5000, 30 ], [ 5740, -20 ] ].map(([ s, lat ]) => ({ s, lat, ...way.beside(s, lat) }));
+	const f = field(g, (x, z, k) => {
+		const d = Math.min(near[k], 940), p = way.dots[at[k]], lat = d * Math.sign(-(x - p.x) * p.dz + (z - p.z) * p.dx || 1), n = noise2(x / 260, z / 260), m = noise2(x / 620 + 5, z / 620), flat = smooth(R0 - 700, R0 - 200, p.s) * smooth(220, 90, d);
+		let h = 4 + 16 * n + smooth(190, 640, d) * (110 + 170 * m) + smooth(120, 400, d) * 26 * noise2(x / 120, z / 120); for (const q of ridges) { const gap = smooth(45, 125, Math.abs(lat - q.lat)); h += (q.top - 26 * n) * Math.exp(-(((p.s - q.s) / 150) ** 2)) * (0.3 + 0.7 * gap) * smooth(900, 500, d); }
+		return h * (1 - flat) + 6 * flat;
+	}); return { ...f, name: "tea", theme: "tea", way, wide, ridges, lifts, colds, runway: [ R0, R1 ], last: 4900, roof: 760, edge: 1e9 };
+}
+const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea }, made = {};
 export const place = id => made[id] ||= MAKE[id]();
