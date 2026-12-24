@@ -4,10 +4,11 @@ import * as THREE from "three";
 import { Builder, matte } from "./kit.js";
 import { POSES } from "./poses.js";
 import { CAST, badges, dressHead, dressLimb, dressTorso, makeHelmet } from "./uniforms.js";
+import { hasHead, sculptHand, sculptHead } from "./heads.js";
 export { CAST } from "./uniforms.js";
 export { POSES } from "./poses.js";
 
-const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), K = new THREE.Vector3(), HV = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), K = new THREE.Vector3(), HV = new THREE.Vector3(), T1 = new THREE.Vector3(), X = new THREE.Vector3(), Z = new THREE.Vector3(), M4 = new THREE.Matrix4();
 
 function head(c, r) {
 	const b = new Builder(), kid = c.h < 1.45;
@@ -58,7 +59,7 @@ function face(c, r, mood) {
 }
 
 export function person(kind) {
-	const c = CAST[kind] || CAST.hand, H = c.h, kid = H < 1.45;
+	const c = CAST[kind] || CAST.hand, sculpted = hasHead(c.face || kind) && hasHead("hands"), H = c.h, kid = H < 1.45;
 	const headR = H * (kid ? 0.105 : 0.082), legU = H * 0.235, legL = H * 0.235, armU = H * 0.165, armL = H * 0.16;
 	const hipY = legU + legL + H * 0.012, torso = H * (kid ? 0.27 : 0.295), shW = H * 0.105, hipW = H * 0.062;
 	const root = new THREE.Group(), body = new THREE.Group();
@@ -66,32 +67,34 @@ export function person(kind) {
 	const mk = b => { const m = b.mesh(matte); return m; };
 	const t = new Builder(), wide = H * 0.115;
 	dressTorso(t, c, H, torso, wide);
-	t.tube(H * 0.032, H * 0.036, H * 0.06, c.skin, 0, torso + H * 0.03, 0);
+	if (sculpted) { t.tube(H * 0.034, H * 0.041, H * 0.10, c.skin, 0, torso + H * 0.035, H * 0.006, 0.06); } else { t.tube(H * 0.032, H * 0.036, H * 0.06, c.skin, 0, torso + H * 0.03, 0); }
 	if (c.vest) { t.ball(wide * 0.62, c.skin, 0, torso * 0.98, -wide * 0.2, [ 1.05, 0.5, 0.75 ]); }
 	const chest = mk(t);
 	const p = new Builder(); p.add(new THREE.CapsuleGeometry(H * 0.082, H * 0.05, 4, 12), c.shorts, 0, 0, 0, 0, 0, Math.PI / 2, [ 0.95, 1, 0.9 ]);
-	const pelvis = mk(p), hd = new THREE.Group(), hm = mk(headWith(c, headR));
-	const faces = c.style === "helmet" ? [] : MOODS.map(m => { const f = face(c, headR, m); f.visible = m === "calm"; hd.add(f); return f; });
+	const pelvis = mk(p), hd = new THREE.Group(), top = sculpted ? sculptHead(c.face || kind) : null, hm = sculpted ? top.root : mk(headWith(c, headR));
+	if (sculpted) { hm.scale.setScalar(headR); const w = new Builder(); dressHead(w, { ...c, locks: false }, headR); if (w.parts.length) { hd.add(mk(w)); } }
+	const faces = c.style === "helmet" || sculpted ? [] : MOODS.map(m => { const f = face(c, headR, m); f.visible = m === "calm"; hd.add(f); return f; });
 	let mood = 0;
-	const setMood = m => { const i = typeof m === "number" ? m : Math.max(0, MOODS.indexOf(m)); if (i === mood || !faces.length) { return; } faces[mood].visible = false; faces[i].visible = true; mood = i; };
+	const setMood = m => { const i = typeof m === "number" ? m : Math.max(0, MOODS.indexOf(m)); if (top) { top.mood(mood = i); return; } if (i === mood || !faces.length) { return; } faces[mood].visible = false; faces[i].visible = true; mood = i; };
 	hd.add(hm); body.add(chest, pelvis, hd); root.add(body);
 
 	const seg = (name, r0, r1, l, colour, tail) => {
 		const b = new Builder();
 		b.add(new THREE.CylinderGeometry(r1, r0, l, 10), colour, 0, 0, 0); b.ball(r0, colour, 0, -l / 2, 0, 1, 10); b.ball(r1, colour, 0, l / 2, 0, 1, 10);
-		if (tail) { tail(b, l); } dressLimb(b, name, l, c, H);
+		if (tail) { tail(b, l); } dressLimb(b, name, l, c, H, sculpted);
 		const m = mk(b); body.add(m); return m;
 	};
 	const limb = {};
 	for (const s of [ "R", "L" ]) {
 		limb["uarm" + s] = seg("uarm" + s, H * 0.031, H * 0.026, armU, c.vest ? c.skin : c.skin, c.vest ? null : (b, l) => b.tube(H * 0.044, H * 0.04, l * (c.sleeves ? 1 : 0.62), c.shirt, 0, c.sleeves ? 0 : -l * 0.22, 0).ball(H * 0.045, c.shirt, 0, -l * 0.5, 0, 1, 10).ball(c.sleeves ? H * 0.039 : 0.001, c.shirt, 0, l * 0.5, 0, 1, 10));
-		limb["farm" + s] = seg("farm" + s, H * 0.026, H * 0.02, armL, c.skin, (b, l) => (c.sleeves ? b.tube(H * 0.036, H * 0.031, l * 0.92, c.shirt, 0, -l * 0.04, 0) : b).ball(H * 0.031, c.skin, 0, l / 2 + H * 0.014, 0, [ 0.85, 1.2, 0.7 ], 8));
+		limb["farm" + s] = seg("farm" + s, H * 0.026, H * 0.02, armL, c.skin, (b, l) => (c.sleeves ? b.tube(H * 0.036, H * 0.031, l * 0.92, c.shirt, 0, -l * 0.04, 0) : b).ball(sculpted ? H * 0.02 : H * 0.031, c.skin, 0, l / 2 + (sculpted ? 0 : H * 0.014), 0, [ 0.85, 1.2, 0.7 ], 8));
 		limb["thigh" + s] = seg("thigh" + s, H * 0.05, H * 0.041, legU, c.shorts);
 		limb["shin" + s] = seg("shin" + s, H * (c.trousers ? 0.042 : 0.034), H * (c.trousers ? 0.038 : 0.025), legL, c.trousers ? c.shorts : c.skin);
 		const f = new Builder(); f.round(H * 0.058, H * 0.042, H * 0.135, H * 0.018, c.shoe, 0, H * 0.021, -H * 0.03).round(H * 0.062, H * 0.012, H * 0.14, H * 0.005, c.kit === "pilot" ? "#33332f" : c.toe ? "#2a2420" : "#e6e2da", 0, H * 0.006, -H * 0.03);
 		if (c.toe) { f.ball(H * 0.03, c.toe, 0, H * 0.022, -H * 0.083, [ 0.98, 0.72, 0.8 ], 10); }
 		limb["foot" + s] = mk(f); body.add(limb["foot" + s]);
 	}
+	const hands = {}; if (sculpted) { for (const s of [ "R", "L" ]) { hands[s] = sculptHand(s, c.glove || c.skin, !!c.glove); hands[s].scale.setScalar(H * 1.16); body.add(hands[s]); } }
 	badges(chest, limb, c, H, torso, wide);
 	// A pilot on the ground carries the helmet under the left arm.
 	let helmet = null; if (c.helmet) { helmet = makeHelmet(c.helmet, headR * 0.98); helmet.position.set(-H * 0.218, H * 0.105, -H * 0.012); helmet.rotation.set(0.1, 0.5, 0.12, "YXZ"); chest.add(helmet); }
@@ -124,6 +127,9 @@ export function person(kind) {
 			const h = q["hand" + s]; V(h, B); const hand = B.clone();
 			K.set(k * 0.75, -0.7, 0.55); if (q.elbow) { K.set(k * q.elbow[0], q.elbow[1], q.elbow[2]); }
 			two(limb["uarm" + s], limb["farm" + s], sh, hand, armU, armL, K.clone());
+			if (sculpted) {      // fingers go on from the forearm, the thumb looks forward and up
+				const m = hands[s]; A.set(0, 1, 0).applyQuaternion(limb["farm" + s].quaternion); T1.set(-k * 0.35, 0.55, -0.8); if (q.thumb) { T1.set(k * q.thumb[0], q.thumb[1], q.thumb[2]); } T1.addScaledVector(A, -T1.dot(A)).normalize(); X.copy(T1).multiplyScalar(-k); Z.crossVectors(X, A); M4.makeBasis(X, A, Z); m.quaternion.setFromRotationMatrix(M4); m.position.copy(hand).addScaledVector(A, H * 0.004);
+			}
 			A.set(k * hipW, -H * 0.012, 0).applyMatrix4(pelvis.matrix); const hp = A.clone();
 			const f = q["foot" + s]; V(f, B); B.y += H * 0.04; const ft = B.clone();
 			two(limb["thigh" + s], limb["shin" + s], hp, ft, legU, legL, K.set(k * (q.knees || 0.15), 0.2, -1).clone());
@@ -133,8 +139,9 @@ export function person(kind) {
 		const a = q.roll || 0, f = q.pitch || 0, m = 0.45 * H;
 		body.rotation.set(-f, 0, -a); body.position.set(-Math.sin(a) * m, (q.jump || 0) * H + (1 - Math.cos(a) * Math.cos(f)) * (q.floor ?? 0.1) * H, Math.sin(f) * m);
 	}
+	const shape = { R: "rest", L: "rest" };
 	setPose(POSES.stand(0));
 	// World position of the right palm (for a held ball, a phone, a cup of chai).
 	const handPos = (out, side = "R") => limb["farm" + side].localToWorld(out.set(0, armL / 2 + H * 0.05, 0));
-	return { root, body, anchors, helmet, height: H, setPose, handPos, setMood, live() {}, get mood() { return mood; }, kind };
+	return { root, body, anchors, helmet, height: H, setPose, handPos, setMood, live(dt) { if (top) { top.live(dt); const h = helmet && helmet.visible; for (const s of [ "R", "L" ]) { hands[s].userData.shape(s === "L" && h ? "rest" : shape[s], 1 - Math.exp(-dt * 12)); } } }, hold(s, name) { shape[s] = name; }, hands, get mood() { return mood; }, kind };
 }

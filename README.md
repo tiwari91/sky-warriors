@@ -43,6 +43,8 @@ The steady one flies in slow curves. The weaver zigzags as soon as you aim. The 
 
 `js/sim/` is the game with no drawing: fixed step of 1/120 s, seeded, also runs in Node. `js/art/` builds everything you see. `js/view/` moves the art and never changes the game.
 
+The heads and hands are sculpted. `tools/blender/heads.py` makes the files in `models/`: `Blender -b --factory-startup -P tools/blender/heads.py -- [names]`. If a file is missing, the game draws simple heads.
+
 ```bash
 npm test          # rules and pretend players, in Node
 npm run balance   # three pretend players, many missions

@@ -27,7 +27,7 @@ class Actor {
 	constructor(kind, scene) { this.p = person(kind); this.root = this.p.root; this.root.rotation.order = "YXZ"; this.yaw = 0; this.last = null; this.to = null; scene.add(this.root); }
 	at(x, y, z, yaw) { this.root.position.set(x, y, z); if (yaw !== undefined) { this.yaw = yaw; this.root.rotation.y = yaw; } return this; }
 	face(x, z, dt = 9) { this.yaw = turnTo(this.yaw, Math.atan2(this.root.position.x - x, this.root.position.z - z), 9, dt); this.root.rotation.y = this.yaw; }
-	pose(q, dt) { this.last = this.last && dt < 1 ? mixPose(this.last, q, 1 - Math.exp(-12 * dt)) : q; this.p.setPose(this.last); }
+	pose(q, dt) { for (const s of [ "R", "L" ]) { this.p.hold(s, q["f" + s] || this.grip?.[s] || "rest"); } this.p.live(Math.min(dt, 0.05)); this.last = this.last && dt < 1 ? mixPose(this.last, q, 1 - Math.exp(-12 * dt)) : q; this.p.setPose(this.last); }
 	walkTo(x, z, speed, dt, idle, t) { const q = this.root.position, dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < 0.06) { this.pose(idle, dt); return true; } const s = Math.min(d, speed * dt); q.x += dx / d * s; q.z += dz / d * s; this.step = (this.step || 0) + s * (speed > 3 ? 2.1 : 3.4); this.yaw = turnTo(this.yaw, Math.atan2(-dx, -dz), 12, dt); this.root.rotation.y = this.yaw; this.pose(speed > 3 ? POSES.run(this.step) : POSES.walk(this.step), dt); return false; }
 }
 
@@ -40,7 +40,7 @@ export class View {
 		this.plane = makeTransport(); scene.add(this.plane); this.mist = new THREE.Group(); const cm = new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#aab8c8", emissiveIntensity: 0.55, transparent: true, opacity: 0.94 }); for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), cm), r = 26 + noise2(i * 3.1, 2) * 34; m.scale.set(r * 1.5, r * 0.62, r); m.position.set((i % 13 - 6) * 26 + noise2(i, 5) * 20, 20 + (i > 12 ? 26 : 0) + noise2(i, 9) * 16, -420 - noise2(i, 1) * 90); this.mist.add(m); } this.mist.visible = false; scene.add(this.mist);
 		this.who = { ops: new Actor("ops", scene), wso: new Actor("wso", scene), fuel: new Actor("fuel", scene), engine: new Actor("engine", scene), marshal: new Actor("marshal", scene), tower: new Actor("tower", scene) }; this.pilots = PILOTS.map(p => new Actor(p.id, scene));
 		const stick = () => { const b = new Builder(); b.tube(0.035, 0.045, 0.34, "#26282c", 0, 0, 0).pill(0.06, 0.62, "#ff5a1f", 0, 0.5, 0); const m = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, emissive: "#ff4a10", emissiveIntensity: 0.7 })); m.position.y = this.who.marshal.p.height * 0.095; return m; };
-		this.who.marshal.p.anchors.handR.add(stick()); this.who.marshal.p.anchors.handL.add(stick());
+		this.who.marshal.grip = { R: "fist", L: "fist" }; this.guard.grip = { R: "fist" }; this.who.ops.grip = { L: "fist" }; this.who.marshal.p.anchors.handR.add(stick()); this.who.marshal.p.anchors.handL.add(stick());
 		// Things in hands: a board, a small torch, a cup of chai.
 		const pad = new Builder().box(0.3, 0.02, 0.4, "#8a5a3a", 0, 0, 0).box(0.26, 0.03, 0.34, "#fbf8ee", 0, 0.01, 0.01).mesh(matte); pad.position.set(0, 0.2, -0.08); pad.rotation.x = 0.7; this.who.ops.p.anchors.handL.add(pad);
 		this.hose = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: "#22252a", roughness: 0.6 })); this.hose.castShadow = true; scene.add(this.hose);

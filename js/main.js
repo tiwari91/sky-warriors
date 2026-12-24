@@ -1,11 +1,14 @@
 // Starts everything: keys, clock, sound, screens.
 import { DT, Game } from "./sim/game.js";
+import { loadHeads } from "./art/heads.js";
+import { CAST } from "./art/people.js";
 import { makeScene } from "./view/scene.js";
 import { View } from "./view/view.js";
 import { UI } from "./ui.js";
 import { Sound } from "./audio.js";
 
 const params = new URLSearchParams(location.search), sc = makeScene(document.getElementById("scene"));
+await loadHeads([ "hands", ...Object.keys(CAST) ]);
 await new Promise(r => setTimeout(r, 30));
 const view = new View(sc), ui = new UI(document.getElementById("ui")), sound = new Sound(localStorage.getItem("sky.sound") !== "off");
 let seed = Number(params.get("seed")) || (Math.random() * 1e9 | 0), acc = 0, last = performance.now();
@@ -46,7 +49,7 @@ app.frame = dt => {
 	if (app.state !== "pause") { view.update(g, dt, acc / DT, app.state === "title"); if (app.state === "title") { ui.title(app.jet); } else { ui.update(g, view, dt, input); } } sound.frame(g, app.state === "play", performance.now() / 1000); if (!app.dark) { view.render(g); }
 };
 function loop(now) {
-	requestAnimationFrame(loop); if (app.hold) { return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now(); app.frame(dt); app.frames.push([ now, performance.now() - t0 ]); if (app.frames.length > 20000) { app.frames.length = 0; }
+	requestAnimationFrame(loop); if (app.hold) { return; } const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now(); app.frame(dt); app.frames.push([ now, performance.now() - t0 ]); if (app.frames.length > 20000) { app.frames.length = 0; }
 }
 if (params.has("go")) { app.state = "play"; }
 app.frame(0.016); document.getElementById("loading").classList.add("done"); window.__sky = app; requestAnimationFrame(loop);

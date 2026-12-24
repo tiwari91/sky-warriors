@@ -2,10 +2,22 @@
 // 21.9 m long with the probe, 14.7 m wide, 6.4 m high. The mesh, the paint and the marks are our own.
 // Nose towards minus z, wheels on y = 0.
 import * as THREE from "three";
-import { Builder, matte, satin } from "./kit.js";
+import { Builder, matte, satin as plain } from "./kit.js";
 import { makeHelmet } from "./uniforms.js";
 
 const GREY = "#8c9eab", TOP = "#788d9c", LIGHT = "#aebcc6", DARK = "#454f59", METAL = "#7d7468", BURNT = "#4b4442", SAFFRON = "#ef8a2c", TEAL = "#1c7f86", LINE = "#76878f";
+// The paint: light that comes back from the ground, and on the big body thin lines where the plates meet.
+const paint = lines => {
+	const m = plain.clone(); m.onBeforeCompile = s => {
+		s.vertexShader = "varying vec3 vO;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvO = position;");
+		s.fragmentShader = "varying vec3 vO;\nfloat seam(float d){ float w = fwidth(d); return (1. - smoothstep(.012, .012 + w * 1.4 + .006, abs(d))) * min(1., .03 / max(w, .001)); }\n" + s.fragmentShader
+			.replace("#include <color_fragment>", "#include <color_fragment>\n" + (lines ? `float ax = abs(vO.x), k = 0.;
+	for (int i = 0; i < 8; i++) { float z = i == 0 ? -8.3 : i == 1 ? -7.36 : i == 2 ? -5.95 : i == 3 ? -2.5 : i == 4 ? .1 : i == 5 ? 2.5 : i == 6 ? 4.6 : 6.9; k = max(k, seam(vO.z - z) * step(ax, 2.5)); }
+	k = max(k, max(seam(ax - 3.35), max(seam(ax - 4.62), seam(ax - 6.05)))); k = max(k, (max(seam(vO.z - 2.75 - .72 * (ax - 2.45)), seam(vO.z - 4.3 - .34 * (ax - 2.45)))) * step(2.45, ax)); k = max(k, max(seam(ax - .62), seam(ax - 1.95)) * step(-1.9, vO.z)); k = max(k, max(seam(vO.y - 3.55), seam(vO.y - 4.95)) * step(3.4, vO.y) * step(3.6, vO.z));
+	diffuseColor.rgb *= 1. - .42 * k;` : ""))
+			.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nvec3 wn = inverseTransformDirection(normal, viewMatrix); totalEmissiveRadiance += diffuseColor.rgb * vec3(.30, .285, .25) * smoothstep(.25, -.85, wn.y);");
+	}; m.customProgramCacheKey = () => "garuda" + lines; return m;
+}, satin = paint(false), plates = paint(true);
 export const SIZE = { nose: -10.9, tail: 11, half: 7.35, top: 6.4 };
 // Turn the triangles round if the shape is inside out, then smooth it.
 function close(pos, idx) {
@@ -69,7 +81,7 @@ export function makeGaruda() {
 	});
 	// Hump behind the cockpit.
 	b.box(0.16, 0.16, 0.5, DARK, 0.32, 3.42, -6.75);
-	const mesh = b.mesh(satin); body.add(mesh);
+	const mesh = b.mesh(plates); body.add(mesh);
 
 	// Long bubble for two.
 	const dome = (z0, z1, k) => { const C = along([ [ -7.0, 0.12, 0.1, 3.18 ], [ -6.3, 0.42, 0.5, 3.24 ], [ -5.4, 0.55, 0.86, 3.28 ], [ -4.4, 0.6, 0.98, 3.34 ], [ -3.4, 0.56, 0.86, 3.44 ], [ -2.6, 0.42, 0.5, 3.6 ] ]), r = []; for (let i = 0; i <= 18; i++) { const z = lerp(z0, z1, i / 18), [ rx, ry, y ] = C(z), o = []; for (let a = 0; a < 24; a++) { const q = a / 24 * Math.PI * 2; o.push([ Math.cos(q) * rx * k, y + Math.sin(q) * ry * (Math.sin(q) > 0 ? k : 0.4), z ]); } r.push(o); } return skin(r, false); };

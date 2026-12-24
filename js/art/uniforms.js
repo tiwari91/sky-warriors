@@ -90,9 +90,9 @@ export function badges(chest, limb, c, H, T, wide) {
 	for (const [ k, s ] of [ [ "uarmR", 1 ], [ "uarmL", -1 ] ]) { const m = patch(c.kit === "pilot" && s < 0 ? c.patch : "kite", H * 0.042); m.position.set(s * H * 0.0455, 0, 0); m.rotation.set(0, s * Math.PI / 2, Math.PI); limb[k].add(m); }
 }
 // Extra parts on arms and legs. l is the length of the part; its lower end is at plus l / 2.
-export function dressLimb(b, name, l, c, H) {
+export function dressLimb(b, name, l, c, H, sculpted) {
 	const side = name.endsWith("R") ? 1 : -1;
-	if (name.startsWith("farm") && c.glove) { b.ball(H * 0.0335, c.glove, 0, l / 2 + H * 0.014, 0, [ 0.88, 1.25, 0.74 ], 10).tube(H * 0.036, H * 0.031, H * 0.034, c.glove, 0, l * 0.4, 0); }
+	if (name.startsWith("farm") && c.glove && sculpted) { b.tube(H * 0.0365, H * 0.0315, H * 0.05, c.glove, 0, l * 0.4, 0, 0, 0, 0, 14).ring(H * 0.0315, H * 0.003, c.glove, 0, l * 0.4 + H * 0.025, 0, Math.PI / 2); } else if (name.startsWith("farm") && c.glove) { b.ball(H * 0.0335, c.glove, 0, l / 2 + H * 0.014, 0, [ 0.88, 1.25, 0.74 ], 10).tube(H * 0.036, H * 0.031, H * 0.034, c.glove, 0, l * 0.4, 0); }
 	if (name.startsWith("farm") && !c.glove) { b.tube(H * 0.034, H * 0.033, H * 0.016, c.shirt, 0, l * 0.43, 0); }
 	if (c.kit === "pilot") {
 		if (name.startsWith("uarm")) { b.round(H * 0.012, H * 0.045, H * 0.04, H * 0.004, OLIVE2, side * H * 0.037, l * 0.26, 0); }
