@@ -1,5 +1,5 @@
 // Every mission of the board, flown from the start to the medal. The words on the screen are read many times on the way: nothing may say "undefined" or "NaN".
-import { fast, withPage } from "./browser.mjs";
+import { fast, slow, withPage } from "./browser.mjs";
 const bad = []; await withPage(async (page, errors) => {
 	const ids = process.argv[2] ? [ process.argv[2] ] : await page.evaluate(async () => (await import("./js/skyui.js")).CARDS.map(c => c.id));
 	await page.evaluate(async () => {
@@ -12,6 +12,10 @@ const bad = []; await withPage(async (page, errors) => {
 		await page.evaluate(id => __go(id, id.length % 2 ? "average" : "careless"), id); await fast(page, "__sky.game.over", 30000); const r = await page.evaluate(() => ({ n: __read.n, aim: __read.aim, odd: [ ...__read.odd ], text: document.getElementById("ui").innerText })); if (/undefined|NaN|\[object/.test(r.text)) { r.odd.push("result card"); }
 		console.log(`${r.odd.length ? "BAD " : "ok  "} ${id}: read ${r.n} times, ${r.aim} with a target in the circle`); if (r.odd.length) { bad.push(`${id}: ${r.odd.join(" | ")}`); } if (r.n < 20) { bad.push(`${id}: read only ${r.n} times`); }
 	}
+	// A lost mission without a medal: the whole result card must stand on the screen.
+	await page.evaluate(() => { __go("swarm", "careless"); __sky.bot = null; }); await fast(page, "__sky.game.over", 30000); await slow(page); await page.waitForSelector(".report .line"); await page.waitForTimeout(900);
+	const card = await page.evaluate(() => { const r = document.querySelector(".report").getBoundingClientRect(); return { won: __sky.game.over.home, wide: Math.round(r.width), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
+	console.log(`${!card.won && card.wide > 400 && card.inside ? "ok  " : "BAD "} card of a lost mission: ${JSON.stringify(card)}`); if (card.won || card.wide < 400 || !card.inside) { bad.push(`card of a lost mission: ${JSON.stringify(card)}`); }
 	bad.push(...errors);
 }, { limit: 90000 });
 console.log(bad.length ? bad.join("\n") : "ok   clean words in every mission"); process.exit(bad.length ? 1 : 0);
