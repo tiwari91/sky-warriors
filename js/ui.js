@@ -5,7 +5,7 @@ import { BASE } from "./sim/game.js";
 import { GATES, KINDS, LIVES } from "./sim/flight.js";
 import { PEOPLE } from "./sim/career.js";
 
-const COLOUR = { wso: "#a07d10", ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35", teacher: "#4f5f2c", tenzin: "#a83029", kavya: "#12857d", arjun: "#b9641a", rookie: "#3f6c96", ace: "#8a1f27", child: "#c65a9a" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
+const COLOUR = { wso: "#a07d10", ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35", teacher: "#4f5f2c", tenzin: "#a83029", kavya: "#12857d", arjun: "#b9641a", rookie: "#3f6c96", ace: "#8a1f27", child: "#c65a9a", big: "#17616b" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
 const k = (s, on) => `<kbd${on ? " class=\"down\"" : ""}>${s}</kbd>`, el = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
 const heat = v => v > 0.8 ? "#4fc57f" : v > 0.5 ? "#f7b32b" : "#e2543c";
 
@@ -14,7 +14,7 @@ export class UI {
 	// Make a part once, then only touch it when its text changes.
 	part(name, html, cls = name, parent = this.root) { let p = this.parts[name]; if (html === null) { if (p) { p.hidden = true; } this.cache[name] = null; return null; } if (!p) { p = this.parts[name] = el("div", cls, parent); } p.hidden = false; if (p.className !== cls) { p.className = cls; } if (this.cache[name] !== html) { p.innerHTML = html; this.cache[name] = html; } return p; }
 	clear(...keep) { for (const n in this.parts) { if (!keep.includes(n)) { this.part(n, null); } } }
-	say(who, text, pilot) { const c = who === "wso" ? { name: "Ira" } : who === "pilot" ? { name: pilot ? pilot.call : "Pilot" } : CREW[who] || { name: who === "ace" ? "Red ace" : who === "child" ? "Small fan" : PEOPLE[who] || "Radio" }; this.radio = `<b style="background:${COLOUR[who]}">${c.name}</b><span>${text}</span>`; this.radioLeft = Math.max(2.4, 1.2 + text.length * 0.05); }
+	say(who, text, pilot) { const c = who === "wso" ? { name: "Ira" } : who === "pilot" ? { name: pilot ? pilot.call : "Pilot" } : CREW[who] || { name: who === "ace" ? "Red ace" : who === "child" ? "Small fan" : who === "big" ? "Captain Dolly" : PEOPLE[who] || "Radio" }; this.radio = `<b style="background:${COLOUR[who]}">${c.name}</b><span>${text}</span>`; this.radioLeft = Math.max(2.4, 1.2 + text.length * 0.05); }
 	shout(text, small = "", bad = false, secs = 1.5) { this.shoutHtml = `${text}${small ? `<small>${small}</small>` : ""}`; this.shoutBad = bad; this.shoutLeft = secs; this.cache.shout = null; }
 	shouts(dt) { this.shoutLeft -= dt; this.part("shout", this.shoutLeft > 0 ? this.shoutHtml : null, `shout pop${this.shoutBad ? " bad" : ""}`); }
 	// at: which line of the menu. life: a saved career, or null. sure: ask before a new one replaces it.

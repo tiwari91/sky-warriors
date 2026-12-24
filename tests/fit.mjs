@@ -9,8 +9,9 @@ await withPage(async (page, errors) => {
 		if (await page.locator(".mrow").count() !== 3) { bad.push("no saved career on the first screen"); } if (process.env.PICS) { await page.screenshot({ path: `${process.env.PICS}/title-${w}x${h}.jpg`, type: "jpeg", quality: 85 }); }
 		bad.push(...(await out(".title .logo, .title .mrow, .title small", w, h)).map(s => `${w}x${h} title: ${s}`));
 		await page.keyboard.press("ArrowUp"); await page.keyboard.press("Space"); await page.waitForSelector(".board"); await page.waitForTimeout(300); if (process.env.PICS) { await page.screenshot({ path: `${process.env.PICS}/board-${w}x${h}.jpg`, type: "jpeg", quality: 85 }); }
-		bad.push(...(await out(".board .logo, .board .mcard, .board .kit span, .board .foot span", w, h)).map(s => `${w}x${h} board: ${s}`));
-		const hit = await page.evaluate(() => { const c = Math.max(...[ ...document.querySelectorAll(".mcard") ].map(e => e.getBoundingClientRect().bottom)); return c > document.querySelector(".kit").getBoundingClientRect().top; }); if (hit) { bad.push(`${w}x${h} board: a card covers the keys`); }
+		await page.evaluate(() => { const c = document.querySelector(".cards"); while (c.children.length < 13) { c.append(c.firstElementChild.cloneNode(true)); } }); if (process.env.PICS) { await page.screenshot({ path: `${process.env.PICS}/full-${w}x${h}.jpg`, type: "jpeg", quality: 85 }); }      // room for all thirteen missions
+		bad.push(...(await out(".board .logo, .board .mcard, .board .about, .board .kit span, .board .foot span", w, h)).map(s => `${w}x${h} board: ${s}`));
+		const hit = await page.evaluate(() => { const c = Math.max(...[ ...document.querySelectorAll(".mcard") ].map(e => e.getBoundingClientRect().bottom)); return c > document.querySelector(".about").getBoundingClientRect().top; }); const low = await page.evaluate(() => Math.min(...[ ...document.querySelectorAll(".mcard") ].map(e => e.getBoundingClientRect().height))); if (low < 70) { bad.push(`${w}x${h} board: cards are only ${Math.round(low)} high`); } if (hit) { bad.push(`${w}x${h} board: a card covers the keys`); }
 	}
 	bad.push(...errors);
 }, { limit: 60000 });

@@ -16,10 +16,10 @@ function plate(pts, thick, y = 0) {
 }
 
 // A big slow transport plane, only seen landing while the tower waits.
-export function makeTransport() {
+export function makeTransport(gear = true) {
 	const b = new Builder(), W = "#eef0ee", T = "#17616b"; b.add(loft([ [ -15, 0.5, 0.5, -0.4 ], [ -13, 1.7, 1.7, -0.1 ], [ -9, 2.3, 2.3, 0 ], [ 6, 2.3, 2.3, 0 ], [ 13, 1.1, 1.2, 1 ], [ 16, 0.3, 0.4, 1.7 ] ], 18), W);
 	b.box(34, 0.4, 3.6, W, 0, 2.3, -2).box(6, 0.42, 3.62, "#ef8a2c", 14.2, 2.3, -2).box(6, 0.42, 3.62, "#ef8a2c", -14.2, 2.3, -2).box(0.4, 6.4, 3.8, T, 0, 5, 13.6, -0.25).box(12, 0.3, 2.6, W, 0, 7.8, 14.6).box(4.68, 0.5, 14, "#ef8a2c", 0, 0.1, -1).box(2.6, 0.8, 1.2, "#17303c", 0, 1.1, -13.1, -0.5);
-	const props = []; for (const x of [ -10.5, -5.5, 5.5, 10.5 ]) { b.pill(0.75, 2.6, "#c6ccce", x, 1.9, -3.2, Math.PI / 2); props.push([ x, 1.9, -5.4 ]); } for (const [ x, z ] of [ [ 0, -9.5 ], [ -2.4, 1 ], [ 2.4, 1 ] ]) { b.box(0.3, 1.6, 0.3, "#6d777b", x, -2.6, z).tube(0.7, 0.7, 0.7, "#22252a", x, -3.3, z, 0, 0, Math.PI / 2, 14); }
+	const props = []; for (const x of [ -10.5, -5.5, 5.5, 10.5 ]) { b.pill(0.75, 2.6, "#c6ccce", x, 1.9, -3.2, Math.PI / 2); props.push([ x, 1.9, -5.4 ]); } for (const [ x, z ] of gear ? [ [ 0, -9.5 ], [ -2.4, 1 ], [ 2.4, 1 ] ] : []) { b.box(0.3, 1.6, 0.3, "#6d777b", x, -2.6, z).tube(0.7, 0.7, 0.7, "#22252a", x, -3.3, z, 0, 0, Math.PI / 2, 14); }
 	const root = new THREE.Group(); root.add(b.mesh(satin)); root.userData.y = 4; const disc = new THREE.MeshBasicMaterial({ color: "#4d565a", transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
 	for (const p of props) { const m = new THREE.Mesh(new THREE.CircleGeometry(2.2, 22), disc); m.position.set(...p); root.add(m); } root.visible = false; return root;
 }

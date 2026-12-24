@@ -8,9 +8,10 @@ import { fight } from "./missions/fight.js";
 import { canyon } from "./missions/canyon.js";
 import { swarm } from "./missions/swarm.js";
 import { show } from "./missions/show.js";
+import { escort } from "./missions/escort.js";
 
-export const MISSIONS = { canyon, swarm, fight, show };
-export const BOARD = [ "canyon", "fight", "swarm", "show" ];                            // only finished missions stand here
+export const MISSIONS = { canyon, swarm, fight, show, escort };
+export const BOARD = [ "canyon", "fight", "swarm", "show", "escort" ];                            // only finished missions stand here
 export const MEDALS = [ "", "bronze", "silver", "gold" ];
 const SMALL = new Set([ "say", "beep", "gun", "end", "again" ]);      // not a real event for the player
 

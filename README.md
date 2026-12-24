@@ -31,6 +31,7 @@ Each mission gives a bronze, silver or gold medal. Medals are stars, and stars o
 - Air fight: one enemy jet, then two, then the ace, above the clouds. When somebody sits behind you, wait until his bar is ripe and press E. The enemies come from Velmora, a country that does not exist. Their pilots always leave by parachute.
 - Air show: a harbour in the evening. E with an arrow makes a loop or a roll at the ring, SPACE makes smoke, F changes its colour. The crowd shows what it thinks.
 - Drone swarm: islands, a lighthouse with five lamps and twelve small drones. Hold SPACE for the cannon. Hits in a row give more points.
+- Escort: a high pass in the snow and a big slow plane. Shoot the drones, throw your flares for the big plane with F, and lead it through the white-out.
 - Valley alarm: three drones, one rocket behind you, one landing.
 
 On the card "Valley alarm", G changes the start: you prepare the jet yourself. An alarm rings, and you do every job on the ground, one person after another. Then you fly the jet that your crew made ready. That takes 3 to 4 minutes and gives 500 extra points.

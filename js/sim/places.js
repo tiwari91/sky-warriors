@@ -1,4 +1,4 @@
-// The places of the missions: a desert canyon, a sea with islands, peaks above the clouds. Only heights and the way through. No drawing here.
+// The places of the missions: a desert canyon, a sea with islands, peaks above the clouds, a pass in the snow. Only heights and the way through. No drawing here.
 // Forward is minus z, right is plus x, the same as in the valley.
 import { clamp } from "./rng.js";
 import { noise2, smooth } from "./world.js";
@@ -20,6 +20,12 @@ function field({ x0, z0, cell, nx, nz }, make, water = -1e9) {
 	const land = (x, z) => { const u = clamp((x - x0) / cell, 0, nx - 1.001), v = clamp((z - z0) / cell, 0, nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * nx + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nx] * (1 - a) + H[k + nx + 1] * a) * b; };
 	return { x0, z0, cell, nx, nz, H, land, ground: (x, z) => Math.max(land(x, z), water) };
 }
+// For every point of a grid: how far away the way is, and which dot of it is nearest. R: how many cells to look.
+function lane(way, g, R) {
+	const near = new Float32Array(g.nx * g.nz).fill(1e9), at = new Uint16Array(g.nx * g.nz);
+	way.dots.forEach((p, i) => { const ci = Math.round((p.x - g.x0) / g.cell), cj = Math.round((p.z - g.z0) / g.cell); for (let j = Math.max(0, cj - R); j <= Math.min(g.nz - 1, cj + R); j++) { for (let k = Math.max(0, ci - R); k <= Math.min(g.nx - 1, ci + R); k++) { const d = Math.hypot(g.x0 + k * g.cell - p.x, g.z0 + j * g.cell - p.z), q = j * g.nx + k; if (d < near[q]) { near[q] = d; at[q] = i; } } } });
+	return { near, at };
+}
 const ridge = (x, z, s) => 1 - Math.abs(2 * noise2(x / s, z / s) - 1);
 
 // ---------- Desert: a dry gorge that winds between table hills, old walls, and a fort at the end.
@@ -28,8 +34,7 @@ function desert() {
 	const way = route([ [ 0, 4300 ], [ 0, 3500 ], [ 120, 2700 ], [ 640, 1960 ], [ 1460, 1620 ], [ 2140, 1080 ], [ 2280, 240 ], [ 1840, -480 ], [ 1020, -760 ], [ 260, -1180 ], [ -260, -1880 ], [ -220, -2740 ], [ 320, -3400 ], [ 1160, -3620 ], [ 2000, -3560 ] ]), T = way.total;
 	// The things to fly through. kind: arch (go under), slit (fly on the wing's edge), fall (rocks come down).
 	const gates = [ [ 0.105, "arch" ], [ 0.185, "slit" ], [ 0.275, "arch" ], [ 0.345, "slit" ], [ 0.41, "arch" ], [ 0.6, "slit" ], [ 0.67, "arch" ], [ 0.735, "slit" ], [ 0.815, "arch" ], [ 0.875, "slit" ] ].map(([ u, kind ], i) => ({ s: Math.round(u * T), kind, lat: kind === "slit" ? [ -20, 24, -26, 18, 0 ][(i >> 1) % 5] : 0 }));
-	const g = { x0: -1500, z0: -4900, cell: 16, nx: 320, nz: 606 }, near = new Float32Array(g.nx * g.nz).fill(1e9), at = new Uint16Array(g.nx * g.nz), R = 46;
-	way.dots.forEach((p, i) => { const ci = Math.round((p.x - g.x0) / g.cell), cj = Math.round((p.z - g.z0) / g.cell); for (let j = Math.max(0, cj - R); j <= Math.min(g.nz - 1, cj + R); j++) { for (let k = Math.max(0, ci - R); k <= Math.min(g.nx - 1, ci + R); k++) { const d = Math.hypot(g.x0 + k * g.cell - p.x, g.z0 + j * g.cell - p.z), q = j * g.nx + k; if (d < near[q]) { near[q] = d; at[q] = i; } } } });
+	const g = { x0: -1500, z0: -4900, cell: 16, nx: 320, nz: 606 }, { near, at } = lane(way, g, 46);
 	const wide = s => { let w = 56 + 34 * noise2(s / 420, 3.3); for (const q of gates) { w += (54 - w) * smooth(150, 40, Math.abs(s - q.s)); } w += 260 * smooth(T - 1050, T - 520, s) + 60 * smooth(500, 100, s); return w; };
 	const f = field(g, (x, z, k) => {
 		const d = Math.min(near[k], 740), p = way.dots[at[k]], w = wide(p.s), n = noise2(x / 90, z / 90), m = noise2(x / 420 + 7, z / 420), e = d + (n - 0.5) * 26;
@@ -60,5 +65,16 @@ function peaks() {
 	}, 0);
 	return { ...f, name: "peaks", roof: 860, edge: 2500, cloud: true };
 }
-const MAKE = { desert, sea, peaks }, made = {};
+// ---------- Pass: a long valley of snow between high walls, a frozen river, a monastery, a small airfield behind the pass.
+function pass() {
+	const way = route([ [ 0, 4600 ], [ 0, 3700 ], [ -260, 2800 ], [ -200, 1900 ], [ 300, 1150 ], [ 760, 400 ], [ 700, -500 ], [ 200, -1200 ], [ -300, -1950 ], [ -260, -2900 ], [ 120, -3700 ], [ 160, -4700 ] ]), T = way.total, wide = s => 138 + 40 * noise2(s / 700, 2.7) + 120 * smooth(T - 1500, T - 700, s);
+	const g = { x0: -1500, z0: -5700, cell: 20, nx: 176, nz: 560 }, { near, at } = lane(way, g, 50), shelf = way.beside(3560, wide(3560) + 70), f = field(g, (x, z, k) => {
+		const d = Math.min(near[k], 980), w = wide(way.dots[at[k]].s), e = d + (noise2(x / 130, z / 130) - 0.5) * 60, r = ridge(x + 300, z, 260), up = Math.max(0, e - w);
+		const h = noise2(x / 110, z / 110) * 9 * smooth(40, 120, d) + up * (0.55 + 0.5 * r) * smooth(0, 90, up) * smooth(1500, 200, up) + 70 * smooth(20, 90, up) + r * 90 * smooth(120, 420, up) + noise2(x / 45, z / 45) * 9 * smooth(0, 60, up);
+		// A flat rock shelf for the monastery.
+		const q = Math.hypot(x - shelf.x, z - shelf.z) + (noise2(x / 40, z / 40) - 0.5) * 26, k2 = smooth(128, 84, q); return h + (104 - h) * k2;
+	});
+	return { ...f, name: "pass", shelf, way, wide, roof: 420, edge: 1e9 };
+}
+const MAKE = { desert, sea, peaks, pass }, made = {};
 export const place = id => made[id] ||= MAKE[id]();
