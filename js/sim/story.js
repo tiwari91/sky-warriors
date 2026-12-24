@@ -6,9 +6,14 @@ export const PILOTS = [
 ];
 // The jets. The numbers are made for this game, they are not facts about the real aircraft. Tejas is the first one: its numbers must stay as they are.
 export const JETS = {
-	tejas: { id: "tejas", name: "Tejas", text: "small jet, one engine", size: [ 13.2, 8.2, 4.4 ], good: "Turns easily, short take-off", tank: 215, cruise: 135, fast: 190, slow: 88, lift: 62, push: 1, turn: 1, lag: 1, rockets: 7, flares: 3, lock: 1, cone: 0, pump: 1, faults: [ 0, 4, 3, 2, 1 ], stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
-	su30: { id: "su30", name: "Su-30MKI", text: "big jet, two engines, two seats", size: [ 21.9, 14.7, 6.4 ], fins: 2.2, good: "Fast, 10 rockets, nozzle turn (E)", tank: 290, cruise: 150, fast: 238, slow: 92, lift: 76, push: 0.72, turn: 0.86, lag: 0.82, rockets: 10, flares: 4, lock: 0.7, cone: 0.03, pump: 0.78, nozzle: true, back: true, stations: [ "Left engine", "Right engine", "Side panel", "Wheel", "Air intake", "Nose probe" ] }
+	tejas: { id: "tejas", name: "Tejas", text: "small jet, one engine", size: [ 13.2, 8.2, 4.4 ], good: "Turns easily, short take-off", tank: 215, cruise: 135, fast: 190, slow: 88, lift: 62, push: 1, turn: 1, lag: 1, rockets: 7, flares: 3, lock: 1, cone: 0, pump: 1, stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
+	su30: { id: "su30", name: "Su-30MKI", text: "big jet, two engines, two seats", size: [ 21.9, 14.7, 6.4 ], fins: 2.2, good: "Fast, 10 rockets, nozzle turn (E)", tank: 290, cruise: 150, fast: 238, slow: 92, lift: 76, push: 0.72, turn: 0.86, lag: 0.82, rockets: 10, flares: 4, lock: 0.7, cone: 0.03, pump: 0.78, nozzle: true, back: true, stations: [ "Left engine", "Right engine", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
+	hawk: { id: "hawk", name: "Hawk", text: "trainer, two seats", size: [ 12.4, 9.9, 4 ], good: "Slow and gentle", tank: 230, cruise: 122, fast: 160, slow: 82, lift: 54, push: 0.8, turn: 0.95, lag: 0.95, rockets: 2, flares: 2, lock: 1, cone: 0, pump: 1.1, stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
+	rafale: { id: "rafale", name: "Rafale", text: "medium jet, two engines", size: [ 15.3, 10.9, 5.3 ], good: "Quick and agile, 8 rockets", tank: 245, cruise: 144, fast: 220, slow: 90, lift: 68, push: 0.88, turn: 0.95, lag: 0.95, rockets: 8, flares: 4, lock: 0.85, cone: 0.01, pump: 0.9, stations: [ "Left engine", "Right engine", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
+	mig21: { id: "mig21", name: "MiG-21", text: "old jet, one engine", size: [ 15.8, 7.2, 4.1 ], good: "Fast landing, small tank, 5 rockets", tank: 170, cruise: 145, fast: 215, slow: 100, land: 14, lift: 80, push: 0.86, turn: 0.82, lag: 0.9, rockets: 5, flares: 2, lock: 1.1, cone: 0, pump: 1.25, stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] }
 };
+// The jets of quick play. The Hawk is only for the lessons.
+export const QUICK = [ "tejas", "su30", "rafale", "mig21" ];
 // Names from older versions, in saved games and links.
 const OLD = { cheel: "tejas", garuda: "su30" };
 export const jetId = id => Object.hasOwn(JETS, id) ? id : Object.hasOwn(OLD, id) ? OLD[id] : "tejas";

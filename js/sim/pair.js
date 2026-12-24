@@ -4,7 +4,7 @@ import { clamp } from "./rng.js";
 import { AT, L, at, beside, follow, ground, wrap } from "./world.js";
 
 const half = J => Math.max(J.size[0], J.size[1]) / 2, DECK = 58 + 8;
-export const MARGIN = 6;
+export const MARGIN = 10;
 // Two balls around the two jets, with room in between: they never touch, however the jets are banked.
 export const safe = (A, B) => half(A) + half(B) + MARGIN;
 
@@ -24,7 +24,7 @@ function apart([ p1, q1 ], [ p2, q2 ]) {
 export function gap(A, a, B, b) { const u = lines(A, a), v = lines(B, b); let best = 1e9; for (const p of u) { for (const q of v) { best = Math.min(best, apart(p, q) - p[2] - q[2]); } } return best; }
 export const free = (g, o) => gap(g.jet, g.fly, o.jet, { x: o.x, y: o.y, z: o.z, h: o.yaw ?? o.h, pitch: o.pitch || 0, bank: o.bank });
 // Where the camera is, a little behind and above you.
-export const eye = (g, f = g.fly) => { const d = g.jet.size[0] > 18 ? 34 : 25; return [ f.x - Math.sin(f.h) * d, f.y + 7, f.z + Math.cos(f.h) * d ]; };
+export const eye = (g, f = g.fly) => { const l = g.jet.size[0], d = l > 18 ? 34 : l > 15 ? 27 : 25; return [ f.x - Math.sin(f.h) * d, f.y + 7, f.z + Math.cos(f.h) * d ]; };
 
 const bridge = s => { for (const b of [ AT.bridge1, AT.bridge2 ]) { if (Math.abs(((s - b) % L + L * 1.5) % L - L / 2) < 45) { return at(b).floor + DECK; } } return -1e9; };
 // The lowest height that is still fine at a place: under the whole wing, and over a bridge.

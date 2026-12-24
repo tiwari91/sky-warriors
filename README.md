@@ -33,9 +33,9 @@ The third chapter takes you to one of three invented bases: snow, desert or a st
 
 At the end you get a photo album with 6 to 8 pictures from your own flights and choices. D saves it as one picture. Then your trainee can become the next pilot, with a small present from you.
 
-## Two jets
+## The jets
 
-Choose with the arrow keys on the first screen. The Tejas is a small jet that turns easily. The Su-30MKI is big and has two engines: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed.
+Choose with the arrow keys on the first screen. The career starts in the Hawk, a slow and gentle trainer with two seats. The Tejas is a small jet that turns easily. The Su-30MKI is big and has two engines: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed. The Rafale is between the two. The MiG-21 is the old jet: a small tank, a fast landing and few rockets. It retired on 26 September 2025, so in the career it flies only once, on the last evening. The numbers are made for this game. They are not facts about the real aircraft.
 
 The shapes follow the published sizes of the real aircraft. The meshes, the paint and the kite badge are our own. The speeds, tanks and rockets are made for the game. They are not facts about the real aircraft.
 

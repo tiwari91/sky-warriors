@@ -54,7 +54,7 @@ export class View {
 	// Which jet stands on the apron and flies.
 	use(id) { if (!this.jets[id]) { const j = this.jets[id] = MAKE[id](); this.sc.scene.add(j.root); j.at = j.spots.map(r => r.map(onApron)); } this.jet = this.jets[id]; for (const k in this.jets) { this.jets[k].root.visible = k === id; } this.surf = this.old = null; this.jet.pilot.alone = false; return this.jet; }
 	reset(g) {
-		this.use(g ? g.jet.id : "tejas"); this.two = !!g && !!g.jet.back; this.jet.pilot.alone = g?.task?.id === "solo";
+		this.use(g ? g.jet.id : "tejas"); this.two = !!g && !!g.jet.back; this.jet.pilot.alone = [ "solo", "form" ].includes(g?.task?.id);
 		this.puffs.clear(); this.trails.forEach(t => t.clear()); this.pool.visible = false; this.phase = ""; this.lookOut = false; this.cover = 1; this.camReady = false; this.endAt = null; this.shake = 0; this.flash.intensity = 0; this.coneT = 9; this.wheelTurn = 0; this.picked = null; this.jet.arms.forEach(a => { a.visible = true; });
 		this.driver.root.visible = this.guard.root.visible = true; if (g && g.task) { this.look = g.task.look || "aditya"; this.jet.seat(helmetOf(this.look)); } this.calmSky(); if (this.slot) { this.slot.visible = false; } this.prev = null; this.old = null;
 		this.pilots.forEach((p, i) => p.at(-155.6 + i * 2.6, 0.06, 10, Math.PI)); this.who.ops.at(-147.9, 0.06, 8.6); this.who.ops.face(-153, 10, 9); this.who.fuel.at(-104.6, 0.06, 48.6, -Math.PI / 2); this.who.engine.at(-99, 0.06, 48.6, 0); this.who.marshal.at(-72, 0.06, 45, Math.PI / 2);
@@ -220,7 +220,7 @@ export class View {
 	}
 	// The other jet in the air, exactly where the simulation has him, so the safe distance is also what you see.
 	second(o, helmet, alpha, dt, t) {
-		const J = this.mates[o.jet.id] ||= (() => { const j = MAKE[o.jet.id](); j.wheelsOut(0); this.sc.scene.add(j.root); return j; })(); if (this.mate !== J) { if (this.mate) { this.mate.root.visible = false; } this.mate = J; J.root.visible = false; } if (!J.root.visible) { J.seat(helmet); J.turn = 0; } J.root.visible = true;
+		const J = this.mates[o.jet.id] ||= (() => { const j = MAKE[o.jet.id](); j.wheelsOut(0); j.pilot.alone = true; j.pilot.visible = true; this.sc.scene.add(j.root); return j; })(); if (this.mate !== J) { if (this.mate) { this.mate.root.visible = false; } this.mate = J; J.root.visible = false; } if (!J.root.visible) { J.seat(helmet); J.turn = 0; } J.root.visible = true;
 		const p = this.with, k = p && Math.hypot(o.x - p.x, o.z - p.z) < 8 ? alpha : 1, m = n => k === 1 ? o[n] : p[n] + (o[n] - p[n]) * k, yaw = k === 1 ? o.yaw : p.yaw + wrap(o.yaw - p.yaw) * k, bank = m("bank");
 		J.root.position.set(m("x"), m("y") - 1.6, m("z")); J.root.rotation.set(m("pitch"), -yaw, 0); J.body.rotation.set(0, 0, -bank); J.body.position.set(-Math.sin(bank) * J.mid, J.mid - Math.cos(bank) * J.mid, 0);
 		J.turn = damp(J.turn, THREE.MathUtils.clamp((bank - (J.last ?? bank)) / Math.max(dt, 0.001) * 0.6, -1, 1), 8, dt); J.last = bank; J.surfaces({ flap: 0, brake: 0, pitch: o.pitch * 0.5, roll: J.turn, yaw: 0 }); J.glow(0.5, t); return J;

@@ -165,7 +165,7 @@ export function stepFlight(g, dt, hit, input) {
 	const boost = input.fast && !f.dry && !f.home, burn = f.v / J.cruise * (boost ? 1.35 : 1);
 	f.seconds -= burn * dt; if (f.seconds <= 0) { f.seconds = 0; if (!f.dry) { f.dry = true; g.emit("dry"); g.say("dry"); } }
 	let want = boost ? J.fast : input.slow ? J.slow : J.cruise;
-	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, (input.slow ? 86 : 104) * k + (input.slow ? 100 : J.cruise) * (1 - k)); }
+	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, ((input.slow ? 86 : 104) + (J.land || 0)) * k + (input.slow ? 100 : J.cruise) * (1 - k)); }
 	if (f.lead && !input.fast && !input.slow) { want = taskHelp.speed(f, want); }
 	want = want * power - Math.sin(f.pitch) * 40;
 	f.v += clamp(want - f.v, -(input.slow ? 46 : 26) * dt, (boost ? 34 : 24) * dt); f.thrust += ((boost ? 1 : 0.55 * power) - f.thrust) * Math.min(1, 4 * dt);

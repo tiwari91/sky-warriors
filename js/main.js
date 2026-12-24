@@ -1,6 +1,6 @@
 // Starts everything: keys, clock, sound, screens.
 import { DT, Game } from "./sim/game.js";
-import { jetId } from "./sim/story.js";
+import { QUICK, jetId } from "./sim/story.js";
 import { loadHeads } from "./art/heads.js";
 import { CAST } from "./art/people.js";
 import { makeScene } from "./view/scene.js";
@@ -15,7 +15,7 @@ await loadHeads([ "hands", ...Object.keys(CAST) ]);
 await new Promise(r => setTimeout(r, 30));
 const view = new View(sc), ui = new UI(document.getElementById("ui")), sound = new Sound(localStorage.getItem("sky.sound") !== "off");
 let seed = Number(params.get("seed")) || (Math.random() * 1e9 | 0), acc = 0, last = performance.now();
-const QUICK = [ "tejas", "su30" ], jet = jetId(params.get("jet") || localStorage.getItem("sky.jet"));
+const jet = jetId(params.get("jet") || localStorage.getItem("sky.jet"));
 const app = { state: "title", game: new Game({ seed, jet }), bot: null, frames: [], speed: 1, view, sc, ui, hold: false }, keys = {}, taps = {};   // taps: a key that went down and up between two pictures still counts
 const MAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyA: "left", KeyD: "right", KeyW: "fast", KeyS: "slow", ShiftLeft: "fast", ShiftRight: "fast", Space: "fire", Enter: "fire", KeyF: "flare", KeyE: "nozzle" };
 
