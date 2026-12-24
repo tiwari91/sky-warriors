@@ -10,30 +10,57 @@ const { x0, z0, cell, nx, nz } = GRID;
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = h => { const c = new THREE.Color(h); return [ c.r, c.g, c.b ]; };
 const GRASS = rgb("#8aa05a"), GRASS2 = rgb("#b8ad68"), PINE = rgb("#4d6b3c"), ROCK = rgb("#a3948a"), ROCK2 = rgb("#867d86"), SNOW = rgb("#f6f8fc"), SAND = rgb("#c3b594"), SHADE = rgb("#c3d0ea");
 
+// Ground colour for every pixel: rock layers, cracks and snow come from noise in three directions, so steep walls do not smear.
+// ext: rock, snow, shadow of other mountains.
+function mountain(map) {
+	const m = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+	m.onBeforeCompile = s => {
+		s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 ext; varying vec3 vE, vP, vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvE = ext; vP = position; vW = normal;");
+		s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vE, vP, vW; vec3 bump;
+float h3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float crag(vec3 p){ return 1. - abs(2.*n3(p*.0125) - 1.) + .5*(1. - abs(2.*n3(p*.043 + 7.) - 1.)); }`)
+			.replace("#include <color_fragment>", `
+	float far = length(vViewPosition), near = 1. - smoothstep(250., 900., far), mid = 1. - smoothstep(1500., 4500., far);
+	float a = n3(vP*.021), b = n3(vP*.11 + 3.), c = mix(.5, n3(vP*.55), near), layer = n3(vec3(vP.x*.006, vP.y*.075 + a*3.2, vP.z*.006));
+	float rock = smoothstep(.3, .7, vE.x + (a - .5)*.5 + (b - .5)*.35), snow = smoothstep(.36, .6, vE.y + (a - .5)*.55 + (b - .5)*.4 + (c - .5)*.12);
+	float e = 4.5, cr = crag(vP); bump = vec3(crag(vP + vec3(e,0,0)) - cr, crag(vP + vec3(0,e,0)) - cr, crag(vP + vec3(0,0,e)) - cr) / e;
+	vec3 stone = mix(vec3(.27,.235,.225), vec3(.46,.385,.33), layer); stone = mix(stone, vec3(.56,.50,.46), smoothstep(.62,.8,b)*.5); stone *= .62 + .55*smoothstep(.2, 1.3, cr) + (c - .5)*.4 + (b - .5)*.25; stone = mix(stone, vec3(.30,.33,.22), .55*smoothstep(.55,.75,a)*(1.-snow)*smoothstep(260.,90.,vP.y));
+	vec3 land = vColor.rgb * mix(1., texture2D(map, vMapUv).r * 1.25, .75) * (.86 + .28*b);
+	diffuseColor.rgb = mix(land, stone, rock); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.90,.925,.965) * (.9 + .1*b), snow);
+	bump *= mix(mix(.6, 24., rock), 13., snow) * mix(.25, 1., mid);`)
+			.replace("#include <map_fragment>", "")
+			.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n	vec3 wn = normalize(normalize(vW) - bump); normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);")
+			.replace(/vec3 outgoingLight = [^;]+;/, `float sunny = 1. - vE.z*.94; vec3 sky = vec3(.23,.31,.45) * (.3 + .9*max(0., dot(wn, normalize(vec3(-.55,.55,-.45))))) * (.25 + .75*max(vE.z, 1. - max(0., dot(wn, vec3(.62,.46,.4)))));
+	vec3 outgoingLight = reflectedLight.directDiffuse * sunny + reflectedLight.indirectDiffuse * mix(vec3(1.), vec3(.50,.58,.74), vE.z) + diffuseColor.rgb * sky;`);
+	}; return m;
+}
+
 export function makeTerrain(scene) {
 	const group = new THREE.Group(); scene.add(group);
-	const n = nx * nz, nor = new Float32Array(n * 3), col = new Float32Array(n * 3), H = (i, j) => HEIGHT[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))];
+	const n = nx * nz, nor = new Float32Array(n * 3), col = new Float32Array(n * 3), ext = new Float32Array(n * 3), H = (i, j) => HEIGHT[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))];
 	for (let j = 0, k = 0; j < nz; j++) {
 		for (let i = 0; i < nx; i++, k++) {
 			const h = HEIGHT[k], a = H(i - 1, j) - H(i + 1, j), b = H(i, j - 1) - H(i, j + 1), l = Math.hypot(a, 2 * cell, b), ny = 2 * cell / l; nor.set([ a / l, ny, b / l ], k * 3);
 			const x = x0 + i * cell, z = z0 + j * cell, p = COURSE[NEAR[k]], v = noise2(x / 130, z / 130), w = noise2(x / 34 + 9, z / 34);
-			let c = mixc(GRASS, GRASS2, Math.min(1, v * 0.9 + w * 0.3)); c = mixc(c, PINE, smooth(p.floor + 25, p.floor + 120, h)); c = mixc(c, mixc(ROCK, ROCK2, w), Math.max(smooth(0.83, 0.62, ny), smooth(150, 260, h + v * 60)));
-			c = mixc(c, SNOW, smooth(215, 300, h + v * 120 - (1 - ny) * 170 + (w - 0.5) * 90));
+			let c = mixc(GRASS, GRASS2, Math.min(1, v * 0.9 + w * 0.3)); c = mixc(c, PINE, smooth(p.floor + 25, p.floor + 120, h));
+			ext[k * 3] = Math.max(smooth(0.86, 0.6, ny), smooth(150, 260, h + v * 60)); ext[k * 3 + 1] = smooth(205, 320, h + v * 120 - (1 - ny) * 150 + (w - 0.5) * 60);
 			const lat = Math.abs((x - p.x) * -p.dz + (z - p.z) * p.dx - p.river); c = mixc(c, SAND, (1 - smooth(20, 50, lat)) * (h < p.floor + 6 ? 1 : 0));
 			// Shadow of the mountains: walk towards the sun and see if a hill is in the way.
 			let dark = 0; for (let s = 1.5; s < 60; s *= 1.17) { const y = h + 4 + SUNDIR.y / Math.hypot(SUNDIR.x, SUNDIR.z) * s * cell, m = Math.round(i + SUNDIR.x / 0.738 * s), q = Math.round(j + SUNDIR.z / 0.738 * s); if (m < 0 || q < 0 || m >= nx || q >= nz) { break; } dark = Math.max(dark, smooth(-6, 26, HEIGHT[q * nx + m] - y)); }
-			c = c.map((e, m) => e * (1 - dark * (1 - SHADE[m])) + dark * [ 0.012, 0.024, 0.055 ][m]);
+			ext[k * 3 + 2] = dark;
 			col.set(c, k * 3);
 		}
 	}
 	const grain = canvas(256, 256, (g, w) => { g.fillStyle = "#e4e4e4"; g.fillRect(0, 0, w, w); for (let i = 0; i < 5200; i++) { const v = 190 + (i * 7919 % 65); g.fillStyle = `rgba(${v},${v},${v},.55)`; const r = 1 + i * 31 % 5; g.fillRect(i * 9973 % 256, i * 6421 % 256, r, r * 0.8); } }); grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-	const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, flatShading: true });
+	const mat = mountain(grain);
 	const CH = 32;
 	for (let cj = 0; cj < nz - 1; cj += CH) {
 		for (let ci = 0; ci < nx - 1; ci += CH) {
-			const w = Math.min(CH, nx - 1 - ci) + 1, d = Math.min(CH, nz - 1 - cj) + 1, P = new Float32Array(w * d * 3), N = new Float32Array(w * d * 3), C = new Float32Array(w * d * 3), U = new Float32Array(w * d * 2), idx = [];
-			for (let j = 0, q = 0; j < d; j++) { for (let i = 0; i < w; i++, q++) { const k = (cj + j) * nx + ci + i; P.set([ x0 + (ci + i) * cell, HEIGHT[k], z0 + (cj + j) * cell ], q * 3); N.set(nor.subarray(k * 3, k * 3 + 3), q * 3); C.set(col.subarray(k * 3, k * 3 + 3), q * 3); U.set([ ((ci + i) * cell + HEIGHT[k] * 0.8) / 38, ((cj + j) * cell + HEIGHT[k] * 0.55) / 38 ], q * 2); if (i < w - 1 && j < d - 1) { idx.push(q, q + w, q + 1, q + 1, q + w, q + w + 1); } } }
-			const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); g.setIndex(idx);
+			const w = Math.min(CH, nx - 1 - ci) + 1, d = Math.min(CH, nz - 1 - cj) + 1, P = new Float32Array(w * d * 3), N = new Float32Array(w * d * 3), C = new Float32Array(w * d * 3), E = new Float32Array(w * d * 3), U = new Float32Array(w * d * 2), idx = [];
+			for (let j = 0, q = 0; j < d; j++) { for (let i = 0; i < w; i++, q++) { const k = (cj + j) * nx + ci + i; P.set([ x0 + (ci + i) * cell, HEIGHT[k], z0 + (cj + j) * cell ], q * 3); N.set(nor.subarray(k * 3, k * 3 + 3), q * 3); C.set(col.subarray(k * 3, k * 3 + 3), q * 3); E.set(ext.subarray(k * 3, k * 3 + 3), q * 3); U.set([ ((ci + i) * cell + HEIGHT[k] * 0.8) / 38, ((cj + j) * cell + HEIGHT[k] * 0.55) / 38 ], q * 2); if (i < w - 1 && j < d - 1) { idx.push(q, q + w, q + 1, q + 1, q + w, q + w + 1); } } }
+			const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setAttribute("ext", new THREE.BufferAttribute(E, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); g.setIndex(idx);
 			const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
 		}
 	}
