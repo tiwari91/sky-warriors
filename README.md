@@ -34,6 +34,7 @@ Each mission gives a bronze, silver or gold medal. Medals are stars, and stars o
 - Air show: a harbour in the evening. E with an arrow makes a loop or a roll at the ring, SPACE makes smoke, F changes its colour. The crowd shows what it thinks.
 - Drone swarm: islands, a lighthouse with five lamps and twelve small drones. Hold SPACE for the cannon. Hits in a row give more points.
 - Escort: a high pass in the snow and a big slow plane. Shoot the drones, throw your flares for the big plane with F, and lead it through the white-out.
+- Night storm: a city by the sea, rain and very little fuel. Go around the glowing columns, because lightning comes down there. Four lamps beside the runway show the right height. Hold the up key just before the wheels touch.
 - Valley alarm: three drones, one rocket behind you, one landing.
 
 On the card "Valley alarm", G changes the start: you prepare the jet yourself. An alarm rings, and you do every job on the ground, one person after another. Then you fly the jet that your crew made ready. That takes 3 to 4 minutes and gives 500 extra points.

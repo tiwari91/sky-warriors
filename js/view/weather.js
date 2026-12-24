@@ -1,5 +1,6 @@
 // Light and weather for the career: evening, night, snow, desert, and a coast at night in the rain. Quick play always has "day".
 import * as THREE from "three";
+import { glowPoints } from "../art/kit.js";
 import { PLACE } from "../art/terrain.js";
 import { RUNWAY } from "../sim/world.js";
 
@@ -15,6 +16,7 @@ export const THEMES = {
 	sea: { ...DAY, hemi: [ "#c9e2ff", "#9fb3a0", 2.3 ], sun: [ "#fff0d0", 3.4 ], fog: [ "#bfdcef", 900, 6800 ], tone: "#f2fbff", far: "#ffffff" },
 	gold: { ...DAY, hemi: [ "#d9b9c4", "#a3806c", 1.9 ], sun: [ "#ffb066", 3.5 ], fog: [ "#f2c49a", 700, 6400 ], tone: "#ffc79a", far: "#ffd0a8", dim: 0.85 },
 	peaks: { ...DAY, hemi: [ "#b9c9f2", "#d9c4d6", 1.9 ], sun: [ "#ffc58a", 3.7 ], fog: [ "#e6cdd6", 900, 7600 ], tone: "#ffd9cf", far: "#ffdccf" },
+	storm: { ...DAY, hemi: [ "#6076ad", "#3b4157", 1.05 ], sun: [ "#a4b6e4", 0.8 ], fog: [ "#18223a", 150, 3600 ], tone: "#141d34", far: "#26344f", dim: 0.1, night: 0, rain: "rain", cloud: 0.72 },
 	pass: { ...DAY, hemi: [ "#cfe0fa", "#a9b6d0", 2.1 ], sun: [ "#ffe2bd", 2.7 ], fog: [ "#cddaec", 260, 4300 ], tone: "#e4eefc", far: "#eef4ff", cold: 1, rain: "snow" }
 };
 const DROP = { snow: { n: 1500, size: 0.32, col: "#ffffff", v: [ 6, -5, 9 ], a: 0.85 }, sand: { n: 500, size: 0.3, col: "#e2bd84", v: [ 34, -1, 10 ], a: 0.4 }, rain: { n: 900, lines: true, len: 0.05, col: "#b9cbe8", v: [ 18, -58, 6 ], a: 0.42 } }, BOX = [ 130, 70, 130 ];
@@ -24,7 +26,7 @@ export class Weather {
 		this.sc = sc; this.view = view; this.name = "day"; this.flash = 0; this.c = new THREE.Color(); this.last = new THREE.Vector3(); view.land.far.material.transparent = false;
 		// Round lights along the runway, only seen in the dark.
 		const p = [], c = []; for (let z = RUNWAY.z1; z <= RUNWAY.z0; z += 25) { for (const s of [ -1, 1 ]) { p.push(s * 25, 0.8, z); c.push(1, z < -760 ? 0.25 : 0.86, z < -760 ? 0.15 : 0.5); } } for (let i = 0; i < 9; i++) { for (const s of [ -1, 1 ]) { p.push(s * 6, 0.8, RUNWAY.z0 + 20 + i * 22); c.push(0.5, 1, 0.6); } } for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; p.push(-72 + Math.sin(a) * 6.8, 20, 132 + Math.cos(a) * 6.8); c.push(1, 0.75, 0.4); }
-		const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); this.lights = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, uniforms: { k: { value: 700 }, a: { value: 1 } }, vertexShader: "varying vec3 v; uniform float k; void main(){ v = color; vec4 m = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(5. * k / max(1.,-m.z), 3., 90.); }", fragmentShader: "varying vec3 v; uniform float a; void main(){ float r = length(gl_PointCoord-.5)*2.; float g = pow(max(0., 1.-r), 2.4); gl_FragColor = vec4(v * (g * 1.3 + smoothstep(.22,.1,r)), g * a); }" })); this.lights.frustumCulled = false; this.lights.visible = false; sc.scene.add(this.lights); this.drops = {};
+		this.lights = glowPoints(p, c); this.lights.visible = false; sc.scene.add(this.lights); this.drops = {};
 	}
 	make(kind) {
 		const d = DROP[kind], n = d.n, p = new Float32Array(n * (d.lines ? 6 : 3)), at = Array.from({ length: n }, () => new THREE.Vector3(...BOX.map(b => (Math.random() - 0.5) * b))), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
@@ -38,7 +40,7 @@ export class Weather {
 		this.lights.visible = T.glow > 0; this.lights.material.uniforms.a.value = T.glow; for (const k in this.drops) { this.drops[k].mesh.visible = false; } this.veil(0);
 	}
 	veil(v) {
-		const T = this.t, S = this.sc, f = S.scene.fog; f.color.set(T.fog[0]); if (this.flash > 0) { f.color.lerp(this.c.set("#8fa6d8"), this.flash * 0.6); } f.near = T.fog[1] + (14 - T.fog[1]) * v; f.far = T.fog[2] + ((T.rain === "rain" ? 620 : 520) - T.fog[2]) * v ** 0.45; const u = S.sky.material.uniforms; u.haze.value.copy(f.color); u.veil.value = v * 0.97; this.view.land.far.material.opacity = 1 - v; S.hemi.intensity = T.hemi[2] * (1 + this.flash * 3.4);
+		const T = this.t, S = this.sc, f = S.scene.fog; f.color.set(T.fog[0]); if (this.flash > 0) { f.color.lerp(this.c.set("#8fa6d8"), this.flash * 0.6); } f.near = T.fog[1] + (14 - T.fog[1]) * v; f.far = T.fog[2] + ((T.rain === "rain" ? 620 : 520) - T.fog[2]) * v ** 0.45; const u = S.sky.material.uniforms; u.haze.value.copy(f.color); u.veil.value = Math.max(v, T.cloud || 0) * 0.97; this.view.land.far.material.opacity = 1 - v; S.hemi.intensity = T.hemi[2] * (1 + this.flash * 3.4);
 	}
 	bolt() { this.flash = 1; }
 	update(dt, v = 0) {

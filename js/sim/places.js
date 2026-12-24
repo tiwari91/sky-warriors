@@ -1,4 +1,4 @@
-// The places of the missions: a desert canyon, a sea with islands, peaks above the clouds, a pass in the snow. Only heights and the way through. No drawing here.
+// The places of the missions: a desert canyon, a sea with islands, peaks above the clouds, a pass in the snow, a city at night. Only heights and the way through. No drawing here.
 // Forward is minus z, right is plus x, the same as in the valley.
 import { clamp } from "./rng.js";
 import { noise2, smooth } from "./world.js";
@@ -76,5 +76,20 @@ function pass() {
 	});
 	return { ...f, name: "pass", shelf, way, wide, roof: 420, edge: 1e9 };
 }
-const MAKE = { desert, sea, peaks, pass }, made = {};
+// ---------- City at night: open sea, a big bridge, a street between high houses, a bay, and a runway on a strip of land in the water.
+export const DECK = [ 54, 64 ];                        // the road of the bridge: from this height to that height
+function city() {
+	const way = route([ [ 0, 4700 ], [ 0, 3700 ], [ 160, 2900 ], [ 520, 2100 ], [ 900, 1250 ], [ 720, 400 ], [ 120, -300 ], [ -300, -1050 ], [ -300, -1900 ], [ -300, -2700 ], [ -300, -3500 ], [ -300, -4300 ] ]), T = way.total, R0 = T - 1550, R1 = T - 250, bridge = 2050, street = [ 2550, 5350 ];
+	const wide = s => 150 - 58 * smooth(1500, 1950, s) - 14 * smooth(2150, 2550, s) + 80 * smooth(5250, 5700, s) - 88 * smooth(R0 - 900, R0 - 200, s);
+	const g = { x0: -2600, z0: -5600, cell: 20, nx: 270, nz: 520 }, { near } = lane(way, g, 46);
+	const f = field(g, (x, z) => {
+		const n = noise2(x / 160, z / 160), shore = 2330 + (noise2(x / 300, 4) - 0.5) * 320, bay = -780 + (noise2(x / 280, 9) - 0.5) * 260, town = smooth(shore + 30, shore - 40, z) * smooth(bay - 40, bay + 30, z), strip = smooth(112, 84, Math.abs(x + 300) + (n - 0.5) * 20) * smooth(way.at(R0).z + 130, way.at(R0).z + 90, z) * smooth(-4560, -4500, z);
+		// Far shores with hills, so that the bay is not endless.
+		const far = smooth(1250, 1700, Math.abs(x + 200) + (n - 0.5) * 260) * smooth(shore + 200, shore - 200, z); return -24 + 30 * Math.max(town, strip) + far * (40 + 190 * ridge(x + 500, z, 420));
+	}, 0);
+	// Towers that stand in the way, with red lamps.
+	const towers = [ [ 2950, 22 ], [ 3650, -24 ], [ 4420, 20 ], [ 5180, -18 ] ].map(([ s, lat ]) => { const b = way.beside(s, lat); return { s, lat, r: 15, x: b.x, z: b.z, h: b.p.h, top: 236 }; });
+	return { ...f, name: "city", way, wide, off: (x, z) => near[clamp(Math.round((z - g.z0) / g.cell), 0, g.nz - 1) * g.nx + clamp(Math.round((x - g.x0) / g.cell), 0, g.nx - 1)], towers, bridge, street, runway: [ R0, R1 ], roof: 176, edge: 1e9, water: true };
+}
+const MAKE = { desert, sea, peaks, pass, city }, made = {};
 export const place = id => made[id] ||= MAKE[id]();

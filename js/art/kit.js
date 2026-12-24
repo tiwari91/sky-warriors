@@ -61,3 +61,7 @@ export function canvas(w, h, draw) {
 	return t;
 }
 export const HAND = "\"Marker Felt\", \"Chalkboard SE\", \"Comic Sans MS\", \"Trebuchet MS\", sans-serif";
+// Round lights for the dark: they stay bright in the fog. p: places, c: colours, big: size in metres.
+export function glowPoints(p, c, big = 5) {
+	const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, uniforms: { k: { value: 700 }, a: { value: 1 }, big: { value: big } }, vertexShader: "varying vec3 v; uniform float k, big; void main(){ v = color; vec4 m = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(big * k / max(1.,-m.z), 3., 90.); }", fragmentShader: "varying vec3 v; uniform float a; void main(){ float r = length(gl_PointCoord-.5)*2.; float g = pow(max(0., 1.-r), 2.4); gl_FragColor = vec4(v * (g * 1.3 + smoothstep(.22,.1,r)), g * a); }" })); m.frustumCulled = false; return m;
+}

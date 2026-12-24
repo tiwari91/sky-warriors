@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { Builder, matte } from "./kit.js";
 import { SUNDIR } from "./terrain.js";
+import { city } from "./city.js";
 import { ARCH, HARBOUR, LIGHT, SLIT, WALL, place } from "../sim/places.js";
 import { STAND } from "../sim/missions/show.js";
 import { makeRng } from "../sim/rng.js";
@@ -14,7 +15,7 @@ const o3 = new THREE.Object3D(), tint = new THREE.Color();
 const FLAGS = [ "#ef8a2c", "#fff4dc", "#d8322b", "#2f8f8a", "#f2c230" ];
 
 // The ground of a place in pieces of 40 by 40, so that only what you see is drawn. look: colour, rock and snow at a point.
-function groundMesh(F, mat, look) {
+export function groundMesh(F, mat, look) {
 	const root = new THREE.Group(), { x0, z0, cell, nx, nz, H } = F, h = (i, j) => H[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))], n = nx * nz, nor = new Float32Array(n * 3), col = new Float32Array(n * 3), ext = new Float32Array(n * 3), sun = SUNDIR.y / Math.hypot(SUNDIR.x, SUNDIR.z), sx = SUNDIR.x / Math.hypot(SUNDIR.x, SUNDIR.z), sz = SUNDIR.z / Math.hypot(SUNDIR.x, SUNDIR.z);
 	for (let j = 0, k = 0; j < nz; j++) { for (let i = 0; i < nx; i++, k++) {
 		const a = h(i - 1, j) - h(i + 1, j), b = h(i, j - 1) - h(i, j + 1), l = Math.hypot(a, 2 * cell, b), ny = 2 * cell / l, x = x0 + i * cell, z = z0 + j * cell; nor.set([ a / l, ny, b / l ], k * 3); const q = look(x, z, H[k], ny); col.set(q.c, k * 3);
@@ -33,9 +34,9 @@ function stone(geo, rough, colour, move) {
 	for (const k of Object.keys(geo.attributes)) { if (k !== "position") { geo.deleteAttribute(k); } } const g = mergeVertices(geo, 0.01), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)), k = rough(v); v.x += (noise2(v.y / 17 + 3, v.z / 17 + v.x / 40) - 0.5) * k; v.y += (noise2(v.x / 19 + 8, v.z / 15) - 0.5) * k; v.z += (noise2(v.x / 16, v.y / 16 + 5) - 0.5) * k; p.setXYZ(i, v.x, v.y, v.z); }
 	g.applyMatrix4(move); g.computeVertexNormals(); const n = p.count, c = rgb(colour), C = new Float32Array(n * 3), E = new Float32Array(n * 3), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { C.set(c, i * 3); E[i * 3] = 1; U.set([ p.getX(i) / 38, p.getZ(i) / 38 ], i * 2); } g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setAttribute("ext", new THREE.BufferAttribute(E, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); return g;
 }
-const put = (root, geo, mat, list, { cast = true } = {}) => { if (!list.length) { return null; } const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([ x, y, z, ry = 0, s = 1, c = 1 ], i) => { o3.position.set(x, y, z); o3.rotation.set(0, ry, 0); if (Array.isArray(s)) { o3.scale.set(...s); } else { o3.scale.setScalar(s); } o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); m.setColorAt(i, typeof c === "string" ? tint.set(c) : tint.setScalar(c)); }); m.castShadow = cast; m.computeBoundingSphere(); root.add(m); return m; };
+export const put = (root, geo, mat, list, { cast = true } = {}) => { if (!list.length) { return null; } const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([ x, y, z, ry = 0, s = 1, c = 1 ], i) => { o3.position.set(x, y, z); o3.rotation.set(0, ry, 0); if (Array.isArray(s)) { o3.scale.set(...s); } else { o3.scale.setScalar(s); } o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); m.setColorAt(i, typeof c === "string" ? tint.set(c) : tint.setScalar(c)); }); m.castShadow = cast; m.computeBoundingSphere(); root.add(m); return m; };
 // Split a long list so that far pieces are not drawn.
-const near = (list, size, use) => { const box = new Map(); for (const q of list) { const k = `${Math.floor(q[0] / size)},${Math.floor(q[2] / size)}`; if (!box.has(k)) { box.set(k, []); } box.get(k).push(q); } for (const l of box.values()) { use(l); } };
+export const near = (list, size, use) => { const box = new Map(); for (const q of list) { const k = `${Math.floor(q[0] / size)},${Math.floor(q[2] / size)}`; if (!box.has(k)) { box.set(k, []); } box.get(k).push(q); } for (const l of box.values()) { use(l); } };
 const flat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 // Heights as a small picture, so that water and clouds know where the shore is. range: this many metres are 0 to 1.
 function heightMap(F, range) { const d = new Uint8Array(F.nx * F.nz); F.H.forEach((v, i) => { d[i] = Math.max(0, Math.min(255, (v / range + 0.5) * 255)); }); const t = new THREE.DataTexture(d, F.nx, F.nz, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
@@ -82,7 +83,8 @@ function desert(F, mat) {
 }
 
 // ---------- Sea
-function water(F, river) {
+// low: how dark the water may become at night.
+export function water(F, river, low = 0.7) {
 	const u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...mapping(F), t: { value: 0 }, dim: river.uniforms.dim, sun: { value: SUNDIR }, warm: { value: 0 } }, g = new THREE.PlaneGeometry(26000, 26000, 40, 40).rotateX(-Math.PI / 2);
 	return new THREE.Mesh(g, new THREE.ShaderMaterial({ fog: true, transparent: true, uniforms: u, vertexShader: "varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){ w = position; vec4 mvPosition = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}",
 		fragmentShader: `uniform float t, dim, warm; uniform vec3 sun; uniform sampler2D hm; uniform vec4 box; varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>\n${NOISE}
@@ -90,7 +92,7 @@ void main(){ vec2 q = (w.xz - box.xy) / box.zw; float inside = step(0.,q.x)*step
 	float far = length(cameraPosition - w), k = 1. - smoothstep(300., 2600., far), a = n1(w.xz*.021 + vec2(t*.3, t*.2)), b = n1(w.xz*.09 - vec2(t*.5, t*.7)), c2 = n1(w.xz*.5 + vec2(t, -t)); vec3 v = normalize(cameraPosition - w), nn = normalize(vec3((a-.5)*.34 + (b-.5)*.4*k, 1., (b-.5)*.4*k + (c2-.5)*.3*k));
 	float fr = pow(1. - max(dot(v, nn), 0.), 4.), gl = pow(max(dot(reflect(-sun, nn), v), 0.), 60.);
 	vec3 c = mix(vec3(.16,.62,.58), vec3(.03,.34,.46), smoothstep(1., 15., d)); c = mix(c, vec3(.015,.17,.31), smoothstep(12., 27., d)); c *= .86 + .28*a; c = mix(c, mix(vec3(.52,.72,.90), vec3(.95,.66,.44), warm), fr*.72); c += gl*mix(vec3(1.,.96,.86), vec3(1.,.72,.38), warm)*2.;
-	float wave = sin(d*2.1 + t*1.2 + a*7.), foam = smoothstep(5., .3, d)*smoothstep(.2, 1., wave*.7 + b*.7) + smoothstep(1.1, .1, d) + smoothstep(.80, .92, b*.62 + c2*.42)*.6*k; c = mix(c, vec3(.95,.98,1.), clamp(foam, 0., 1.)*.8); gl_FragColor = vec4(c*max(dim,.7), smoothstep(-1.4, 1.2, d)*.55 + .45*smoothstep(1., 7., d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
+	float wave = sin(d*2.1 + t*1.2 + a*7.), foam = smoothstep(5., .3, d)*smoothstep(.2, 1., wave*.7 + b*.7) + smoothstep(1.1, .1, d) + smoothstep(.80, .92, b*.62 + c2*.42)*.6*k; c = mix(c, vec3(.95,.98,1.), clamp(foam, 0., 1.)*.8); gl_FragColor = vec4(c*max(dim,${low.toFixed(2)}), smoothstep(-1.4, 1.2, d)*.55 + .45*smoothstep(1., 7., d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
 }
 function crowd(root, list) {
 	const b = new Builder(); b.pill(0.34, 0.9, "#ffffff", 0, 0.9, 0).ball(0.3, "#8a5a3c", 0, 1.95, 0, 1, 8).box(0.16, 0.8, 0.16, "#ffffff", -0.45, 1.75, 0, 0, 0, 0.35).box(0.16, 0.8, 0.16, "#ffffff", 0.45, 1.75, 0, 0, 0, -0.35); const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), u = { t: { value: 0 }, k: { value: 0 } }; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = `uniform float t, k;\n${s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph = instanceMatrix[3].x * 3.7 + instanceMatrix[3].z * 5.1; transformed.y += abs(sin(t * (4. + fract(ph) * 3.) + ph)) * k * 1.3; transformed.x += sin(t * 3. + ph) * .12 * k * position.y;\n#endif")}`; };
@@ -151,7 +153,7 @@ function pass(F, mat) {
 	const e = W.total, strip = new Builder(), lamps = []; for (let i = 0; i < 28; i++) { const s = e - 880 + i * 30, b = W.at(s); strip.box(34, 1, 31, i % 2 ? "#5d6470" : "#646b78", b.x, F.ground(b.x, b.z) + 0.8, b.z, 0, -b.h, 0); for (const l of [ -20, 20 ]) { const q = W.beside(s, l); lamps.push([ q.x, F.ground(q.x, q.z) + 1.6, q.z, 0, 1, i < 5 ? "#5dffa0" : "#ffd98a" ]); } } const hb = W.beside(e - 620, 62), hy = F.ground(hb.x, hb.z); strip.box(26, 9, 14, "#c8432f", hb.x, hy + 4, hb.z).box(29, 1.6, 17, "#f4f8ff", hb.x, hy + 9.4, hb.z).box(7, 17, 7, "#fbf5ea", hb.x + 18, hy + 8, hb.z).box(9, 3.4, 9, "#2f5a6a", hb.x + 18, hy + 18, hb.z).tube(0.3, 0.3, 13, "#6a5a50", hb.x - 22, hy + 6, hb.z).tube(1.6, 0.7, 7, "#ef6a2c", hb.x - 18, hy + 12, hb.z, 0, 0, Math.PI / 2 - 0.1); root.add(strip.mesh(matte)); const lm = new THREE.InstancedMesh(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshBasicMaterial({ fog: false }), lamps.length); lamps.forEach((q, i) => { o3.position.set(q[0], q[1], q[2]); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); lm.setMatrixAt(i, o3.matrix); lm.setColorAt(i, tint.set(q[5])); }); root.add(lm);
 	return { root, far: false, update(g, t) { wave.value = t; } };
 }
-const MAKE = { desert, sea, peaks, pass };
+const MAKE = { desert, sea, peaks, pass, city };
 export class Places {
 	constructor(view) { this.view = view; this.made = {}; this.now = null; }
 	show(id) { const v = this.view; if (this.now && this.now !== this.made[id]) { this.now.root.visible = false; } if (id && !this.made[id]) { const p = this.made[id] = MAKE[id](place(id), v.land.mat, v.land.river); v.sc.scene.add(p.root); } this.now = id ? this.made[id] : null; if (this.now) { this.now.root.visible = true; } v.land.group.visible = !id; v.base.root.visible = !id; v.land.far.visible = !id || this.now.far; }
