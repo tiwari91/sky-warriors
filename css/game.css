@@ -118,3 +118,4 @@ kbd.down { transform: translateY(2px); border-bottom-width: 2px; background: var
 /* The first screen with a saved career has three rows: smaller on low windows. */
 @media (max-height: 780px) { .title { padding-bottom: 0; } .title .logo { font-size: min(8.4vw, 12vh); } .menu { gap: 1vh; margin-top: 3.4vh; } .mrow { padding: 1.2vh 20px 1.3vh; } .title small { margin-top: 2vh; } .title small.note { margin-top: 1vh; } }
 .peek .shout { top: 47%; }
+.figon .shout { top: 36%; }
