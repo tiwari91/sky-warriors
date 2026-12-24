@@ -7,7 +7,7 @@ import { aimAt } from "./common.js";
 export const CHAIN = 5, REACH = 620;
 const TOP = 30;                                      // the lamp of the lighthouse stands this high above its rock
 export const swarm = {
-	id: "swarm", name: "Drone swarm", place: "sea", theme: "sea", jet: "rafale", level: 1, where: "Islands, clear day", text: "Twelve small drones want to break the lighthouse.", aim: "Keep the lamp burning", keys: [ [ "SPACE", "hold: cannon" ] ],
+	id: "swarm", name: "Drone swarm", place: "sea", theme: "sea", jet: "rafale", gun: true, level: 1, where: "Islands, clear day", text: "Twelve small drones want to break the lighthouse.", aim: "Keep the lamp burning", keys: [ [ "SPACE", "hold: cannon" ] ],
 	start(g) {
 		const f = g.fly; g.lamps = 5; g.small = []; g.kills = 0; g.chain = 0; g.most = 0; g.chainT = 0; g.heat = 0; g.group = 0; g.pause = 0; g.shotT = 0; f.x = 120; f.z = -350; f.y = 95; f.h = 0; this.send(g);
 		g.sayText("ops", "Small drones! They hate our lighthouse. Hold SPACE!");
