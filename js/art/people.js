@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Builder, matte } from "./kit.js";
 import { POSES } from "./poses.js";
 import { CAST, badges, dressHead, dressLimb, dressTorso, makeHelmet } from "./uniforms.js";
+import { LIFE, dressHips } from "./family.js";
 import { hasHead, sculptHand, sculptHead } from "./heads.js";
 export { CAST } from "./uniforms.js";
 export { POSES } from "./poses.js";
@@ -59,7 +60,7 @@ function face(c, r, mood) {
 }
 
 export function person(kind) {
-	const c = CAST[kind] || CAST.hand, sculpted = hasHead(c.face || kind) && hasHead("hands"), H = c.h, kid = H < 1.45;
+	const c = typeof kind === "object" ? kind : CAST[kind] || LIFE[kind] || CAST.hand; if (c === kind) { kind = c.face; } const sculpted = hasHead(c.face || kind) && hasHead("hands"), H = c.h, kid = H < 1.45;
 	const headR = H * (kid ? 0.105 : 0.082), legU = H * 0.235, legL = H * 0.235, armU = H * 0.165, armL = H * 0.16;
 	const hipY = legU + legL + H * 0.012, torso = H * (kid ? 0.27 : 0.295), shW = H * 0.105, hipW = H * 0.062;
 	const root = new THREE.Group(), body = new THREE.Group();
@@ -70,7 +71,7 @@ export function person(kind) {
 	if (sculpted) { t.tube(H * 0.034, H * 0.041, H * 0.10, c.skin, 0, torso + H * 0.035, H * 0.006, 0.06); } else { t.tube(H * 0.032, H * 0.036, H * 0.06, c.skin, 0, torso + H * 0.03, 0); }
 	if (c.vest) { t.ball(wide * 0.62, c.skin, 0, torso * 0.98, -wide * 0.2, [ 1.05, 0.5, 0.75 ]); }
 	const chest = mk(t);
-	const p = new Builder(); p.add(new THREE.CapsuleGeometry(H * 0.082, H * 0.05, 4, 12), c.shorts, 0, 0, 0, 0, 0, Math.PI / 2, [ 0.95, 1, 0.9 ]);
+	const p = new Builder(); p.add(new THREE.CapsuleGeometry(H * 0.082, H * 0.05, 4, 12), c.shorts, 0, 0, 0, 0, 0, Math.PI / 2, [ 0.95, 1, 0.9 ]); dressHips(p, c, H);
 	const pelvis = mk(p), hd = new THREE.Group(), top = sculpted ? sculptHead(c.face || kind) : null, hm = sculpted ? top.root : mk(headWith(c, headR));
 	if (sculpted) { hm.scale.setScalar(headR); const w = new Builder(); dressHead(w, { ...c, locks: false }, headR); if (w.parts.length) { hd.add(mk(w)); } }
 	const faces = c.style === "helmet" || sculpted ? [] : MOODS.map(m => { const f = face(c, headR, m); f.visible = m === "calm"; hd.add(f); return f; });

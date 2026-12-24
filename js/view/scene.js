@@ -7,11 +7,11 @@ export function makeScene(canvas) {
 	renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 	renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
 	const scene = new THREE.Scene(); scene.fog = new THREE.Fog("#c4d5e8", 500, 6200);
-	const sky = new THREE.Mesh(new THREE.SphereGeometry(11000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUNDIR } },
+	const sky = new THREE.Mesh(new THREE.SphereGeometry(11000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUNDIR }, tone: { value: new THREE.Color(1, 1, 1) }, haze: { value: new THREE.Color("#c4d5e8") }, veil: { value: 0 }, night: { value: 0 } },
 		vertexShader: "varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-		fragmentShader: `uniform vec3 sun; varying vec3 d; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+		fragmentShader: `uniform vec3 sun, tone, haze; uniform float veil, night; varying vec3 d; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 		void main(){ vec3 v = normalize(d); float y = max(v.y,0.); vec3 k = mix(vec3(.74,.83,.92), vec3(.36,.60,.86), smoothstep(0.,.28,y)); k = mix(k, vec3(.12,.32,.66), smoothstep(.2,.9,y)); float s = max(dot(v,sun),0.); k += vec3(1.,.72,.42)*(pow(s,6.)*.28 + pow(s,40.)*.35) + vec3(1.,.93,.8)*smoothstep(.9994,.9998,s)*4.;
-		vec2 p = v.xz/(y+.12)*1.6; float c = n(p)*.5+n(p*2.1+3.)*.28+n(p*4.7)*.14+n(p*9.)*.08; c = smoothstep(.52,.8,c)*smoothstep(.03,.2,y); k = mix(k, vec3(1.,.97,.93), c*.75); gl_FragColor = vec4(k,1.);
+		vec2 p = v.xz/(y+.12)*1.6; float c = n(p)*.5+n(p*2.1+3.)*.28+n(p*4.7)*.14+n(p*9.)*.08; c = smoothstep(.52,.8,c)*smoothstep(.03,.2,y); k = mix(k, vec3(1.,.97,.93), c*.75); if (night > .01) { vec2 q = v.xz / (y + .35) * 90.; float st = step(.985, h(floor(q))) * smoothstep(.5, .1, length(fract(q) - .5)) * smoothstep(.05, .3, y) * (1. - c); k = k * tone + vec3(.8,.87,1.) * st * night; } else { k *= tone; } k = mix(k, haze, max(veil, (1. - smoothstep(0., .13, y)) * step(.001, abs(tone.r - 1.) + night) * .85)); gl_FragColor = vec4(k,1.);
 		#include <tonemapping_fragment>
 		#include <colorspace_fragment>
 		}` }));
@@ -19,7 +19,8 @@ export function makeScene(canvas) {
 	const hemi = new THREE.HemisphereLight("#c3daf6", "#a39a88", 2.25), sun = new THREE.DirectionalLight("#ffdcae", 3.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
 	scene.add(hemi, sun, sun.target);
 	const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 14000);
-	const api = { renderer, scene, camera, sky,
+	const lamp = new THREE.PointLight("#ffd9a0", 0, 26, 1.6); scene.add(lamp);      // for the career rooms; dark in quick play
+	const api = { renderer, scene, camera, sky, hemi, sun, lamp,
 		// Keep the sharp shadows around the thing we look at.
 		focus(p, r) { const c = sun.shadow.camera; if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 900; c.updateProjectionMatrix(); } const q = r / 1024 * 2, x = Math.round(p.x / q) * q, z = Math.round(p.z / q) * q; sun.target.position.set(x, p.y, z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 450); sky.position.copy(camera.position); },
 		resize() { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); } };

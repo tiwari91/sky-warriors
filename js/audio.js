@@ -18,6 +18,8 @@ export class Sound {
 	voice(at, f0, f1, dur, gain, vowel = "ay") { const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), v = { ay: [ 560, 2300 ], oh: [ 500, 950 ], aa: [ 900, 1400 ] }[vowel]; o.type = "sawtooth"; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); for (const f of v) { const b = c.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = f * (0.93 + Math.random() * 0.14); b.Q.value = 5; o.connect(b); b.connect(g); } g.connect(this.out); o.start(t); o.stop(t + dur + 0.05); }
 	// Radio talk: a click, then a quick babble in the voice of that person.
 	talk(who, text) { const f = { wso: 215, ops: 235, fuel: 112, engine: 128, marshal: 165, tower: 140, pilot: 180 }[who] || 150; this.noise(0, 0.04, 3200, 1.4, 0.16); this.noise(0.04, 0.05 + text.length * 0.021, 2300, 0.8, 0.018); const n = Math.min(13, Math.ceil(text.length / 5)); for (let i = 0; i < n; i++) { const p = f * (0.9 + Math.random() * 0.35); this.voice(0.06 + i * 0.1 + Math.random() * 0.02, p, p * (0.9 + Math.random() * 0.3), 0.085, 0.13, [ "ay", "aa", "oh" ][Math.floor(Math.random() * 3)]); } const e = 0.1 + n * 0.1; this.noise(e, 0.05, 2800, 1.4, 0.13); this.tone(e + 0.05, 1480, 1480, 0.07, 0.05, "sine", 0.05); }
+	// Talk in a room: the same babble without the radio clicks.
+	chat(who, text) { if (!this.ctx || !this.on) { return; } const f = { maa: 228, papa: 116, teacher: 104, doctor: 214, naina: 232, rohan: 146, arjun: 138, kavya: 218, tenzin: 158, ops: 226, fuel: 112, engine: 122, wso: 222, tower: 132, aditya: 142, tara: 212, child: 320, rookie: 176 }[who] || 160, n = Math.min(12, Math.ceil(text.length / 5)); for (let i = 0; i < n; i++) { const p = f * (0.92 + Math.random() * 0.26); this.voice(i * 0.105 + Math.random() * 0.02, p, p * (0.92 + Math.random() * 0.2), 0.09, 0.11, [ "ay", "aa", "oh" ][Math.floor(Math.random() * 3)]); } }
 	event(e) {
 		if (!this.ctx || !this.on) { return; }
 		switch (e.type) {
@@ -54,6 +56,9 @@ export class Sound {
 			case "yawn": this.voice(0, 230, 120, 1.2, 0.3, "aa"); break;
 			case "gate": if (e.ok) { this.tone(0, 660 + e.i * 90, 660 + e.i * 90, 0.18, 0.18, "triangle"); this.tone(0.08, 990 + e.i * 135, 990 + e.i * 135, 0.25, 0.12, "triangle"); } else { this.tone(0, 240, 200, 0.2, 0.12, "triangle"); } break;
 			case "touch": this.noise(0, 0.35, 2300, 1.2, 0.5, "bandpass", 1300); if (e.q < 2) { this.tone(0, 100, 45, 0.3, 0.6); } break;
+			case "bolt": this.noise(0.35, 2.6, 260, 0.4, 0.9, "lowpass", 45); this.noise(0.5, 0.5, 700, 0.5, 0.35, "lowpass", 90); break;
+			case "veil": this.noise(0, 2.4, 380, 0.7, 0.5, "bandpass", 1300); break;
+			case "hop": this.noise(0, 0.6, 1200, 0.7, 0.2, "bandpass", 300); break;
 			case "end": (e.home ? [ 523, 659, 784, 1047, 784, 1047 ] : [ 392, 370, 349, 262 ]).forEach((f, i) => this.tone(0.1 + i * 0.12, f, f, 0.24, 0.17, "triangle")); break;
 			default: break;
 		}

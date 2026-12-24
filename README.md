@@ -21,6 +21,14 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 | E | | nozzle turn, Garuda only |
 | P, R, M | pause, start again, sound | the same |
 
+## Career
+
+The first screen has two ways to play. Quick play is one mission. Career is the whole life of one pilot, from the first lesson at 22. Chapters 1 to 3 are ready and take about 14 minutes.
+
+Four bars show skill, health, trust and family. Each choice shows which bars go up or down. A promotion needs years, skill and trust. A failed lesson repeats and never ends the career. The game saves after every step, only on this computer.
+
+The third chapter takes you to one of three invented bases: snow, desert or a stormy coast. Each one changes the light, the weather and how the jet flies there.
+
 ## Two jets
 
 Choose with the arrow keys on the first screen. Cheel is a light delta jet that turns easily. Garuda is a heavy twin-engine jet: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed.
@@ -47,6 +55,7 @@ The heads and hands are sculpted. `tools/blender/heads.py` makes the files in `m
 
 ```bash
 npm test          # rules and pretend players, in Node
+npm run lives     # five kinds of careers: rank, length, bars
 npm run balance   # three pretend players, many missions
 PLAYWRIGHT_FROM=<a package.json next to an installed playwright> npm run smoke
 ```

@@ -6,6 +6,8 @@ import { makeScene } from "./view/scene.js";
 import { View } from "./view/view.js";
 import { UI } from "./ui.js";
 import { Sound } from "./audio.js";
+import { Life } from "./life.js";
+import { RANKS } from "./sim/career.js";
 
 const params = new URLSearchParams(location.search), sc = makeScene(document.getElementById("scene"));
 await loadHeads([ "hands", ...Object.keys(CAST) ]);
@@ -17,17 +19,24 @@ const app = { state: "title", game: new Game({ seed, jet }), bot: null, frames: 
 const MAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyA: "left", KeyD: "right", KeyW: "fast", KeyS: "slow", ShiftLeft: "fast", ShiftRight: "fast", Space: "fire", Enter: "fire", KeyF: "flare", KeyE: "nozzle" };
 
 function start(next) { seed = next ?? seed + 1; app.game = new Game({ seed, avoid: app.game.day.id, jet: app.jet }); view.reset(app.game); acc = 0; for (const k in taps) { delete taps[k]; } keys.fire = false; app.state = "play"; ui.pause(false); }
-app.start = start; app.jet = jet; view.reset(app.game);
+app.start = start; app.jet = jet; app.sound = sound; view.reset(app.game); const life = app.life = new Life(app); app.at = 0;
+// A flight of the career, and the way back to the title.
+app.launch = o => { app.task = o; app.game = new Game(o); view.reset(app.game); acc = 0; for (const k in taps) { delete taps[k]; } for (const k in keys) { keys[k] = false; } app.state = "play"; ui.pause(false); };
+app.home = () => { life.leave(); app.task = null; ui.clear(); ui.pause(false); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); app.state = "title"; app.at = 0; app.sure = false; saved = null; };
+let saved = null; const menu = () => { saved ||= { c: life.saved }; const c = saved.c; return c && { first: c.first, call: c.call, age: c.age, rank: RANKS[c.rank].name }; };
+function choose() { if (app.sure) { app.sure = false; life.open(); } else if (app.at === 0) { life.open(life.saved); } else if (app.at === 2) { app.sure = true; } else { app.state = "play"; } }
+document.getElementById("ui").addEventListener("click", e => { const q = e.target.closest("[data-do]"); if (!q) { return; } sound.start(); const [ a, v ] = q.dataset.do.split(":"); if (a === "menu") { if (app.at === Number(v)) { choose(); } else { app.at = Number(v); } } else if (app.state === "life") { life.click(q.dataset.do); } });
 addEventListener("keydown", e => {
-	if (e.metaKey || e.ctrlKey || e.altKey) { return; } const k = MAP[e.code]; if (k || e.code === "KeyP") { e.preventDefault(); } sound.start(); if (e.repeat) { return; }
+	if (e.metaKey || e.ctrlKey || e.altKey) { return; } if (e.target.tagName === "INPUT") { if (e.code === "Enter" && !e.repeat) { life.key("fire"); } else if (e.code === "Escape") { e.target.blur(); } return; } const k = MAP[e.code]; if (k || e.code === "KeyP") { e.preventDefault(); } sound.start(); if (e.repeat) { return; }
 	if (e.code === "KeyM") { sound.set(!sound.on); localStorage.setItem("sky.sound", sound.on ? "on" : "off"); return; }
-	if (e.code === "KeyR" && app.state !== "title") { start(); return; }
-	if (e.code === "KeyP" || e.code === "Escape") { if (app.state === "play") { app.state = "pause"; ui.pause(true); } else if (app.state === "pause") { app.state = "play"; ui.pause(false); } return; }
-	if (app.state === "title") { if (k === "fire") { app.state = "play"; } if (k === "left" || k === "right") { app.jet = app.jet === "cheel" ? "garuda" : "cheel"; localStorage.setItem("sky.jet", app.jet); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); } return; }
+	if (app.state === "life") { if (e.code === "Escape") { app.home(); } else if (e.code === "KeyN" && life.mode === "pick") { e.preventDefault(); life.ui.pick(life.at).focus(); } else if (k) { life.key(k); } return; }
+	if (e.code === "KeyR" && app.state !== "title") { if (app.task) { app.launch(app.task); } else { start(); } return; } if (e.code === "KeyT" && app.state === "pause") { app.home(); return; }
+	if ((e.code === "KeyP" || e.code === "Escape") && app.state !== "title") { if (app.state === "play") { app.state = "pause"; ui.pause(true); } else if (app.state === "pause") { app.state = "play"; ui.pause(false); } return; }
+	if (app.state === "title") { if (app.sure && e.code === "Escape") { app.sure = false; } if (k === "fire") { choose(); } const rows = menu() ? [ 0, 2, 1 ] : [ 0, 1 ]; if (!app.sure && (k === "up" || k === "down")) { app.at = rows[(rows.indexOf(app.at) + (k === "down" ? 1 : rows.length - 1)) % rows.length]; } if (app.at === 1 && (k === "left" || k === "right")) { app.jet = app.jet === "cheel" ? "garuda" : "cheel"; localStorage.setItem("sky.jet", app.jet); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); } return; }
 	if (app.game.over && k === "fire" && app.endFor > 0.9) { start(); return; }
 	if (k) { keys[k] = true; taps[k] = true; }
 });
-addEventListener("keyup", e => { const k = MAP[e.code]; if (k) { keys[k] = false; } });
+addEventListener("keyup", e => { const k = MAP[e.code]; if (k) { keys[k] = false; if (app.state === "life") { life.key(k, false); } } });
 const quiet = () => { for (const k in keys) { keys[k] = false; } }; addEventListener("blur", () => { quiet(); if (app.state === "play" && !app.bot && !params.has("noblur")) { app.state = "pause"; ui.pause(true); } });
 addEventListener("resize", () => sc.resize());
 
@@ -35,7 +44,7 @@ const SHOUT = { nozzle: [ "Nozzle turn!", "", false, 0.8 ], lost: [ "Lock lost",
 function handle(g) {
 	for (const e of g.events) {
 		if (e.type === "say") { ui.say(e.who, e.text, g.pilot); } view.event(e, g); sound.event(e); app.log?.push(e.type);
-		if (e.type === "boom") { ui.shout("Got it!", `+500 &nbsp; ${g.fly.killed} of 3`); } else if (e.type === "touch") { ui.shout([ "Bump!", "Good landing", "Butter!" ][e.q], "", e.q === 0, 2); } else if (e.type === "signal") { ui.shout([ "Oops", "Good", "Perfect!" ][e.q], "", !e.q, 0.6); } else if (SHOUT[e.type] && !(e.type === "mach" && (g.fly.missile || g.saidMach))) { g.saidMach ||= e.type === "mach"; ui.shout(...SHOUT[e.type]); }
+		if (e.type === "boom") { ui.shout("Got it!", g.fly.most > 1 ? `+500 &nbsp; ${g.fly.killed} of ${g.fly.most}` : "+500"); } else if (e.type === "hop") { ui.hop = 1.3; } else if (e.type === "bolt") { life.weather.bolt(); } else if (e.type === "touch") { ui.shout([ "Bump!", "Good landing", "Butter!" ][e.q], "", e.q === 0, 2); } else if (e.type === "signal") { ui.shout([ "Oops", "Good", "Perfect!" ][e.q], "", !e.q, 0.6); } else if (SHOUT[e.type] && !(e.type === "mach" && (g.fly.missile || g.saidMach))) { g.saidMach ||= e.type === "mach"; ui.shout(...SHOUT[e.type]); }
 	}
 	g.events.length = 0;
 }
@@ -45,11 +54,12 @@ function advance(dt) {
 	return app.bot ? input : keys;
 }
 app.frame = dt => {
-	const g = app.game; let input = keys; if (app.state === "play") { input = advance(dt); handle(g); } app.endFor = g.over ? (app.endFor || 0) + dt : 0;
-	if (app.state !== "pause") { view.update(g, dt, acc / DT, app.state === "title"); if (app.state === "title") { ui.title(app.jet); } else { ui.update(g, view, dt, input); } } sound.frame(g, app.state === "play", performance.now() / 1000); if (!app.dark) { view.render(g); }
+	if (app.state === "life") { life.frame(dt); sound.frame(app.game, false, performance.now() / 1000); if (!app.dark && life.stage.on) { view.render({ phase: "scene" }); } return; }
+	const g = app.game; let input = keys; if (app.state === "play") { input = advance(dt); handle(g); if (g.task && g.over) { life.landed(g.over); return; } } app.endFor = g.over ? (app.endFor || 0) + dt : 0;
+	if (app.state !== "pause") { view.update(g, dt, acc / DT, app.state === "title"); if (app.state === "title") { ui.title(app.jet, app.at, menu(), app.sure); } else { ui.update(g, view, dt, input); } } if (g.task) { life.weather.update(dt, g.fly && g.phase === "takeoff" ? g.fly.veil || 0 : 0); } sound.frame(g, app.state === "play", performance.now() / 1000); if (!app.dark) { view.render(g); }
 };
 function loop(now) {
 	requestAnimationFrame(loop); if (app.hold) { return; } const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now(); app.frame(dt); app.frames.push([ now, performance.now() - t0 ]); if (app.frames.length > 20000) { app.frames.length = 0; }
 }
-if (params.has("go")) { app.state = "play"; }
+if (params.has("go")) { app.state = "play"; app.at = 1; }
 app.frame(0.016); document.getElementById("loading").classList.add("done"); window.__sky = app; requestAnimationFrame(loop);

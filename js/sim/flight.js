@@ -1,5 +1,6 @@
 // The flight. Arcade flying: bank to turn, let go and the jet levels itself.
 import { clamp } from "./rng.js";
+import { afterStep, placeStep, taskHelp } from "./task.js";
 import { AT, L, RUNWAY, at, beside, follow, ground, smooth, wrap } from "./world.js";
 
 export const TANK = 215;                                              // seconds of normal flying in a full tank
@@ -24,7 +25,7 @@ export function startFlight(g) {
 		drones: [], drone: null, shots: [], wasted: 0, killed: 0, fled: 0, cool: 0, lock: 0, locked: false, dronesDone: false, wait: 1,
 		rockets: J.rockets, order: [ "steady", ...(g.rng.chance(0.5) ? [ "weaver", "diver" ] : [ "diver", "weaver" ]) ], rough: g.tow && g.tow.bad === "wind", white: g.tow && g.tow.bad === "cloud" ? 5 : 0, slips: 0,
 		missile: null, missileDone: false, flares: J.flares, flare: 0, hard: 0, dodged: null, hits: 0,
-		gates: GATES.map(() => 0), bridges: 0, home: false, landed: null, roll: 0, rounds: 0, mach: false, quiet: 0
+		most: 3, gates: GATES.map(() => 0), bridges: 0, home: false, landed: null, roll: 0, rounds: 0, mach: false, quiet: 0
 	};
 }
 
@@ -66,14 +67,14 @@ function drones(g, f, dt) {
 		d.s = s; d.x = b.x; d.z = b.z; d.y += (y - d.y) * (d.t < dt * 1.5 ? 1 : Math.min(1, 2.5 * dt)); d.h = b.p.h; d.roll = was ? clamp((d.lat - (d.lat0 ?? d.lat)) / dt * 0.011, -0.9, 0.9) * 0.12 + (d.roll || 0) * 0.88 : 0; d.lat0 = d.lat; d.look = (d.look || 0) - dt; if (d.look <= 0) { d.look = 0.08; d.seen = sees(f, d); }
 		const n = nose(f), vx = d.x - f.x, vy = d.y - f.y, vz = d.z - f.z, dist = Math.hypot(vx, vy, vz), ang = Math.acos(clamp((n.x * vx + n.y * vy + n.z * vz) / dist, -1, 1));
 		d.dist = dist; d.ang = ang;
-		const inside = ang < f.cone * (f.locked ? 1.5 : 1) && dist < 560 && d.seen;
+		const inside = ang < f.cone * (f.locked ? 1.5 : 1) && dist < 560 * (1 - 0.35 * (f.veil || 0)) && d.seen;
 		if (!d.shot) {
 			const was = f.lock; f.lock = clamp(f.lock + (inside ? dt / f.lockTime : -dt * (d.seen ? 0.8 : 1.6)), 0, 1);
 			if (f.lock >= 1 && !f.locked) { f.locked = true; g.emit("locked"); } else if (f.locked && !inside) { f.locked = false; f.lock = 0.6; f.slips++; g.emit("lost"); }
 			// Wait too long and it shakes you off.
 			d.hold = f.locked ? d.hold + dt : 0; if (d.hold > 2.2 && d.kind !== "steady") { f.locked = false; f.lock = 0.1; d.hold = 0; d.juke = 0; f.slips++; g.emit("lost"); }
 			if (Math.floor(was * 5) < Math.floor(f.lock * 5) && !f.locked) { g.emit("beep"); }
-			if (d.t > 17 || f.s > AT.missile - 150) { f.fled++; d.alive = false; f.drone = null; f.wait = 1.4; f.lock = 0; f.locked = false; g.emit("fled", { x: d.x, y: d.y, z: d.z }); g.say("fled"); if (f.drones.length >= 3 || f.s > AT.missile - 150) { f.dronesDone = true; } }
+			if (d.t > 17 || f.s > AT.missile - 150) { f.fled++; d.alive = false; f.drone = null; f.wait = 1.4; f.lock = 0; f.locked = false; g.emit("fled", { x: d.x, y: d.y, z: d.z }); g.say("fled"); if (f.drones.length >= f.most || f.s > AT.missile - 150) { f.dronesDone = true; } }
 		}
 	}
 	for (const m of f.shots) {
@@ -82,7 +83,7 @@ function drones(g, f, dt) {
 			const vx = t.x - m.x, vy = t.y - m.y, vz = t.z - m.z, dist = Math.hypot(vx, vy, vz), step = (f.v + 230) * dt;
 			if (dist < step + 6) {
 				t.alive = false; m.t = 9; f.killed++; f.score += 500; f.drone = null; f.wait = 1.6; f.lock = 0; f.locked = false;
-				g.emit("boom", { x: t.x, y: t.y, z: t.z }); g.say("hit"); if (f.drones.length >= 3) { f.dronesDone = true; }
+				g.emit("boom", { x: t.x, y: t.y, z: t.z }); g.say("hit"); if (f.drones.length >= f.most) { f.dronesDone = true; }
 			} else if (m.t > 0.25 && m.y < ground(m.x, m.z)) { m.t = 9; t.shot = false; f.lock = 0; f.locked = false; g.emit("puff", { x: m.x, y: m.y, z: m.z }); g.say("rock"); } else { m.dx = vx / dist; m.dy = vy / dist; m.dz = vz / dist; m.x += m.dx * step; m.y += m.dy * step; m.z += m.dz * step; }
 		} else { const step = (f.v + 230) * dt; m.x += m.dx * step; m.y += m.dy * step; m.z += m.dz * step; if (m.y < ground(m.x, m.z)) { m.t = 9; g.emit("puff", { x: m.x, y: m.y, z: m.z }); } }
 	}
@@ -123,6 +124,7 @@ function backSeat(g, f, dt) {
 export function stepFlight(g, dt, hit, input) {
 	const f = g.fly, J = g.jet; f.t += dt; f.braking = !!input.slow;
 	if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0) { f.dead = 0; respawn(g); } return; }
+	const W = g.place ? placeStep(g, f, dt) : null;      // weather of a far base; quick play has none
 	const heavy = 1.14 - 0.3 * f.seconds / J.tank;
 	const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0), climb = (input.up ? 1 : 0) - (input.down ? 1 : 0);
 	// Faults and an empty tank take power away. They never take the jet away.
@@ -132,19 +134,19 @@ export function stepFlight(g, dt, hit, input) {
 	if (f.fault === "oil") { power = 1 - 0.16 * smooth(15, 50, flying); }
 	if (f.fault === "panel") { power = 0.94; }
 	if (f.fault && !f.lamp && (flying > 7 || (f.fault === "tyre" && f.v > 25))) { f.lamp = g.fault.lamp; g.emit("lamp"); }
-	if (f.dry) { power = 0.68; }
+	if (f.dry) { power = 0.68; } if (W) { power *= W.power; }
 
 	if (!f.air && !f.landed) {
 		// On the runway: full power, then pull up.
 		f.thrust += ((input.fast || f.t > 4 ? 1 : 0.12) - f.thrust) * Math.min(1, 3 * dt);
-		f.v += f.thrust * 19 * J.push * (1.25 - 0.4 * g.fuel) * (f.fault === "tyre" ? 0.8 : 1) * power * dt; f.z -= f.v * dt; f.x = clamp(f.x + turn * f.v * 0.08 * dt, -16, 16);
+		f.v += f.thrust * 19 * J.push * (1.25 - 0.4 * g.fuel) * (f.fault === "tyre" ? 0.8 : 1) * (W ? W.push : 1) * power * dt; f.z -= f.v * dt; f.x = clamp(f.x + turn * f.v * 0.08 * dt, -16, 16);
 		f.pitch += ((climb > 0 && f.v > J.lift - 8 ? 0.13 : 0) - f.pitch) * Math.min(1, 4 * dt);
 		if (f.v > J.lift && !f.ready) { f.ready = true; g.emit("ready"); }
 		if ((f.v > J.lift && climb > 0) || f.z < -640) { f.air = true; f.pitch = 0.16; g.emit("lift"); g.say("up"); }
 		return;
 	}
 	if (f.landed) {
-		f.roll += dt; f.v = Math.max(0, f.v - (input.slow || input.down ? 34 : 24) * dt); f.pitch *= 1 - 3 * dt; f.bank = f.fault === "tyre" ? 0.05 * Math.sin(f.roll * 13) * Math.min(1, f.v / 30) : f.bank * (1 - 6 * dt); f.h *= 1 - 2 * dt; f.x += (clamp(f.x, -14, 14) - f.x) * 1.4 * dt; f.x += Math.sin(f.h) * f.v * dt; f.z -= f.v * dt; f.y = GEAR + Math.max(0, f.bounce * Math.sin(Math.min(Math.PI, f.roll * 3.4)));
+		f.roll += dt; f.v = Math.max(0, f.v - (input.slow || input.down ? 34 : 24) * (W ? W.brake : 1) * dt); f.pitch *= 1 - 3 * dt; f.bank = f.fault === "tyre" ? 0.05 * Math.sin(f.roll * 13) * Math.min(1, f.v / 30) : f.bank * (1 - 6 * dt); f.h *= 1 - 2 * dt; f.x += (clamp(f.x, -14, 14) - f.x) * 1.4 * dt; f.x += Math.sin(f.h) * f.v * dt; f.z -= f.v * dt; f.y = GEAR + Math.max(0, f.bounce * Math.sin(Math.min(Math.PI, f.roll * 3.4)));
 		if (f.v < 1 && f.roll > 2.4) { g.finish(true); }
 		return;
 	}
@@ -163,6 +165,7 @@ export function stepFlight(g, dt, hit, input) {
 	f.seconds -= burn * dt; if (f.seconds <= 0) { f.seconds = 0; if (!f.dry) { f.dry = true; g.emit("dry"); g.say("dry"); } }
 	let want = boost ? J.fast : input.slow ? J.slow : J.cruise;
 	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, (input.slow ? 86 : 104) * k + (input.slow ? 100 : J.cruise) * (1 - k)); }
+	if (f.lead && !input.fast && !input.slow) { want = taskHelp.speed(f, want); }
 	want = want * power - Math.sin(f.pitch) * 40;
 	f.v += clamp(want - f.v, -(input.slow ? 46 : 26) * dt, (boost ? 34 : 24) * dt); f.thrust += ((boost ? 1 : 0.55 * power) - f.thrust) * Math.min(1, 4 * dt);
 	if (f.v > (J.nozzle ? 205 : 178) && !f.mach) { f.mach = true; g.emit("mach"); } else if (f.v < 150) { f.mach = false; }
@@ -174,9 +177,10 @@ export function stepFlight(g, dt, hit, input) {
 	let help = turn === 0 ? clamp(aim * (runway ? 1.5 : 0.85 + wall), -0.42, 0.42) : into ? clamp(aim * wall, -0.3, 0.3) : 0;
 	const d = f.drone;
 	if (d && !d.shot && !d.hide && d.dist < 620) { const to = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h); if (Math.abs(to) < f.cone * 2.4) { help += clamp(to * 1.1, -0.16, 0.16); } }
+	if (f.lead && turn === 0) { help = taskHelp.turn(f, help); }
 	if (f.nap > 0) { help *= 0.3; }
 	f.white = Math.max(0, f.white - dt);
-	const gust = (f.wind + (f.rough && f.flew < 9 ? 1.3 : 0)) * (Math.sin(f.t * 0.9) + Math.sin(f.t * 2.3 + 1)) * (f.home ? 0.5 : 1), shake = f.fault === "panel" ? 0.05 : 0;
+	const gust = (f.wind + (W ? W.wind : 0) + (f.rough && f.flew < 9 ? 1.3 : 0)) * (Math.sin(f.t * 0.9) + Math.sin(f.t * 2.3 + 1)) * (f.home ? 0.5 : 1), shake = f.fault === "panel" ? 0.05 : 0;
 	const ease = 1 - Math.exp(-dt * (turn ? 4.4 : 3.4) * f.lag);
 	f.bank += (bankWant + help * 1.3 + gust * 0.05 - f.bank) * ease;
 	const quickSlow = Math.sqrt(135 / Math.max(70, f.v));
@@ -199,6 +203,7 @@ export function stepFlight(g, dt, hit, input) {
 		const roof = p.floor + 330 - f.y; if (roof < 60) { pitchWant = Math.min(pitchWant, roof / 200); }
 		if (d && !d.shot && !d.hide && climb === 0 && d.dist < 620) { pitchWant += clamp((d.y - f.y) / d.dist - f.pitch, -0.12, 0.12) * 0.9; }
 	}
+	if (f.lead && climb === 0 && !f.home) { pitchWant = taskHelp.pitch(f, pitchWant, room); }
 	f.pitch += (pitchWant - f.pitch) * (1 - Math.exp(-dt * 3.6 * f.lag));
 
 	// Warning for the screen and the radio: rock in the way about two seconds ahead.
@@ -235,5 +240,6 @@ export function stepFlight(g, dt, hit, input) {
 		}
 		if (f.s > L + 720) { f.rounds++; f.s = f.s - L; g.say("around"); g.emit("around"); const s = L - 1950, a = at(s); f.x = a.x; f.z = a.z; f.y = gatePath(s) + 6; f.h = a.h; f.bank = 0; f.pitch = 0; f.v = 110; f.s = s; f.gates = GATES.map(() => 0); return; }
 	}
-	if (f.y < ground(f.x, f.z) + 1.4) { crash(g, "ground"); }
+	if (f.y < ground(f.x, f.z) + 1.4) { crash(g, "ground"); return; }
+	if (g.task) { afterStep(g, f, dt); }
 }

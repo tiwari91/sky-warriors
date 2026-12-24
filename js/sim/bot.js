@@ -49,6 +49,8 @@ function fly(g, r, k, plan, press) {
 	plan.n = (plan.n || 0) * 0.9 + r.gauss() * k.noise * 0.35; if (r.chance(k.slip * 0.03)) { plan.lapse = 0.5 + k.slip * 3; plan.key = r.pick([ "left", "right", "down", "none" ]); }
 	if ((plan.lapse = (plan.lapse || 0) - 0.1) > 0) { return { [plan.key]: true, fast: true }; }
 	const p = at(f.s), to = beside(f.s + f.v * 1.8, 0); let aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n, y = p.floor + k.low + 12;
+	if (g.task && g.task.id === "lowfly") { y = p.floor + 24 + k.noise * 40; }
+	const w = f.lead; if (w) { if (w.off < 90) { if (Math.abs(w.ahead) > 14 + k.late * 40) { o[w.ahead > 0 ? "fast" : "slow"] = true; } return o; } aim = wrap(Math.atan2(w.sx + Math.sin(w.h) * 60 - f.x, -(w.sz - Math.cos(w.h) * 60 - f.z)) - f.h) + plan.n * 0.5; if (Math.abs(aim) > 0.09) { o[aim > 0 ? "right" : "left"] = true; } if (f.y - w.sy > 14) { o.down = true; } else if (w.sy - f.y > 14) { o.up = true; } o[w.ahead > 30 ? "fast" : w.ahead < -20 ? "slow" : "none"] = true; return o; }
 	const d = f.drone; if (d) { aim = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h) + plan.n * 0.6; y = d.y; if (d.hide && k.look > 0.5) { y = Math.max(y, p.floor + 70); aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n; } if (f.locked && r.chance(0.5) || r.chance(k.slip * 0.03)) { press("fire"); } }
 	if (Math.abs(aim) > 0.09) { o[aim > 0 ? "right" : "left"] = true; }
 	if (f.home) { o.slow = f.s > L - 1900; if (f.s > L - 60 && f.alt < 9 && r.chance(k.look)) { o.up = true; } if (Math.abs(aim) < 0.12) { o.left = o.right = false; } return o; }

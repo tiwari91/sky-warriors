@@ -2,7 +2,7 @@
 import { withPage } from "./browser.mjs";
 const res = await withPage(async (page, errors) => {
 	const frames = async ms => { await page.evaluate(() => { __sky.frames.length = 0; }); await page.waitForTimeout(ms); return page.evaluate(() => { const f = __sky.frames, d = f.slice(1).map((x, i) => x[0] - f[i][0]).sort((a, b) => a - b), c = f.map(x => x[1]).sort((a, b) => a - b), q = (l, p) => +l[Math.floor(l.length * p)].toFixed(2), r = __sky.sc.renderer.info.render; return { frames: f.length, median: q(d, 0.5), p95: q(d, 0.95), worst: q(d, 0.999), work95: q(c, 0.95), calls: r.calls, triangles: r.triangles }; }); };
-	const phase = p => page.waitForFunction(p => __sky.game.phase === p, p, { timeout: 40000 }), out = {};
+	await page.keyboard.press("ArrowDown"); const phase = p => page.waitForFunction(p => __sky.game.phase === p, p, { timeout: 40000 }), out = {};
 	await page.keyboard.press("Space"); await phase("ops"); out.day = await page.evaluate(() => __sky.game.day.id);
 	await page.waitForTimeout(400); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(150); await page.keyboard.press("Space"); await phase("fuel"); out.pilot = await page.evaluate(() => __sky.game.pilot.id);
 	await page.keyboard.down("ArrowUp"); await page.waitForTimeout(900); await page.keyboard.up("ArrowUp"); out.moved = await page.evaluate(() => 132 - __sky.game.truck.z); out.base = await frames(1500);

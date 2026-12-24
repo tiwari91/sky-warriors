@@ -3,6 +3,7 @@ import { makeRng } from "./rng.js";
 import { DAYS, JETS, SAY } from "./story.js";
 import { TIME, TRUCK, startEngine, startFuel, startMarshal, startOps, startTower, stepEngine, stepFuel, stepMarshal, stepOps, stepTower } from "./base.js";
 import { LIVES, startFlight, stepFlight } from "./flight.js";
+import { setTask, taskFlight, taskReport } from "./task.js";
 
 export const DT = 1 / 120;
 export const KEYS = [ "left", "right", "up", "down", "fast", "slow", "fire", "flare", "nozzle" ];
@@ -11,23 +12,24 @@ const STEP = { ops: stepOps, fuel: stepFuel, engine: stepEngine, marshal: stepMa
 export const BASE = [ "ops", "fuel", "engine", "marshal", "tower" ];
 
 export class Game {
-	constructor({ seed = 1, avoid = "", jet = "cheel" } = {}) {
+	constructor({ seed = 1, avoid = "", jet = "cheel", task = null } = {}) {
 		this.jet = JETS[jet];
 		this.seed = seed; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
 		this.phase = "alarm"; this.t = 0; this.clock = 0; this.total = 0; this.events = []; this.was = {}; this.queue = null; this.took = {};
 		this.day = this.rng.pick(DAYS.filter(d => d.id !== avoid)); this.over = null;
 		for (const k of [ "ops", "fuel", "engine", "marshal", "tower" ]) { START[k](this); }
 		if (this.day.id === avoid) { this.day = DAYS[0]; }
+		if (task) { setTask(this, task); return; }
 		this.say("alarm");
 	}
 	emit(type, more = {}) { this.events.push({ type, ...more }); }
 	say(key) { const [ who, text ] = this.talk.pick(SAY[key]); this.sayText(who, text); }
 	sayText(who, text) { this.emit("say", { who, text }); }
 	// Move to the next person after a short pause.
-	next(phase, wait) { if (!this.queue) { this.took[this.phase] = this.t; this.queue = { phase, left: wait }; } }
+	next(phase, wait) { if (this.task) { phase = this.task.order.find(q => q === "takeoff" || BASE.indexOf(q) >= BASE.indexOf(phase) && phase !== "takeoff"); } if (!this.queue) { this.took[this.phase] = this.t; this.queue = { phase, left: wait }; } }
 	enter(phase) {
 		this.phase = phase; this.t = 0;
-		if (phase === "takeoff") { this.quick = this.clock < TIME.scramble; startFlight(this); }
+		if (phase === "takeoff") { this.quick = this.clock < TIME.scramble; startFlight(this); if (this.task) { taskFlight(this); } }
 		this.emit("phase", { phase }); if (BASE.includes(phase)) { this.say(phase); }
 	}
 	step(input = {}) {
@@ -35,7 +37,7 @@ export class Game {
 		const hit = {}; for (const k of KEYS) { hit[k] = !!input[k] && !this.was[k]; this.was[k] = !!input[k]; }
 		this.t += DT; this.total += DT;
 		if (BASE.includes(this.phase) || this.phase === "alarm") { this.clock += DT; }
-		if (this.phase === "alarm") { if (this.t > 2.6 || (this.t > 0.7 && hit.fire)) { this.enter("ops"); } return; }
+		if (this.phase === "alarm") { if (this.t > 2.6 || (this.t > 0.7 && hit.fire)) { this.enter(this.task ? this.task.order[0] : "ops"); } return; }
 		if (this.queue) {
 			this.queue.left -= DT; if (this.phase === "marshal") { stepMarshal(this, DT, {}); }
 			if (this.queue.left <= 0) { const p = this.queue.phase; this.queue = null; this.enter(p); }
@@ -43,7 +45,7 @@ export class Game {
 		}
 		if (STEP[this.phase]) { STEP[this.phase](this, DT, hit, input); } else { stepFlight(this, DT, hit, input); }
 	}
-	finish(home) { this.over = report(this, home); this.phase = "end"; this.emit("end", { home }); }
+	finish(home) { this.over = this.task ? taskReport(this, home) : report(this, home); this.phase = "end"; this.emit("end", { home }); }
 }
 
 const LETTERS = [ "D", "C", "B", "A", "S" ];

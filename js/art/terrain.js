@@ -10,25 +10,28 @@ const { x0, z0, cell, nx, nz } = GRID;
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = h => { const c = new THREE.Color(h); return [ c.r, c.g, c.b ]; };
 const GRASS = rgb("#8aa05a"), GRASS2 = rgb("#b8ad68"), PINE = rgb("#4d6b3c"), ROCK = rgb("#a3948a"), ROCK2 = rgb("#867d86"), SNOW = rgb("#f6f8fc"), SAND = rgb("#c3b594"), SHADE = rgb("#c3d0ea");
 
+// Other places of the career: more snow, or sand. Zero in quick play.
+export const PLACE = { cold: { value: 0 }, dust: { value: 0 } };
 // Ground colour for every pixel: rock layers, cracks and snow come from noise in three directions, so steep walls do not smear.
 // ext: rock, snow, shadow of other mountains.
 function mountain(map) {
 	const m = new THREE.MeshLambertMaterial({ vertexColors: true, map });
 	m.onBeforeCompile = s => {
+		Object.assign(s.uniforms, { cold: PLACE.cold, dust: PLACE.dust });
 		s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 ext; varying vec3 vE, vP, vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvE = ext; vP = position; vW = normal;");
 		s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vE, vP, vW; vec3 bump;
+varying vec3 vE, vP, vW; vec3 bump; uniform float cold, dust;
 float h3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float crag(vec3 p){ return 1. - abs(2.*n3(p*.0125) - 1.) + .5*(1. - abs(2.*n3(p*.043 + 7.) - 1.)); }`)
 			.replace("#include <color_fragment>", `
 	float far = length(vViewPosition), near = 1. - smoothstep(250., 900., far), mid = 1. - smoothstep(1500., 4500., far);
 	float a = n3(vP*.021), b = n3(vP*.11 + 3.), c = mix(.5, n3(vP*.55), near), layer = n3(vec3(vP.x*.006, vP.y*.075 + a*3.2, vP.z*.006));
-	float rock = smoothstep(.3, .7, vE.x + (a - .5)*.5 + (b - .5)*.35), snow = smoothstep(.36, .6, vE.y + (a - .5)*.55 + (b - .5)*.4 + (c - .5)*.12);
+	float rock = smoothstep(.3, .7, vE.x + (a - .5)*.5 + (b - .5)*.35), snow = smoothstep(.36, .6, vE.y + (a - .5)*.55 + (b - .5)*.4 + (c - .5)*.12 + cold*(.95 - vE.x*.45)) * (1. - dust);
 	float e = 4.5, cr = crag(vP); bump = vec3(crag(vP + vec3(e,0,0)) - cr, crag(vP + vec3(0,e,0)) - cr, crag(vP + vec3(0,0,e)) - cr) / e;
 	vec3 stone = mix(vec3(.27,.235,.225), vec3(.46,.385,.33), layer); stone = mix(stone, vec3(.56,.50,.46), smoothstep(.62,.8,b)*.5); stone *= .62 + .55*smoothstep(.2, 1.3, cr) + (c - .5)*.4 + (b - .5)*.25; stone = mix(stone, vec3(.30,.33,.22), .55*smoothstep(.55,.75,a)*(1.-snow)*smoothstep(260.,90.,vP.y));
 	vec3 land = vColor.rgb * mix(1., texture2D(map, vMapUv).r * 1.25, .75) * (.86 + .28*b);
-	diffuseColor.rgb = mix(land, stone, rock); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.90,.925,.965) * (.9 + .1*b), snow);
+	if (dust > 0.) { stone = mix(stone, vec3(.62,.40,.24) * (.65 + .55*layer), dust*.85); land = mix(land, vec3(.80,.62,.38) * (.8 + .3*b), dust*.92); } diffuseColor.rgb = mix(land, stone, rock); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.90,.925,.965) * (.9 + .1*b), snow);
 	bump *= mix(mix(.6, 24., rock), 13., snow) * mix(.25, 1., mid);`)
 			.replace("#include <map_fragment>", "")
 			.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n	vec3 wn = normalize(normalize(vW) - bump); normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);")
@@ -69,9 +72,9 @@ export function makeTerrain(scene) {
 	const rp = [], rn = [], ri = []; let q = 0;
 	for (let s = 1250; s < L - 2100; s += 14, q++) { const r = at(s).river, a = beside(s, r - 34), b = beside(s, r + 34), y = a.p.floor - 1.5; rp.push(a.x, y, a.z, b.x, y, b.z); rn.push(0, s / 30, 1, s / 30); if (q) { const k = q * 2; ri.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
 	const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute("uv", new THREE.Float32BufferAttribute(rn, 2)); rg.setIndex(ri); rg.computeVertexNormals();
-	const river = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, uniforms: THREE.UniformsUtils.merge([ THREE.UniformsLib.fog, { t: { value: 0 }, sun: { value: SUNDIR } } ]),
+	const river = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, uniforms: THREE.UniformsUtils.merge([ THREE.UniformsLib.fog, { t: { value: 0 }, dim: { value: 1 }, sun: { value: SUNDIR } } ]),
 		vertexShader: "varying vec2 u; varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){ u = uv; w = position; vec4 mvPosition = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}",
-		fragmentShader: "uniform float t; uniform vec3 sun; varying vec2 u; varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>\nfloat h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }\nvoid main(){ float a = n(vec2(u.x*7., u.y*2.-t*1.6)), b = n(vec2(u.x*16.+a, u.y*5.-t*2.4)); vec3 v = normalize(cameraPosition - w); vec3 nn = normalize(vec3((a-.5)*.5, 1., (b-.5)*.6)); float gl = pow(max(dot(reflect(-sun,nn),v),0.),60.); float fr = pow(1.-max(v.y,0.),3.); vec3 c = mix(vec3(.05,.30,.33), vec3(.10,.46,.48), a); c = mix(c, vec3(.55,.72,.86), fr*.75); float foam = smoothstep(.72,.95,b+.35*pow(abs(u.x*2.-1.),4.)); c = mix(c, vec3(.93,.97,1.), foam*.8) + gl*vec3(1.,.85,.6)*1.6; gl_FragColor = vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}" });
+		fragmentShader: "uniform float t, dim; uniform vec3 sun; varying vec2 u; varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>\nfloat h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }\nvoid main(){ float a = n(vec2(u.x*7., u.y*2.-t*1.6)), b = n(vec2(u.x*16.+a, u.y*5.-t*2.4)); vec3 v = normalize(cameraPosition - w); vec3 nn = normalize(vec3((a-.5)*.5, 1., (b-.5)*.6)); float gl = pow(max(dot(reflect(-sun,nn),v),0.),60.); float fr = pow(1.-max(v.y,0.),3.); vec3 c = mix(vec3(.05,.30,.33), vec3(.10,.46,.48), a); c = mix(c, vec3(.55,.72,.86), fr*.75); float foam = smoothstep(.72,.95,b+.35*pow(abs(u.x*2.-1.),4.)); c = mix(c, vec3(.93,.97,1.), foam*.8) + gl*vec3(1.,.85,.6)*1.6; gl_FragColor = vec4(c*dim,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}" });
 	const rm = new THREE.Mesh(rg, river); rm.frustumCulled = false; group.add(rm);
 
 	// Pines, rocks and little houses, in short pieces so that only the near ones are drawn.
@@ -80,7 +83,7 @@ export function makeTerrain(scene) {
 	const rock = (() => { const g = new THREE.IcosahedronGeometry(2.4, 0); g.scale(1, 0.7, 1.2); const b = new Builder(); b.add(g, "#93897f"); return b.geometry(); })();
 	const house = (() => { const b = new Builder(); b.box(7, 4, 5, "#f1e4cc", 0, 2, 0).box(7.2, 1.2, 5.2, "#8a5a3a", 0, 0.6, 0); const r = new THREE.CylinderGeometry(0.1, 4.7, 2.6, 4, 1); r.rotateY(Math.PI / 4); b.add(r, "#c2503a", 0, 5.3, 0, 0, 0, 0, [ 1.25, 1, 0.95 ]); for (const x of [ -2, 0, 2 ]) { b.box(1, 1.3, 0.1, "#2e7f8a", x, 2.4, 2.55).box(1, 1.3, 0.1, "#2e7f8a", x, 2.4, -2.55); } return b.geometry(); })();
 	const yak = (() => { const b = new Builder(), F = "#4a362e"; b.ball(1, F, 0, 1.5, 0.2, [ 0.75, 0.75, 1.3 ], 8).ball(0.45, F, 0, 1.25, -1.5, [ 0.8, 0.9, 1.1 ], 7).ball(0.26, "#cbb8a4", 0, 1.0, -1.9, 1, 6); for (const s of [ -1, 1 ]) { b.add(new THREE.ConeGeometry(0.08, 0.7, 5), "#e6ddc8", s * 0.45, 1.8, -1.45, 0, 0, -s * 0.6).tube(0.15, 0.12, 0.95, "#2d201b", s * 0.4, 0.45, -0.7, 0, 0, 0, 5).tube(0.15, 0.12, 0.95, "#2d201b", s * 0.4, 0.45, 1, 0, 0, 0, 5); } return b.geometry(); })();
-	const seg = 370;
+	const seg = 370, pines = [];
 	const matP = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 	for (let s = 0; s < L; s += seg) {
 		const P = [], R = [], V = [], Y = [];   // Y: animals, only by the villages, more than a kilometre from the fence
@@ -91,7 +94,7 @@ export function makeTerrain(scene) {
 			const good = list.filter(ok); if (!good.length) { return; }
 			const m = new THREE.InstancedMesh(geo, matP, good.length);
 			good.forEach(([ x, z ], i) => { const k = size * (0.7 + rng.next() * 0.75); o.position.set(x, land(x, z) - sink, z); o.rotation.set(0, rng.next() * 6.28, 0); o.scale.set(k, k * (0.85 + rng.next() * 0.4), k); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, tint.setScalar(0.78 + rng.next() * 0.4)); });
-			m.castShadow = true; m.computeBoundingSphere(); group.add(m);
+			m.castShadow = true; m.computeBoundingSphere(); group.add(m); if (geo === pine) { pines.push(m); }
 		};
 		const slope = (x, z) => Math.hypot(land(x + 8, z) - land(x - 8, z), land(x, z + 8) - land(x, z - 8)) / 16, wet = (x, z, a, lat) => Math.abs(lat - at(a).river) < 40;
 		const base = (x, z) => x > -260 && x < 130 && z < 420 && z > -1080 || Math.abs(x) < 80 && z > 0 && z < 1500;
@@ -119,5 +122,5 @@ export function makeTerrain(scene) {
 			for (const T of [ [ A, B, M ], [ A, M, g0 ], [ B, g1, M ], [ g0, M, g1 ] ]) { const e = new THREE.Vector3(...T[1]).sub(new THREE.Vector3(...T[0])), f = new THREE.Vector3(...T[2]).sub(new THREE.Vector3(...T[0])), nn = e.cross(f).normalize(); if (nn.x * Math.cos(m) + nn.z * Math.sin(m) > 0) { nn.negate(); } const d = Math.max(0, Math.min(1, nn.dot(SUNDIR) * 0.8 + 0.45)); for (const v of T) { pk.push(...v); pc.push(...mixc(hz, mixc(dk, lit, d), smooth(60, 900, v[1]) * (r ? 0.62 : 0.8))); } } } }
 	const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pk, 3)); pg.setAttribute("color", new THREE.Float32BufferAttribute(pc, 3));
 	const far = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); far.frustumCulled = false; group.add(far);
-	return { group, river, flag: group.userData.flag };
+	return { group, river, far, pines, flag: group.userData.flag };
 }

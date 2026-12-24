@@ -1,6 +1,7 @@
 // Clothes and equipment. All patches are our own: a paper kite for the base and one funny picture for each pilot.
 import * as THREE from "three";
 import { Builder, canvas, satin } from "./kit.js";
+import { PLAIN, dressPlain } from "./family.js";
 
 const OLIVE = "#66713f", OLIVE2 = "#586336", VEST = "#3f4630", WEB = "#8b8458", STEEL = "#c9ced2";
 export const LIME = "#d4f02a", ORANGE = "#ff6a24", SILVER = "#e9eef0";
@@ -25,7 +26,7 @@ function picture(key, w, h, draw) { if (!cache.has(key)) { cache.set(key, new TH
 const round = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 function patchArt(g, kind, w) {
 	const c = w / 2, disc = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); };
-	disc(c - 2, "#fff4dc"); disc(c - 14, { flask: "#ef8a2c", striker: "#1a7f79", jalebi: "#8f2a24", radar: "#2b4a38", kite: "#1d5a70" }[kind]);
+	disc(c - 2, "#fff4dc"); disc(c - 14, { flask: "#ef8a2c", striker: "#1a7f79", jalebi: "#8f2a24", radar: "#2b4a38", kite: "#1d5a70", bridge: "#5a3f7a" }[kind]);
 	if (kind === "flask") { round(g, c - 26, c - 48, 52, 104, 14, "#fff4dc"); round(g, c - 18, c - 70, 36, 26, 6, "#c8372d"); round(g, c - 26, c - 12, 52, 22, 0, "#1d5a70"); g.strokeStyle = "#fff4dc"; g.lineWidth = 9; g.beginPath(); g.arc(c + 30, c - 6, 22, -1.4, 1.4); g.stroke(); }
 	if (kind === "striker") { for (const [ x, y, r, k ] of [ [ -34, 26, 27, "#f7d04a" ], [ 36, -30, 20, "#c8372d" ], [ 32, 34, 20, "#23180f" ], [ -30, -36, 20, "#fff4dc" ] ]) { g.fillStyle = k; g.beginPath(); g.arc(c + x, c + y, r, 0, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 4; g.beginPath(); g.arc(c + x, c + y, r * 0.6, 0, 7); g.stroke(); } }
 	if (kind === "radar") { g.strokeStyle = "#e8c33a"; g.lineWidth = 6; for (const r of [ 24, 48, 72 ]) { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); } g.fillStyle = "rgba(232,195,58,.55)"; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 76, -1.4, -0.6); g.fill(); g.fillStyle = "#ff6a4a"; g.beginPath(); g.arc(c + 30, c - 44, 11, 0, 7); g.fill(); }
@@ -80,14 +81,15 @@ export function dressTorso(b, c, H, T, wide) {
 		for (const s of [ -1, 1 ]) { put(S.band(s * 0.6, s * pi / 2, 0.42, 0.86, H * 0.024, 0.014), SILVER); put(S.band(pi - s * 0.6, pi - s * pi / 2, 0.42, 0.86, H * 0.024, 0.014), SILVER); }
 		if (c.neckEars) { b.ring(H * 0.058, H * 0.008, "#23262a", 0, T + H * 0.022, 0, pi / 2 - 0.25); for (const s of [ -1, 1 ]) { const q = S.at(s * 0.7, 0.88, 0.026); b.ball(H * 0.027, "#e0b02a", q.x, q.y, q.z, [ 0.95, 1.05, 0.7 ], 10); } }
 		if (c.belt) { put(S.shell(0.01, 0.075, 0.017), "#7a4f2c"); for (const s of [ -1, 1 ]) { box(0.05, 0.066, 0.03, "#7a4f2c", s * 0.85, 0.03, 0.026, 0.008); } for (const [ a, col ] of [ [ 0.78, "#d8322b" ], [ 0.95, STEEL ], [ -0.85, "#f7c331" ] ]) { const q = S.at(a, 0.11, 0.028); b.tube(H * 0.008, H * 0.008, H * 0.07, col, q.x, q.y, q.z); } }
-	}
+	} else { dressPlain(b, c, H, T, S, collar, put, box); }
 }
 // Flat pictures that follow the cloth.
 export function badges(chest, limb, c, H, T, wide) {
+	if (PLAIN.includes(c.kit)) { return; }
 	const S = surface(T, wide), sew = (m, a, s, off) => { m.geometry = m.geometry.clone(); S.lay(m.geometry, a, s, off); chest.add(m); };
 	const flat = (text, w, h, bg, fg) => { const m = strip(text, w * H, h * H, bg, fg); m.geometry = new THREE.PlaneGeometry(w * H, h * H, 12, 2); return m; };
-	if (c.kit === "pilot") { sew(flat(c.tag, 0.082, 0.022), 0.6, 0.72, 0.023); const m = patch(c.patch, H * 0.066); m.geometry = new THREE.RingGeometry(0.0001, H * 0.033, 28, 4); sew(m, -0.6, 0.715, 0.023); sew(flat(c.call, 0.14, 0.034), Math.PI, 0.7, 0.022); } else if (c.kit === "officer") { sew(flat(c.tag, 0.062, 0.017, "#15171a", "#ffffff"), 0.62, 0.7, 0.01); } else { sew(flat(c.tag, 0.15, 0.042, c.vest2 === LIME ? "#26354e" : "#23262a", "#ffffff"), Math.PI, 0.62, 0.018); }
-	for (const [ k, s ] of [ [ "uarmR", 1 ], [ "uarmL", -1 ] ]) { const m = patch(c.kit === "pilot" && s < 0 ? c.patch : "kite", H * 0.042); m.position.set(s * H * 0.0455, 0, 0); m.rotation.set(0, s * Math.PI / 2, Math.PI); limb[k].add(m); }
+	if (c.kit === "pilot") { sew(flat(c.tag, 0.082, 0.022), 0.6, 0.72, 0.023); const m = patch(c.patch, H * 0.066); m.geometry = new THREE.RingGeometry(0.0001, H * 0.033, 28, 4); sew(m, -0.6, 0.715, 0.023); sew(flat(c.call, 0.14, 0.034), Math.PI, 0.7, 0.022); } else if (c.kit === "officer") { sew(flat(c.tag, 0.062, 0.017, "#15171a", "#ffffff"), 0.62, 0.7, 0.01); } else if (c.kit === "suit") { sew(flat(c.tag, 0.082, 0.022), 0.6, 0.72, 0.004); const m = patch(c.patch, H * 0.066); m.geometry = new THREE.RingGeometry(0.0001, H * 0.033, 28, 4); sew(m, -0.6, 0.715, 0.004); } else { sew(flat(c.tag, 0.15, 0.042, c.vest2 === LIME ? "#26354e" : "#23262a", "#ffffff"), Math.PI, 0.62, 0.018); }
+	for (const [ k, s ] of [ [ "uarmR", 1 ], [ "uarmL", -1 ] ]) { const m = patch((c.kit === "pilot" || c.kit === "suit") && s < 0 ? c.patch : "kite", H * 0.042); m.position.set(s * H * 0.0455, 0, 0); m.rotation.set(0, s * Math.PI / 2, Math.PI); limb[k].add(m); }
 }
 // Extra parts on arms and legs. l is the length of the part; its lower end is at plus l / 2.
 export function dressLimb(b, name, l, c, H, sculpted) {
