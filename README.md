@@ -37,6 +37,7 @@ Each mission gives a bronze, silver or gold medal. Medals are stars, and stars o
 - Air drop: a flooded valley, people on the roofs, wind that turns. Put the ring on a marked roof and press SPACE. When the computer gets wet, the smoke on the roofs shows the wind.
 - Refuel: put your pipe into the basket behind a flying tanker, with small and soft moves. One hose breaks. Then a race home between two walls of sand; the fuel you took is the speed you have.
 - Urgent call: unknown planes at the border river, at night, without lamps. Fly beside each one, look first, then decide: rock your wings, use the cannon, or stay calm. Velmora, on the other side, is an invented country.
+- The Iron Cloud: the long last mission in three parts, high above a storm at sunset. A flying rain machine as wide as a village: shoot its small helpers, break its four red doors, then fly in at the back, through the middle and out at the front. Nobody is on board.
 - Broken jet: the engine stops over the tea hills. Glide home: birds show you warm air that lifts you, blue columns pull you down. Shake out a stuck wheel, and land on a cricket field.
 - Sea patrol: find a lost boat in the fog by the sound of its radio. Then drop lights beside the rocks, so that the rescue ship finds a safe way. And there is a whale.
 - Night storm: a city by the sea, rain and very little fuel. Go around the glowing columns, because lightning comes down there. Four lamps beside the runway show the right height. Hold the up key just before the wheels touch.

@@ -88,7 +88,7 @@ export function flown(c, r) {
 		add(c, { health: -6 }); if (r.of) { const all = Math.min(r.killed, r.of); say(`${all} of ${r.of} drones stopped`, all === r.of ? { skill: 7, trust: 7 } : all ? { skill: 4, trust: 3 } : { trust: -4 }); }
 		if (n.id === "wing") { if (r.saved) { say("Tenzin is alive. The order is broken", { family: 5, trust: -9 }); } else if (r.broke) { say("You broke the order, and Tenzin had to jump", { trust: -9 }); } else { say("You obeyed. Tenzin jumped into the storm", { trust: 4, family: -3 }); } }
 		if (n.id === "search") { say(r.sight ? "Orange smoke, and a waving man" : "No smoke. The helicopter goes on", r.sight ? { trust: 9, family: 3 } : { health: -2 }); }
-		if (n.id === "last") { say(r.under ? "Under the bridge. One last time" : "The valley says goodbye", { family: 3 }); } if (r.dodged) { say("Fooled the missile", { skill: 3 }); }
+		if (r.dodged) { say("Fooled the missile", { skill: 3 }); }
 		if (r.q >= 0) { say(r.grass ? "Landed on the grass" : [ "Bumpy landing", "Good landing", "Butter landing" ][r.q], r.q === 2 ? { skill: 3 } : r.q === 1 ? { skill: 2 } : { health: -2 }); }
 		if (r.eject) { say("Ejected, and walked home with a parachute", { health: -16, trust: -4 }); } else if (r.crashes) { say(`${r.crashes} jet${r.crashes > 1 ? "s" : ""} to repair`, { health: -4 * r.crashes, trust: -2 * r.crashes }); }
 		if (r.strain > 14) { say("Many hard turns. Your back complains", { health: -6 }); } if (r.under > 1) { say("Two bridges from below. The tower counted", { trust: -1, skill: 2 }); }

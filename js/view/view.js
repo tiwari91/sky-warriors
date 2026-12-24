@@ -273,7 +273,7 @@ export class View {
 		const { renderer: r, scene, camera } = this.sc, f = g.fly; r.info.reset(); r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight); r.render(scene, camera);
 		// A small mirror while the missile, or in a mission another jet, is behind.
 		const m = f && (f.missile || g.peek); if (g.phase === "takeoff" && m && !(f.dead > 0)) {
-			const w = Math.round(Math.min(380, innerWidth * 0.29)), h = Math.round(w / 2.4), x = Math.round((innerWidth - w) / 2), y = innerHeight - h - 76, c = this.mirror, q = this.jet.root.position; c.position.set(q.x + Math.sin(f.h) * 5, q.y + 7, q.z - Math.cos(f.h) * 5); c.up.set(Math.cos(f.h) * f.bank * 0.35, 1, Math.sin(f.h) * f.bank * 0.35); c.lookAt(m.x, m.y - 1, m.z); c.fov = f.missile ? 38 : Math.max(5, Math.min(38, 1700 / Math.max(60, m.dist || 60)));
+			const w = Math.round(Math.min(380, innerWidth * 0.29)), h = Math.round(w / 2.4), x = Math.round((innerWidth - w) / 2), y = innerHeight - h - 90, c = this.mirror, q = this.jet.root.position; c.position.set(q.x + Math.sin(f.h) * 5, q.y + 7, q.z - Math.cos(f.h) * 5); c.up.set(Math.cos(f.h) * f.bank * 0.35, 1, Math.sin(f.h) * f.bank * 0.35); c.lookAt(m.x, m.y - 1, m.z); c.fov = f.missile ? 38 : Math.max(5, Math.min(38, 1700 / Math.max(60, m.dist || 60)));
 			c.updateProjectionMatrix(); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setScissorTest(true); r.setScissor(x, y, w, h); r.setViewport(x, y, w, h); const own = this.jet.root.visible; this.jet.root.visible = false; r.render(scene, c); this.jet.root.visible = own; r.setScissorTest(false); r.shadowMap.autoUpdate = auto;
 		}
 		// A second small picture in the corner: the crowd.

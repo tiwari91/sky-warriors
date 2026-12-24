@@ -138,5 +138,7 @@ function border() {
 	const f = field(g, (x, z, k) => { const d = Math.min(near[k], 1370), p = way.dots[at[k]], right = -(x - p.x) * p.dz + (z - p.z) * p.dx > 0, n = noise2(x / 380, z / 380), m = noise2(x / 130 + 4, z / 130); return 1 + smooth(74, 140, d) * (5 + 14 * n + 5 * m) + smooth(right ? 620 : 260, right ? 1250 : 800, d) * (70 + 170 * noise2(x / 520 + 9, z / 520)) * (0.6 + 0.4 * ridge(x, z, 240)); });
 	return { ...f, name: "border", theme: "moon", way, wide, roof: 780, edge: 1e9 };
 }
-const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea, border }, made = {};
+// ---------- High: nothing but clouds, and towers of clouds left and right of the way.
+function high() { const f = field({ x0: -4000, z0: -30000, cell: 2000, nx: 5, nz: 18 }, () => -220, 0); return { ...f, name: "high", way: route([ [ 0, 0 ], [ 0, -9000 ], [ 0, -18000 ], [ 0, -27000 ] ], 100), roof: 760, edge: 1e9, cloud: true }; }
+const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea, border, high }, made = {};
 export const place = id => made[id] ||= MAKE[id]();

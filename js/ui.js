@@ -95,7 +95,7 @@ export class UI {
 	chase(f) {
 		const W = innerWidth;
 		const m = f.missile; if (m && f.dead <= 0) {
-			const w = Math.round(Math.min(380, W * 0.29)), h = Math.round(w / 2.4), close = m.d < 480, text = m.early > 0 ? "Too early! Wait for it" : m.back > 0 ? "It comes back! Turn harder" : close ? `${f.hard > 0.3 ? "" : "TURN + "}F  FLARES NOW!` : f.hard > 0.3 ? "Good, keep turning..." : "Hold \u2190 or \u2192 and turn hard!"; const c = this.part("chase", `<div class="bar" style="width:${w}px;margin:-16px 0 4px"><i style="width:${Math.max(0, 100 - m.d / 10.5).toFixed(0)}%"></i></div><div class="mir" style="width:${w}px;height:${h}px"></div><p class="${close && m.back <= 0 ? "f" : ""}">${text}</p><p style="margin-top:58px;font-size:19px">Flares ${f.flares}</p>`); c.style.top = "76px";
+			const w = Math.round(Math.min(380, W * 0.29)), h = Math.round(w / 2.4), close = m.d < 480, text = m.early > 0 ? "Too early! Wait for it" : m.back > 0 ? "It comes back! Turn harder" : close ? `${f.hard > 0.3 ? "" : "TURN + "}F  FLARES NOW!` : f.hard > 0.3 ? "Good, keep turning..." : "Hold \u2190 or \u2192 and turn hard!"; const c = this.part("chase", `<div class="bar" style="width:${w}px;margin:-16px 0 4px"><i style="width:${Math.max(0, 100 - m.d / 10.5).toFixed(0)}%"></i></div><div class="mir" style="width:${w}px;height:${h}px"></div><p class="${close && m.back <= 0 ? "f" : ""}">${text}</p><p style="margin-top:58px;font-size:19px">Flares ${f.flares}</p>`); c.style.top = "90px";
 		} else { this.part("chase", null); }
 	}
 	report(g, ph) {

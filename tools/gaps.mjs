@@ -7,7 +7,7 @@ import { eye, free } from "../js/sim/pair.js";
 import { JETS } from "../js/sim/story.js";
 import { ground, wrap } from "../js/sim/world.js";
 
-export const PAIRS = [ "form", "wing", "last" ], PLAYERS = [ "careful", "average", "careless", "rammer" ];
+export const PAIRS = [ "form", "wing" ], PLAYERS = [ "careful", "average", "careless", "rammer" ];
 // Full of bad ideas: flies at the other jet, whatever it does.
 export function rammer(g) {
 	const f = g.fly, o = f?.wing || f?.lead; if (!f || f.dead > 0) { return {}; } if (!f.air) { return { fast: true, up: f.v > g.jet.lift + 4 }; } if (!o || o.vx === undefined || o.mode === "gone") { return { fast: true }; }

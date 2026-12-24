@@ -19,7 +19,7 @@ export const call = {
 	spawn(g) { const W = g.land.way, f = g.fly, p = W.beside(Math.max(60, g.s - 200), 380); f.x = p.x; f.z = p.z; f.h = p.p.h; f.y = 320; f.v = 150; g.over2 = 0; },
 	// The next one comes out of the dark.
 	next(g) {
-		const kind = g.order[g.no], K = KIND[kind], o = g.c = { kind, jet: K.jet, v: K.v, s: g.s + (g.no ? 800 : 1000), lat: 330, lat0: g.no === 1 ? 135 : g.no ? 200 : 300, a: g.rng.range(0, 6), y: 300, h: 0, bank: 0, pitch: 0, t: 0, look: 0, seen: false, mode: "fly", push: [ 0, 0, 0 ], alive: true, hp: 0.55, r: 11, who: "hot", sp: K.v, name: `Unknown ${g.no + 1}`, first: true }; g.no++; if (kind === "red") { g.foes = [ o ]; g.big = null; } else { g.big = o; g.foes = []; } this.move(g, o, 0); g.emit("blip"); g.say([ [ "wso", "One spot on the radar. It says nothing about itself." ], [ "tower", "There is another one. Slow and quiet. Go and look." ] ]);
+		const kind = g.order[g.no], K = KIND[kind], o = g.c = { kind, jet: K.jet, v: K.v, s: g.s + (g.no ? 800 : 1000), lat: 330, lat0: g.no === 1 ? 135 : g.no ? 200 : 300, a: g.rng.range(0, 6), y: 300, h: 0, bank: 0, pitch: 0, t: 0, look: 0, seen: false, dist: 900, gap: 900, mode: "fly", push: [ 0, 0, 0 ], alive: true, hp: 0.55, r: 11, who: "hot", sp: K.v, name: `Unknown ${g.no + 1}`, first: true }; g.no++; if (kind === "red") { g.foes = [ o ]; g.big = null; } else { g.big = o; g.foes = []; } this.move(g, o, 0); g.emit("blip"); g.say([ [ "wso", "One spot on the radar. It says nothing about itself." ], [ "tower", "There is another one. Slow and quiet. Go and look." ] ]);
 	},
 	move(g, o, dt) {
 		const W = g.land.way, f = g.fly; o.t += dt; let want = o.lat0 + 90 * Math.sin(o.t * 0.33 + o.a), v = o.v, y = 300 + 40 * Math.sin(o.t * 0.21 + o.a), hard = 26;
