@@ -1,0 +1,66 @@
+// Every sound is made in code. No recordings.
+export class Sound {
+	constructor(on = true) { this.on = on; this.ctx = null; }
+	start() {
+		if (this.ctx) { if (this.ctx.state === "suspended") { this.ctx.resume(); } return; }
+		const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { return; } const c = this.ctx = new AC();
+		this.out = c.createGain(); this.out.gain.value = this.on ? 0.85 : 0; const lim = c.createDynamicsCompressor(); this.out.connect(lim); lim.connect(c.destination);
+		const b = this.buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) { d[i] = Math.random() * 2 - 1; }
+		// Loops that never stop: engine roar, engine whine, wind, tanker.
+		const loop = (type, f, q) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l); l.connect(g); g.connect(this.out); s.start(); return { l, g }; };
+		const osc = (type, f) => { const o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = type; o.frequency.value = f; l.type = "lowpass"; l.frequency.value = 900; g.gain.value = 0; o.connect(l); l.connect(g); g.connect(this.out); o.start(); return { o, g, l }; };
+		this.roar = loop("lowpass", 300, 0.6); this.air = loop("bandpass", 900, 0.5); this.whine = osc("sawtooth", 220); this.truck = osc("sawtooth", 50); this.pump = osc("square", 34);
+	}
+	set(on) { this.on = on; if (this.out) { this.out.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.03); } }
+	to(p, v, s = 0.08) { p.setTargetAtTime(v, this.ctx.currentTime, s); }
+	noise(at, dur, freq, q, gain, type = "bandpass", to = freq) { const c = this.ctx, t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.buf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + dur + 0.05); }
+	tone(at, f0, f1, dur, gain, type = "sine", hold = 0) { const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); if (hold) { g.gain.setValueAtTime(gain, t + hold); } g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.03); }
+	voice(at, f0, f1, dur, gain, vowel = "ay") { const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), v = { ay: [ 560, 2300 ], oh: [ 500, 950 ], aa: [ 900, 1400 ] }[vowel]; o.type = "sawtooth"; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); for (const f of v) { const b = c.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = f * (0.93 + Math.random() * 0.14); b.Q.value = 5; o.connect(b); b.connect(g); } g.connect(this.out); o.start(t); o.stop(t + dur + 0.05); }
+	// Radio talk: a click, then a quick babble in the voice of that person.
+	talk(who, text) { const f = { ops: 235, fuel: 112, engine: 128, marshal: 165, tower: 140, pilot: 180 }[who] || 150; this.noise(0, 0.05, 2600, 1, 0.09); const n = Math.min(13, Math.ceil(text.length / 5)); for (let i = 0; i < n; i++) { const p = f * (0.9 + Math.random() * 0.35); this.voice(0.06 + i * 0.1 + Math.random() * 0.02, p, p * (0.9 + Math.random() * 0.3), 0.085, 0.13, [ "ay", "aa", "oh" ][Math.floor(Math.random() * 3)]); } }
+	event(e) {
+		if (!this.ctx || !this.on) { return; }
+		switch (e.type) {
+			case "say": this.talk(e.who, e.text); break;
+			case "move": this.tone(0, 520, 640, 0.05, 0.09, "triangle"); break;
+			case "picked": [ 523, 784 ].forEach((f, i) => this.tone(i * 0.09, f, f, 0.16, 0.15, "triangle")); break;
+			case "phase": if (e.phase !== "takeoff") { this.noise(0, 0.3, 700, 0.9, 0.14, "bandpass", 2600); } break;
+			case "yak": this.voice(0, 128, 160, 1.1, 0.4, "oh"); this.voice(0.02, 64, 82, 1.1, 0.35, "oh"); this.tone(0, 160, 60, 0.12, 0.4, "square"); break;
+			case "parked": this.noise(0, 0.5, 3200, 0.8, 0.2, "highpass", 900); this.tone(0.1, 660, 660, 0.12, 0.12, "triangle"); break;
+			case "spill": for (let i = 0; i < 8; i++) { this.noise(i * 0.09, 0.14, 1500 + Math.random() * 1500, 0.8, 0.22); } break;
+			case "filled": this.tone(0, 420, 300, 0.12, 0.2, "square"); this.tone(0.1, 880, 880, 0.2, 0.12, "triangle"); break;
+			case "fixed": for (let i = 0; i < 4; i++) { this.tone(i * 0.09, 1300, 1200, 0.05, 0.16, "square"); } [ 523, 659, 784, 1047 ].forEach((f, i) => this.tone(0.4 + i * 0.08, f, f, 0.18, 0.15, "triangle")); break;
+			case "wrong": this.tone(0, 190, 130, 0.25, 0.2, "square"); break;
+			case "missed": this.tone(0, 330, 220, 0.5, 0.16, "triangle"); break;
+			case "signal": if (e.q) { this.tone(0, 440 * 1.19 ** (e.i + 1), 440 * 1.19 ** (e.i + 1), 0.2, e.q > 1 ? 0.2 : 0.12, "triangle"); if (e.q > 1) { this.tone(0.06, 880 * 1.19 ** (e.i + 1), 880 * 1.19 ** (e.i + 1), 0.25, 0.1, "triangle"); } } else { this.tone(0, 170, 120, 0.25, 0.2, "square"); } break;
+			case "tick": this.tone(0, 700 + e.n * 90, 700 + e.n * 90, 0.08, 0.16, "triangle"); break;
+			case "green": case "ready": [ 659, 988 ].forEach((f, i) => this.tone(i * 0.08, f, f, 0.25, 0.17, "triangle")); break;
+			case "cleared": this.noise(0, 1.6, 200, 0.6, 0.5, "lowpass", 900); break;
+			case "lift": this.noise(0, 1.2, 500, 0.6, 0.35, "bandpass", 1800); break;
+			case "mach": this.noise(0, 1.5, 160, 0.5, 1, "lowpass", 60); this.noise(0, 0.1, 2400, 0.5, 0.5, "highpass"); this.noise(0.3, 0.9, 120, 0.5, 0.6, "lowpass", 50); break;
+			case "bridge": this.noise(0, 0.5, 2400, 0.8, 0.6, "bandpass", 300); [ 784, 988, 1175 ].forEach((f, i) => this.tone(0.15 + i * 0.07, f, f, 0.2, 0.14, "triangle")); break;
+			case "drone": case "lamp": for (let i = 0; i < 2; i++) { this.tone(i * 0.18, 880, 880, 0.1, 0.12, "square"); } break;
+			case "beep": this.tone(0, 1150, 1150, 0.05, 0.1, "square"); break;
+			case "locked": this.tone(0, 1700, 1700, 0.35, 0.13, "square", 0.3); break;
+			case "fire": this.noise(0, 0.9, 900, 0.7, 0.6, "bandpass", 3400); this.tone(0, 240, 60, 0.3, 0.3, "sawtooth"); break;
+			case "boom": case "crash": case "dodged": this.noise(0, 1.7, 700, 0.5, 1, "lowpass", 60); this.tone(0, 110, 32, 0.9, 0.7); this.noise(0, 0.12, 3200, 0.7, 0.5, "highpass"); break;
+			case "missile": for (let i = 0; i < 6; i++) { this.tone(i * 0.16, i % 2 ? 900 : 1250, i % 2 ? 900 : 1250, 0.14, 0.17, "square"); } break;
+			case "flare": for (let i = 0; i < 5; i++) { this.noise(i * 0.07, 0.25, 1900, 0.8, 0.4, "bandpass", 700); } break;
+			case "cough": this.tone(0, 130, 50, 0.3, 0.5, "sawtooth"); this.noise(0.1, 0.25, 400, 1, 0.5, "lowpass"); break;
+			case "yawn": this.voice(0, 230, 120, 1.2, 0.3, "aa"); break;
+			case "gate": if (e.ok) { this.tone(0, 660 + e.i * 90, 660 + e.i * 90, 0.18, 0.18, "triangle"); this.tone(0.08, 990 + e.i * 135, 990 + e.i * 135, 0.25, 0.12, "triangle"); } else { this.tone(0, 240, 200, 0.2, 0.12, "triangle"); } break;
+			case "touch": this.noise(0, 0.35, 2300, 1.2, 0.5, "bandpass", 1300); if (e.q < 2) { this.tone(0, 100, 45, 0.3, 0.6); } break;
+			case "end": (e.home ? [ 523, 659, 784, 1047, 784, 1047 ] : [ 392, 370, 349, 262 ]).forEach((f, i) => this.tone(0.1 + i * 0.12, f, f, 0.24, 0.17, "triangle")); break;
+			default: break;
+		}
+	}
+	// Loops follow the game.
+	frame(g, playing, time) {
+		if (!this.ctx) { return; } const f = g.fly, air = playing && g.phase === "takeoff" && f.dead <= 0, t = g.truck, drive = playing && g.phase === "fuel" && t.mode === "drive", cough = f && f.cough > 0 ? 0.25 : 1;
+		this.to(this.roar.g.gain, air ? (0.2 + f.thrust * 0.34) * cough : playing && [ "marshal", "tower" ].includes(g.phase) ? 0.11 : 0); this.to(this.roar.l.frequency, air ? 240 + f.thrust * 620 + f.v * 1.5 : 260); this.to(this.whine.g.gain, air ? 0.022 * cough : playing && g.phase === "marshal" ? 0.012 : 0); this.to(this.whine.o.frequency, air ? 190 + f.v * 2.2 + Math.abs(f.bank) * 40 : 170);
+		const low = air && f.air ? Math.max(0, 1 - f.alt / 70) : 0; this.to(this.air.g.gain, air ? Math.min(0.5, (f.v / 190) ** 2 * 0.2 + low * 0.2 + Math.abs(f.bank) * 0.07) : 0.012); this.to(this.air.l.frequency, air ? 500 + f.v * 7 + Math.abs(f.bank) * 500 : 500);
+		this.to(this.truck.g.gain, drive ? 0.1 + Math.abs(t.v) * 0.005 : 0); this.to(this.truck.o.frequency, 42 + Math.abs(t.v) * 5.5); this.to(this.pump.g.gain, playing && g.phase === "fuel" && t.pump ? 0.11 : 0); this.to(this.pump.o.frequency, 34 + t.fill * 46);
+		if (playing && g.phase === "alarm" && time > (this.siren || 0)) { this.siren = time + 0.86; this.tone(0, 420, 900, 0.42, 0.18, "sawtooth"); this.tone(0.43, 900, 420, 0.42, 0.18, "sawtooth"); }
+		if (air && f.missile && time > (this.warn || 0)) { this.warn = time + Math.max(0.09, f.missile.d / 1500); this.tone(0, 1400, 1400, 0.05, 0.12, "square"); }
+	}
+}

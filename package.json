@@ -1,0 +1,15 @@
+{
+	"name": "sky-warriors",
+	"version": "0.1.0",
+	"description": "Small playable test: run a mountain air base, then fly the jet it made ready.",
+	"type": "module",
+	"private": true,
+	"license": "MIT",
+	"author": "Shankar Tiwari",
+	"scripts": {
+		"start": "node tools/serve.mjs",
+		"test": "node tests/sim.test.mjs",
+		"balance": "node tools/balance.mjs",
+		"smoke": "node tests/smoke.mjs"
+	}
+}

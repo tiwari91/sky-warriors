@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Warriors: Himalaya</title>
+<meta name="description" content="Run a mountain air base. Get the jet ready. Then fly it.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23194f63'/><path d='M16 4 26 16 16 28 6 16z' fill='%23ef8a2c'/><path d='M16 10 21 16 16 22 11 16z' fill='%23fff4dc'/></svg>">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">
+{ "imports": {
+	"three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.min.js",
+	"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="The air base and the mountains"></canvas>
+<div id="ui"></div>
+<div id="loading" role="status"><div class="logo">Sky Warriors<span>Himalaya</span></div><p id="loadText">Boiling the chai...</p></div>
+<noscript>Sky Warriors needs JavaScript.</noscript>
+<script type="module" src="js/main.js" onerror="document.getElementById('loadText').textContent='Could not load the game. Check the internet and reload the page.'"></script>
+</body>
+</html>

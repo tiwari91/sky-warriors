@@ -1,0 +1,29 @@
+// Poses as plain numbers, in fractions of body height: hands [right, up, forward is minus].
+const s = Math.sin, c = Math.cos, mix = (a, b, u) => a + (b - a) * u, cl = u => Math.max(0, Math.min(1, u));
+const F = { footR: [ 0.065, 0, 0 ], footL: [ -0.065, 0, 0 ] };
+export const mixPose = (p, q, u) => {
+	const o = {}; u = cl(u);
+	for (const k of new Set([ ...Object.keys(p), ...Object.keys(q) ])) { const a = p[k], b = q[k]; if (a === undefined || b === undefined) { const v = a ?? b; o[k] = Array.isArray(v) ? v : typeof v === "number" ? v * (a === undefined ? u : 1 - u) : v; } else if (Array.isArray(a)) { o[k] = [ 0, 1, 2, 3 ].map(i => mix(a[i] || 0, b[i] || 0, u)); } else { o[k] = mix(a, b, u); } }
+	return o;
+};
+export const POSES = {
+	stand: t => ({ hip: [ 0.008 * s(t * 0.9), 0.478, 0 ], lean: 0.02 + 0.012 * s(t * 1.7), look: 0.12 * s(t * 0.5), handR: [ 0.15, 0.44, -0.02 ], handL: [ -0.15, 0.44, -0.02 ], ...F }),
+	proud: t => ({ hip: [ 0, 0.48, 0 ], lean: -0.05 + 0.012 * s(t * 1.7), nod: -0.05, handR: [ 0.17, 0.52, 0.02 ], handL: [ -0.17, 0.52, 0.02 ], elbow: [ 1, 0, 0.3 ], ...F }),
+	sleepy: t => { const y = cl(s(t * 0.9) * 3 - 1.6); return { hip: [ 0.012 * s(t * 0.7), 0.465, 0 ], lean: 0.14 - 0.24 * y, nod: 0.28 - 0.55 * y, tilt: 0.12 * s(t * 0.7), side: 0.05 * s(t * 0.7), handR: [ mix(0.15, 0.03, y), mix(0.43, 0.87, y), mix(-0.03, -0.17, y) ], handL: [ -0.14, 0.43, -0.03 ], ...F }; },
+	salute: () => ({ hip: [ 0, 0.482, 0 ], lean: -0.03, handR: [ 0.085, 0.965, -0.1 ], elbow: [ 1, -0.2, 0.1 ], handL: [ -0.14, 0.44, 0 ], ...F }),
+	board: t => ({ hip: [ 0, 0.475, 0 ], lean: 0.05, nod: 0.1 + 0.08 * s(t * 1.3), look: 0.25 * s(t * 0.6), handR: [ 0.06, 0.62 + 0.012 * s(t * 5), -0.2 ], handL: [ -0.1, 0.58, -0.2 ], ...F }),
+	run: p => { const k = o => { const u = s(p + o), v = c(p + o); return [ 0.05, Math.max(0, v) * 0.13, -u * 0.22, v > 0 ? -0.5 : 0 ]; }, a = k(0), b = k(Math.PI); return { hip: [ 0, 0.455 + 0.018 * c(p * 2), 0 ], lean: 0.2, twist: 0.16 * s(p), handR: [ 0.14, 0.58 + 0.05 * s(p), 0.16 * s(p) - 0.06 ], handL: [ -0.14, 0.58 - 0.05 * s(p), -0.16 * s(p) - 0.06 ], footR: a, footL: [ -0.05, b[1], b[2], b[3] ] }; },
+	walk: p => { const k = o => { const u = s(p + o), v = c(p + o); return [ 0.05, Math.max(0, v) * 0.06, -u * 0.14, v > 0 ? -0.25 : 0 ]; }, a = k(0), b = k(Math.PI); return { hip: [ 0, 0.47 + 0.008 * c(p * 2), 0 ], lean: 0.05, twist: 0.08 * s(p), handR: [ 0.14, 0.45, 0.1 * s(p) - 0.02 ], handL: [ -0.14, 0.45, -0.1 * s(p) - 0.02 ], footR: a, footL: [ -0.05, b[1], b[2], b[3] ] }; },
+	pump: t => ({ hip: [ 0, 0.45, 0 ], lean: 0.2 + 0.02 * s(t * 9), handR: [ 0.05, 0.62 + 0.006 * s(t * 23), -0.27 ], handL: [ -0.06, 0.58 + 0.006 * s(t * 23), -0.22 ], footR: [ 0.07, 0, 0.1 ], footL: [ -0.07, 0, -0.1 ] }),
+	peer: t => ({ hip: [ 0, 0.44, 0.05 ], lean: 0.42, nod: -0.2 + 0.06 * s(t * 2), look: 0.25 * s(t * 1.4), tilt: 0.12 * s(t * 0.9), handR: [ 0.1, 0.4, -0.16 ], handL: [ -0.1, 0.4, -0.16 ], ...F }),
+	fix: t => ({ hip: [ 0, 0.45, 0 ], lean: 0.3, handR: [ 0.07 + 0.03 * s(t * 16), 0.68 + 0.03 * c(t * 16), -0.26 ], handL: [ -0.08, 0.62, -0.22 ], ...F }),
+	shrug: t => ({ hip: [ 0, 0.475, 0 ], lean: -0.04, tilt: 0.2, handR: [ 0.25, 0.66 + 0.02 * s(t * 8), -0.1 ], handL: [ -0.25, 0.66 + 0.02 * s(t * 8), -0.1 ], ...F }),
+	cheer: t => ({ hip: [ 0, 0.47, 0 ], jump: 0.05 * Math.abs(s(t * 6)), lean: -0.05, handR: [ 0.2, 1.08 + 0.04 * s(t * 12), -0.04 ], handL: [ -0.2, 1.08 - 0.04 * s(t * 12), -0.04 ], ...F }),
+	// Marshaller. Big shapes, with a little dance in the hips.
+	ready: t => ({ hip: [ 0.022 * s(t * 4), 0.472, 0 ], side: 0.05 * s(t * 4), handR: [ 0.2, 0.5, -0.08 ], handL: [ -0.2, 0.5, -0.08 ], ...F }),
+	up: t => { const b = s(t * 9); return { hip: [ 0.02 * s(t * 4.5), 0.472, 0 ], handR: [ 0.17, 0.86 + 0.13 * b, -0.17 + 0.08 * b ], handL: [ -0.17, 0.86 + 0.13 * b, -0.17 + 0.08 * b ], elbow: [ 1, -0.4, 0 ], ...F }; },
+	right: t => ({ hip: [ 0.04, 0.462, 0 ], side: -0.12, look: -0.3, handR: [ 0.42, 0.8, -0.04 ], handL: [ -0.12, 0.92 + 0.12 * s(t * 9), -0.17 ], footR: [ 0.12, 0, 0 ], footL: [ -0.07, 0, 0 ] }),
+	left: t => ({ hip: [ -0.04, 0.462, 0 ], side: 0.12, look: 0.3, handL: [ -0.42, 0.8, -0.04 ], handR: [ 0.12, 0.92 + 0.12 * s(t * 9), -0.17 ], footR: [ 0.07, 0, 0 ], footL: [ -0.12, 0, 0 ] }),
+	down: t => { const b = s(t * 7); return { hip: [ 0, 0.468, 0 ], lean: 0.06, handR: [ 0.3, 0.55 + 0.08 * b, -0.08 ], handL: [ -0.3, 0.55 + 0.08 * b, -0.08 ], ...F }; },
+	send: t => ({ hip: [ 0.03, 0.42, 0 ], lean: 0.12, side: -0.12, look: -0.5, handR: [ 0.4, 0.72, -0.14 ], handL: [ -0.18, 0.55, 0.05 ], footR: [ 0.16, 0, -0.04 ], footL: [ -0.12, 0, 0.05 ] })
+};

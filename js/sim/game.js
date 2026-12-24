@@ -1,0 +1,65 @@
+// One mission from alarm to report card. Fixed step, seeded: the same seed and keys give the same mission.
+import { makeRng } from "./rng.js";
+import { DAYS, SAY } from "./story.js";
+import { TIME, TRUCK, startEngine, startFuel, startMarshal, startOps, startTower, stepEngine, stepFuel, stepMarshal, stepOps, stepTower } from "./base.js";
+import { LIVES, TANK, startFlight, stepFlight } from "./flight.js";
+
+export const DT = 1 / 120;
+export const KEYS = [ "left", "right", "up", "down", "fast", "slow", "fire", "flare" ];
+const START = { ops: startOps, fuel: startFuel, engine: startEngine, marshal: startMarshal, tower: startTower, takeoff: startFlight };
+const STEP = { ops: stepOps, fuel: stepFuel, engine: stepEngine, marshal: stepMarshal, tower: stepTower };
+export const BASE = [ "ops", "fuel", "engine", "marshal", "tower" ];
+
+export class Game {
+	constructor({ seed = 1, avoid = "" } = {}) {
+		this.seed = seed; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
+		this.phase = "alarm"; this.t = 0; this.clock = 0; this.total = 0; this.events = []; this.was = {}; this.queue = null; this.took = {};
+		this.day = this.rng.pick(DAYS.filter(d => d.id !== avoid)); this.over = null;
+		for (const k of [ "ops", "fuel", "engine", "marshal", "tower" ]) { START[k](this); }
+		if (this.day.id === avoid) { this.day = DAYS[0]; }
+		this.say("alarm");
+	}
+	emit(type, more = {}) { this.events.push({ type, ...more }); }
+	say(key) { const [ who, text ] = this.talk.pick(SAY[key]); this.sayText(who, text); }
+	sayText(who, text) { this.emit("say", { who, text }); }
+	// Move to the next person after a short pause.
+	next(phase, wait) { if (!this.queue) { this.took[this.phase] = this.t; this.queue = { phase, left: wait }; } }
+	enter(phase) {
+		this.phase = phase; this.t = 0;
+		if (phase === "takeoff") { this.quick = this.clock < TIME.scramble; startFlight(this); }
+		this.emit("phase", { phase }); if (BASE.includes(phase)) { this.say(phase); }
+	}
+	step(input = {}) {
+		if (this.over) { return; }
+		const hit = {}; for (const k of KEYS) { hit[k] = !!input[k] && !this.was[k]; this.was[k] = !!input[k]; }
+		this.t += DT; this.total += DT;
+		if (BASE.includes(this.phase) || this.phase === "alarm") { this.clock += DT; }
+		if (this.phase === "alarm") { if (this.t > 2.6 || (this.t > 0.7 && hit.fire)) { this.enter("ops"); } return; }
+		if (this.queue) {
+			this.queue.left -= DT; if (this.phase === "marshal") { stepMarshal(this, DT, {}); }
+			if (this.queue.left <= 0) { const p = this.queue.phase; this.queue = null; this.enter(p); }
+			return;
+		}
+		if (STEP[this.phase]) { STEP[this.phase](this, DT, hit, input); } else { stepFlight(this, DT, hit, input); }
+	}
+	finish(home) { this.over = report(this, home); this.phase = "end"; this.emit("end", { home }); }
+}
+
+const LETTERS = [ "D", "C", "B", "A", "S" ];
+const mark = v => LETTERS[Math.max(0, Math.min(4, Math.round(v)))];
+export function report(g, home) {
+	const f = g.fly, k = g.truck, e = g.eng, fit = g.pilot.gift === g.day.need, sig = g.sig.marks.reduce((a, b) => a + b, 0), rows = [];
+	const pct = Math.round(g.fuel * 100), secs = Math.round(g.fuel * TANK), left = Math.round(f.seconds), first = g.pilot.name.split(" ")[0];
+	const extra = Math.round((g.fuel - TRUCK.need) * TANK);
+	rows.push({ who: "ops", mark: mark((fit ? 2.6 : 1.4) + (1 - g.tired) * 1.5), text: `${first} ${fit ? "was the right pilot for this day" : `is good at "${g.pilot.good.toLowerCase()}", but this day needed something else`}${g.tired > 0.6 ? ", and yawned in the air." : "."}` });
+	const band = g.fuel >= TRUCK.bandLo && g.fuel <= TRUCK.bandHi;
+	rows.push({ who: "fuel", mark: mark((k.spill ? 1.5 : band ? 4 : 2.6) - Math.min(1.5, k.bumps * 0.6) - (f.dry ? 1.2 : 0) - (k.off > 3 ? 0.5 : 0)), text: f.dry ? `${pct}% was too little. The tank ran dry and the jet limped home.` : `The fuel you added gave ${extra} s more in the air. ${left > 45 ? `${left} s came back unused, so turns were heavy.` : `Landed with ${left} s left.`}${k.spill ? " The rest watered the grass." : ""}` });
+	rows.push({ who: "engine", mark: mark(e.found ? 4 - e.wrong - (g.took.engine > 14 ? 1 : 0) : 0.4), text: e.found ? `${g.fault.fix.split(/[.!]/)[0]}: found and fixed. Full power all the way.` : g.fault.miss });
+	rows.push({ who: "marshal", mark: mark(sig / 2), text: sig >= 7 ? "Crisp signals. The jet rolled out like a wedding car." : sig >= 4 ? "Good enough signals, with a little extra dancing." : "The jet visited places on the way to the runway." });
+	rows.push({ who: "tower", mark: mark(4 - g.tow.early - (g.tow.react > 2 ? 1.4 : g.tow.react > 1 ? 0.7 : 0)), text: g.quick ? `In the air after ${Math.round(g.clock)} s. The first drone never saw you coming.` : `${Math.round(g.clock)} s to scramble. The drones were awake by then.` });
+	const land = f.landed ? f.landed.q : 0, v = (home ? 0.2 : -1) + f.killed * 0.5 + (f.dodged ? 0.5 : 0) + land * 0.35 + Math.min(0.8, f.lowTime / 25) + (f.under || 0) * 0.15 - f.crashes * 0.7 - f.rounds * 0.3;
+	const bits = [ `${f.killed} of 3 drones` , f.dodged ? "missile fooled" : f.dodged === false ? "missile hit" : "", home ? f.landed.grass ? "landed on the grass" : [ "bumpy landing", "good landing", "butter landing" ][land] : "walked home", f.under ? `${f.under} bridge${f.under > 1 ? "s" : ""} from below` : "" ].filter(Boolean);
+	rows.push({ who: "pilot", mark: mark(v), text: bits.join(", ") + (f.crashes ? `. ${f.crashes} jet${f.crashes > 1 ? "s" : ""} to repaint.` : ".") });
+	const total = rows.reduce((a, r) => a + LETTERS.indexOf(r.mark) * (r.who === "pilot" ? 3 : 1), 0) / 8;
+	return { home, rows, total: mark(total - 0.15), score: Math.round(f.score), secs, left, crashes: f.crashes, killed: f.killed, time: g.total, clock: g.clock, flew: f.flew, lives: LIVES };
+}

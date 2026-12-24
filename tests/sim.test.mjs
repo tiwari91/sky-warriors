@@ -1,0 +1,59 @@
+// Rules, fairness and repeatability. Runs in Node with no browser: npm test
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { DT, Game } from "../js/sim/game.js";
+import { SKILLS, makeBot } from "../js/sim/bot.js";
+import { AT, COURSE, L, at, beside, ground, wrap } from "../js/sim/world.js";
+import { GATES, SPEED } from "../js/sim/flight.js";
+import { SIGNALS, TRUCK } from "../js/sim/base.js";
+import { FAULTS, PILOTS, SAY } from "../js/sim/story.js";
+
+let passed = 0;
+const test = (name, fn) => { try { fn(); passed++; console.log("ok   " + name); } catch (e) { console.log("FAIL " + name + "\n     " + e.message); process.exitCode = 1; } };
+const run = (g, secs, input = {}) => { for (let i = 0; i < secs / DT; i++) { g.step(input); } return g; };
+const until = (g, f, input = () => ({}), secs = 60) => { for (let i = 0; i < secs / DT && !f(g); i++) { g.step(input(g)); } assert.ok(f(g), `never got there (phase ${g.phase})`); return g; };
+const seen = (g, t) => g.events.some(e => e.type === t);
+const play = (kind, seed) => { const g = new Game({ seed }), b = makeBot(kind, seed); for (let t = 0; t < 600 && !g.over; t += DT) { g.step(b(g)); } return g; };
+// A jet in the middle of the valley, ready to test. fuel, pilot and fault can be chosen.
+function air({ seed = 1, s = 1700, fuel = 0.75, pilot = 0, tired = 0, fault = null, day = "quick" } = {}) {
+	const g = new Game({ seed }); g.day = { id: day, need: "sharp" }; g.pilot = PILOTS[pilot]; g.tired = tired; g.fuel = fuel; g.eng.found = !fault; if (fault) { g.fault = FAULTS.find(f => f.id === fault); } g.enter("takeoff");
+	const f = g.fly, p = at(s); Object.assign(f, { x: p.x, z: p.z, y: p.floor + 85, h: p.h, v: 135, s, air: true, flew: 10 }); g.events.length = 0; return g;
+}
+
+test("the same seed and the same keys give the same mission", () => { const a = play("average", 5), b = play("average", 5); assert.deepEqual(a.over, b.over); });
+test("the simulation never uses the machine's own random numbers or the clock", () => { for (const f of readdirSync(new URL("../js/sim/", import.meta.url))) { assert.ok(!/Math\.random|Date\.now|performance/.test(readFileSync(new URL("../js/sim/" + f, import.meta.url), "utf8")), f); } });
+test("the valley is a closed loop with no sharp corners", () => { const n = COURSE.length; for (let i = 0; i < n; i++) { const a = COURSE[i], b = COURSE[(i + 5) % n], turn = Math.abs(wrap(Math.atan2(b.dx, -b.dz) - Math.atan2(a.dx, -a.dz))); assert.ok(turn < 100 / 300, `radius under 300 m at ${Math.round(a.s)}`); } });
+test("the middle of the valley is free: no hill above 45 m over the floor", () => { for (let s = 0; s < L; s += 40) { for (const l of [ -60, 0, 60 ]) { const b = beside(s, l); assert.ok(ground(b.x, b.z) < b.p.floor + 45, `s ${s}`); } } });
+test("runway is flat and the gates hang above the ground", () => { for (let z = -950; z <= 250; z += 25) { assert.ok(Math.abs(ground(0, z)) < 1.4, `z ${z}`); } for (const g of GATES) { const p = at(g.s); assert.ok(g.y - ground(p.x, p.z) > 12, `gate ${g.s}`); } });
+
+test("right key turns right with the right wing down, left key the other way", () => { for (const [ k, sign ] of [ [ "right", 1 ], [ "left", -1 ] ]) { const g = air(), h = g.fly.h, x = g.fly.x; run(g, 0.8, { [k]: true }); assert.ok(Math.sign(wrap(g.fly.h - h)) === sign && Math.sign(g.fly.bank) === sign && g.fly.bank * sign > 0.5, k); assert.ok(Number.isFinite(x)); } });
+test("up climbs, down dives, and letting go levels the jet", () => { const g = air(), y = g.fly.y; run(g, 1, { up: true }); assert.ok(g.fly.y > y + 15); run(g, 0.7, { right: true }); run(g, 2.5); assert.ok(Math.abs(g.fly.bank) < 0.45, `bank ${g.fly.bank}`); const d = air(), z = d.fly.y; run(d, 1, { down: true }); assert.ok(d.fly.y < z - 12); });
+test("hands off for 12 seconds: the jet stays in the valley and does not crash", () => { for (let s = 1000; s < 9000; s += 500) { const g = air({ s }); run(g, 12); assert.equal(g.fly.crashes, 0, `from ${s}`); } });
+test("holding dive over the river does not hit the ground on flat land", () => { const g = air({ s: 1200 }); run(g, 4, { down: true }); assert.equal(g.fly.crashes, 0); assert.ok(g.fly.alt < 40); });
+test("low flying gives more points than high flying", () => { const a = air({ s: 1200 }), b = air({ s: 1200 }); b.fly.y += 120; run(a, 4, { down: true }); run(b, 4, { up: true }); assert.ok(a.fly.score > b.fly.score * 3 + 50); });
+test("W is faster, S is slower", () => { assert.ok(run(air(), 3, { fast: true }).fly.v > SPEED.cruise + 25); assert.ok(run(air(), 3, { slow: true }).fly.v < SPEED.cruise - 25); });
+
+test("more fuel flies longer but turns slower", () => { const a = air({ fuel: 0.4 }), b = air({ fuel: 1 }), ha = a.fly.h; run(a, 1.2, { right: true }); run(b, 1.2, { right: true }); assert.ok(wrap(a.fly.h - ha) > wrap(b.fly.h - ha) * 1.1); assert.ok(b.fly.seconds > a.fly.seconds * 2); });
+test("an empty tank slows the jet but never ends the flight", () => { const g = air({ fuel: 0.4 }); g.fly.seconds = 0.5; run(g, 8, { fast: true }); assert.ok(g.fly.dry && g.fly.crashes === 0 && g.fly.v > 70 && g.fly.v < 110); });
+test("each missed fault shows a lamp, costs something small and never crashes by itself", () => { const v = {}; for (const f of FAULTS) { const g = air({ fault: f.id }); run(g, 12); v[f.id] = g.fly.v; assert.equal(g.fly.crashes, 0, f.id); if (f.id !== "tyre") { assert.equal(g.fly.lamp, f.lamp); } assert.ok(g.fly.v > 95, `${f.id} ${g.fly.v}`); } assert.ok(v.panel < SPEED.cruise - 5); });
+test("a fast-turns pilot turns faster, a sharp shot locks faster, a tired one turns slower", () => { const h = o => { const g = air(o), a = g.fly.h; run(g, 1.2, { right: true }); return wrap(g.fly.h - a); }; assert.ok(h({ pilot: 2 }) > h({ pilot: 0 }) * 1.12); assert.ok(h({ pilot: 0, tired: 0.75 }) < h({ pilot: 0 })); assert.ok(air({ pilot: 1 }).fly.lockTime < air({ pilot: 0 }).fly.lockTime * 0.6); });
+
+test("a locked rocket hits, a rocket without lock does not", () => { const g = air({ s: AT.drones + 10, pilot: 1 }), b = makeBot("careful", 3); until(g, x => x.fly.locked, x => ({ ...b(x), fire: false }), 25); g.step({}); g.step({ fire: true }); until(g, x => x.fly.killed === 1, x => ({ ...b(x), fire: false }), 5); const n = air(); n.step({ fire: true }); run(n, 3); assert.equal(n.fly.killed, 0); assert.equal(n.fly.wasted, 1); });
+const chased = () => { const g = air({ s: AT.missile + 100, day: "quick" }); g.fly.dronesDone = true; return until(g, x => x.fly.missile && x.fly.missile.d < 420, () => ({}), 12); };
+test("missile: turn hard and flares saves you", () => { const g = chased(); run(g, 0.7, { left: true }); g.step({ left: true, flare: true }); run(g, 0.5, { left: true }); assert.equal(g.fly.dodged, true); });
+test("missile: flares without a turn bring it back one more time, doing nothing gets you hit", () => { const g = chased(); g.step({ flare: true }); run(g, 1.2); assert.ok(seen(g, "back") && g.fly.missile && g.fly.crashes === 0); const n = chased(); run(n, 6); assert.equal(n.fly.dodged, false); assert.equal(n.fly.crashes, 1); });
+test("a crash puts you back in the air in 2 s, three times, then the flight ends", () => { const g = air(); for (let i = 1; i <= 3; i++) { g.fly.y = -50; run(g, 0.1); assert.equal(g.fly.crashes, i); run(g, 2.1); assert.equal(g.fly.dead, 0); assert.ok(g.fly.alt > 20); } g.fly.y = -50; run(g, 4); assert.ok(g.over && !g.over.home); });
+test("hands off on the last part still lands the jet", () => { const g = air({ s: L - 2700 }); g.fly.dronesDone = g.fly.missileDone = true; run(g, 60); assert.ok(g.over && g.over.home, "did not land"); assert.equal(g.fly.crashes, 0); });
+
+const to = (phase, seed = 1) => { const b = makeBot("careful", seed), g = new Game({ seed }); return until(g, x => x.phase === phase, b, 90); };
+test("the tanker cannot leave with too little fuel, and too much spills", () => { const g = to("fuel"); g.truck.mode = "fill"; run(g, 0.5, { fire: true }); run(g, 2); assert.equal(g.phase, "fuel"); assert.ok(g.truck.fill < TRUCK.need); run(g, 9, { fire: true }); assert.ok(g.truck.spill > 0 && g.fuel === 1); });
+test("the yak stops the tanker and nobody is hurt", () => { const g = to("fuel"); g.yak.x = g.truck.x; g.yak.z = g.truck.z - 9; g.yak.dir = 0; run(g, 3, { up: true }); assert.ok(g.truck.bumps >= 1); });
+test("fixing the right thing finds the fault, the wrong thing only costs time", () => { const g = to("engine"); const wrong = g.fault.at === 0 ? 1 : 0; g.eng.at = g.eng.x = wrong; g.step({}); g.step({ fire: true }); assert.equal(g.eng.wrong, 1); assert.ok(!g.eng.found); run(g, 2); g.eng.at = g.eng.x = g.fault.at; g.step({ fire: true }); assert.ok(g.eng.found); });
+test("signals: right key on time is perfect, wrong key is a miss", () => { const g = to("marshal"); until(g, x => x.sig.t >= SIGNALS.hit); g.step({ [g.sig.list[0]]: true }); g.step({}); until(g, x => x.sig.t >= SIGNALS.hit); g.step({ [[ "up", "down" ].find(k => k !== g.sig.list[1])]: true }); assert.deepEqual(g.sig.marks, [ 2, 0 ]); });
+test("the tower says no before the checks are done", () => { const g = to("tower"); run(g, 0.3); g.step({ fire: true }); assert.equal(g.phase, "tower"); assert.ok(!g.tow.go && g.tow.early === 1); });
+test("the base goes on by itself when nobody presses a key", () => { const g = new Game({ seed: 4 }); until(g, x => x.phase === "takeoff", () => ({}), 130); assert.ok(g.fuel >= TRUCK.need); });
+test("the next mission is a different day, and faults, tired pilots and signals change", () => { const f = new Set(), t = new Set(), s = new Set(); for (let seed = 1; seed < 40; seed++) { const g = new Game({ seed, avoid: "wind" }); assert.notEqual(g.day.id, "wind"); f.add(g.fault.id); t.add(g.energy.indexOf(0.25)); s.add(g.sig.list.join()); } assert.equal(f.size, 5); assert.equal(t.size, 3); assert.ok(s.size >= 5); });
+test("report card: six people, each with a grade and one line", () => { const r = play("average", 2).over; assert.equal(r.rows.length, 6); for (const q of r.rows) { assert.match(q.mark, /^[SABCD]$/); assert.ok(q.text.length > 8 && !/undefined|NaN/.test(q.text), q.text); } });
+test("lines are short enough to read", () => { for (const l of Object.values(SAY).flat()) { assert.ok(l[1].length <= 72, l[1]); } });
+test("all three pretend players finish, better ones do better, 2 to 5 minutes", () => { const res = Object.keys(SKILLS).map(k => { let home = 0, crashes = 0; for (let s = 1; s <= 12; s++) { const g = play(k, s); assert.ok(g.over, `${k} ${s} stuck`); assert.ok(g.total < 330 && g.total > 100, `${k} ${s} ${g.total}`); home += g.over.home; crashes += g.over.crashes; } return { home, crashes }; }); assert.equal(res[0].home, 12); assert.ok(res[1].home >= 11 && res[2].home >= 6 && res[2].crashes > res[1].crashes); });
+console.log(`${passed} passed`);
