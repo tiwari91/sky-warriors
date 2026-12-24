@@ -18,6 +18,7 @@ export const THEMES = {
 	peaks: { ...DAY, hemi: [ "#b9c9f2", "#d9c4d6", 1.9 ], sun: [ "#ffc58a", 3.7 ], fog: [ "#e6cdd6", 900, 7600 ], tone: "#ffd9cf", far: "#ffdccf" },
 	flood: { ...DAY, hemi: [ "#c6d2e2", "#a39a80", 2.1 ], sun: [ "#ffdfae", 2.5 ], fog: [ "#c3ccd2", 380, 4600 ], tone: "#dfe3e2", far: "#ffffff", cloud: 0.35 },
 	dusk: { ...DAY, hemi: [ "#cfaec6", "#9a7058", 1.8 ], sun: [ "#ffa862", 3.1 ], fog: [ "#e3a070", 420, 5600 ], tone: "#ffb184", far: "#f0ab80", dim: 0.8, rain: "sand" },
+	fog: { ...DAY, hemi: [ "#e2dff0", "#a9b4bd", 2.2 ], sun: [ "#ffd9b8", 2.0 ], fog: [ "#dcd5d3", 50, 800 ], tone: "#ffd9c4", far: "#ffffff", dim: 0.72, cloud: 0.88 },
 	storm: { ...DAY, hemi: [ "#6076ad", "#3b4157", 1.05 ], sun: [ "#a4b6e4", 0.8 ], fog: [ "#18223a", 150, 3600 ], tone: "#141d34", far: "#26344f", dim: 0.1, night: 0, rain: "rain", cloud: 0.72 },
 	pass: { ...DAY, hemi: [ "#cfe0fa", "#a9b6d0", 2.1 ], sun: [ "#ffe2bd", 2.7 ], fog: [ "#cddaec", 260, 4300 ], tone: "#e4eefc", far: "#eef4ff", cold: 1, rain: "snow" }
 };

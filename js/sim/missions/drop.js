@@ -4,7 +4,7 @@ import { clamp } from "../rng.js";
 import { wrap } from "../world.js";
 import { along } from "./common.js";
 
-export const NICE = 12, GOOD = 29;                       // metres from the middle of the roof: perfect, good enough
+export const NICE = 12, GOOD = 33;                       // metres from the middle of the roof: perfect, good enough
 const BOXES = 14, NEED = 6, FALL = 15, SLOW = 0.62, BROKEN = 5;      // boxes under the wings, roofs that must get one, speed on the parachute, how fast a box loses its speed, from this roof on the computer is off
 // One step of a falling box. The parachute stops it, the wind takes it along.
 const sink = (b, wind, dt) => { const k = Math.min(1, SLOW * dt); b.vx += (wind.x - b.vx) * k; b.vz += (wind.z - b.vz) * k; b.vy += (-FALL - b.vy) * Math.min(1, 1.6 * dt); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; };
@@ -13,7 +13,7 @@ export const drop = {
 	start(g) {
 		const f = g.fly, W = g.land.way, r = g.rng; g.boxes = []; g.left = BOXES; g.roofs = g.land.roofs.map(q => ({ ...q, state: 0 })); g.poles = g.land.poles.map(s => ({ s })); g.next = g.roofs[0]; g.served = 0; g.nice = 0; g.wind = { x: 0, z: 0, side: 0 };
 		// The wind turns on the way: from the right, from the left, and strong at the end.
-		const one = r.chance(0.5) ? 1 : -1; g.winds = [ 4 * one, 7 * one, -8 * one, -11.5 * one, 11 * one ].map(v => v * r.range(0.85, 1.1)); g.side = g.winds[0];
+		const one = r.chance(0.5) ? 1 : -1; g.winds = [ 4 * one, 7 * one, -8 * one, -11.5 * one, 11 * one ].map(v => 1.15 * v * r.range(0.85, 1.1)); g.side = g.winds[0];
 		const p = W.at(90); f.x = p.x; f.z = p.z; f.y = 74; f.h = p.h; f.v = 118; g.s = 90; g.lat = 0; g.ring = { x: p.x, y: 0, z: p.z, s: 200, lat: 0 }; g.sayText("ops", "The river took the whole valley. Everybody is on the roofs, and nobody had breakfast.");
 	},
 	spawn(g) { const f = g.fly, W = g.land.way; let s = Math.max(90, g.s - 140); for (const q of g.poles) { if (s > q.s - 260 && s < q.s + 20) { s = q.s + 30; } } const p = W.at(s); f.x = p.x; f.z = p.z; f.y = 80; f.h = p.h; f.v = 118; g.s = s; g.lat = 0; },

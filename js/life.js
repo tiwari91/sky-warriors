@@ -10,7 +10,7 @@ const read = () => { try { return load(localStorage.getItem(SAVE)); } catch { re
 // Which flights give a photo, and what is written under it.
 const AIR = {
 	first: { boom: true, at: 7600, text: () => "First real mission. My hands shook" }, hard: { boom: true, at: 7600, text: c => `The sky over ${PLACES[c.place].name}` }, wing: { at: 3300, text: () => "Two jets, one lunch box" },
-	solo: { on: "under", text: () => "Alone, low, and nobody saw me" }, convert: { on: "burst", text: () => "The lamp still burns. We ate fish for a week" }, fight: { on: "past", text: () => "He shot past me. My heart too" }, refuel: { on: "hook", text: () => "Dinner in the air. No plates" }, drop: { on: "served", text: () => "Fourteen boxes and eleven goats" }, storm: { on: "cars", text: () => "No lamps. So the whole city came" }, guide: { on: "saved", text: () => "Captain Dolly and forty boxes of tea" }, show: { on: "burst", text: () => "The big finish. Somewhere below, Maa" },
+	solo: { on: "under", text: () => "Alone, low, and nobody saw me" }, convert: { on: "burst", text: () => "The lamp still burns. We ate fish for a week" }, fight: { on: "past", text: () => "He shot past me. My heart too" }, patrol: { on: "whale", text: () => "The biggest traffic jam I ever saw" }, refuel: { on: "hook", text: () => "Dinner in the air. No plates" }, drop: { on: "served", text: () => "Fourteen boxes and eleven goats" }, storm: { on: "cars", text: () => "No lamps. So the whole city came" }, guide: { on: "saved", text: () => "Captain Dolly and forty boxes of tea" }, show: { on: "burst", text: () => "The big finish. Somewhere below, Maa" },
 	last: { at: 2700, text: () => "The last flight. I sang up there" }
 };
 export class Life {

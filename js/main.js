@@ -31,14 +31,14 @@ const quietKeys = () => { acc = 0; for (const k in taps) { delete taps[k]; } for
 app.fly = (id, seed2) => {
 	seed = seed2 ?? seed + 1; app.flying = id; app.news = null; const jet = app.own || (CARDS.find(c => c.id === id) || CARDS[0]).jet; ui.clear(); quietKeys();
 	if (id === "valley") { sky.end(); life.weather.set("day"); app.game = new Game({ seed, avoid: app.game.day?.id, jet, air: !app.crew }); app.game.own = !!app.crew; view.reset(app.game); } else { app.game = new Mission({ id, seed, jet }); life.weather.set(MISSIONS[id].theme); sky.begin(app.game); view.jet.seat(marks.helmet.hex); board.paint(marks.smoke); sky.colours(marks.smoke); }
-	sky.tint(marks.paint.hex); app.state = "play"; ui.pause(false);
+	sky.tint(marks.paint.hex); if (id !== "valley" && !app.dark) { sky.warm(app.game); last = performance.now(); } app.state = "play"; ui.pause(false);
 };
 app.openBoard = () => { sky.end(); life.weather.set("day"); app.task = null; app.flying = ""; ui.clear(); ui.pause(false); quietKeys(); app.game = new Game({ seed, jet: app.own || app.jet }); app.game.events.length = 0; view.reset(app.game); sky.tint(marks.paint.hex); app.state = "board"; };
 function kit(what) { sound.event({ type: "move" }); if (what === "jet") { app.own = app.own ? QUICK[QUICK.indexOf(app.own) + 1] || "" : QUICK[0]; } else if (what === "crew") { app.crew = !app.crew; } else { marks.next(what); } if (what === "jet" || what === "paint") { app.game = new Game({ seed, jet: app.own || app.jet }); app.game.events.length = 0; view.reset(app.game); sky.tint(marks.paint.hex); } }
 // The report is ready: write down medal and best result once.
 function landed(g) { if (app.news) { return; } const r = g.over, m = { S: 3, A: 3, B: 2, C: 1 }[r.total] || (r.home ? 1 : 0); app.news = marks.add(app.flying, g.mission ? r : { home: r.home, best: r.score, unit: "points", medal: m }); if (g.mission) { board.result(g, marks, app.news); } }
 // A flight of the career, and the way back to the title.
-app.launch = o => { app.task = o; if (o.mission) { app.game = new Mission({ ...o, id: o.mission }); sky.begin(app.game); board.paint(SMOKES[0]); sky.colours(SMOKES[0]); } else { app.game = new Game(o); view.reset(app.game); } sky.tint("#ffffff"); acc = 0; for (const k in taps) { delete taps[k]; } for (const k in keys) { keys[k] = false; } app.state = "play"; ui.pause(false); };
+app.launch = o => { app.task = o; if (o.mission) { app.game = new Mission({ ...o, id: o.mission }); sky.begin(app.game); board.paint(SMOKES[0]); sky.colours(SMOKES[0]); if (!app.dark) { sky.warm(app.game); last = performance.now(); } } else { app.game = new Game(o); view.reset(app.game); } sky.tint("#ffffff"); acc = 0; for (const k in taps) { delete taps[k]; } for (const k in keys) { keys[k] = false; } app.state = "play"; ui.pause(false); };
 app.home = () => { life.leave(); sky.end(); app.flying = ""; app.task = null; ui.clear(); ui.pause(false); app.game = new Game({ seed, jet: app.jet }); app.game.events.length = 0; view.reset(app.game); app.state = "title"; app.at = 0; app.sure = false; saved = null; };
 let saved = null; const menu = () => { saved ||= { c: life.saved }; const c = saved.c; return c && { first: c.first, call: c.call, age: c.age, rank: RANKS[c.rank].name, done: c.done }; };
 function choose() { if (app.sure) { app.sure = false; life.open(); } else if (app.at === 0) { life.open(life.saved); } else if (app.at === 2) { app.sure = true; } else { app.openBoard(); } }
@@ -78,7 +78,7 @@ app.frame = dt => {
 	if (app.state !== "pause" && g.mission) { sky.update(g, dt, acc / DT); board.update(g, view, dt, input); life.weather.update(dt, g.veil || 0); } else if (app.state !== "pause") { view.update(g, dt, acc / DT, app.state === "title"); if (app.state === "title") { ui.title(app.at, menu(), app.sure); } else { ui.update(g, view, dt, input); } } if (g.task) { life.weather.update(dt, g.fly && g.phase === "takeoff" ? g.fly.veil || 0 : 0); } sound.frame(g, app.state === "play", performance.now() / 1000); if (!app.dark) { view.render(g); if ((g.task || g.life) && app.state === "play") { life.shoot(g, dt); } }
 };
 function loop(now) {
-	requestAnimationFrame(loop); if (app.hold) { return; } const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now(); app.frame(dt); app.frames.push([ now, performance.now() - t0 ]); if (app.frames.length > 20000) { app.frames.length = 0; }
+	requestAnimationFrame(loop); if (app.hold) { return; } const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now); const t0 = performance.now(); app.frame(dt); app.frames.push([ now, performance.now() - t0 ]); if (app.frames.length > 20000) { app.frames.length = 0; }
 }
 if (params.has("go")) { app.state = "play"; app.at = 1; }
 app.frame(0.016); document.getElementById("loading").classList.add("done"); window.__sky = app; requestAnimationFrame(loop);

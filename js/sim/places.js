@@ -112,5 +112,15 @@ function dunes() {
 		const table = smooth(0.56, 0.64, noise2(x / 560 + 21, z / 560 + 8)) * smooth(480, 760, d), tower = smooth(0.74, 0.8, noise2(x / 170 + 3, z / 170)) * smooth(260, 340, d); return wave * (7 + 15 * n) * (1 - table) + 12 * n + table * (120 + 90 * n) + tower * 70 * (1 - table) + 8 * noise2(x / 60, z / 60) * table;
 	}); return { ...f, name: "dunes", way, wide, roof: 330, edge: 1e9 };
 }
-const MAKE = { desert, sea, peaks, pass, city, flood, dunes }, made = {};
+// ---------- Mist: open sea in the morning fog. Low rocks between the harbour ship and the lost boat, and some high needles.
+export const BUOY = { x: -420, z: 760 }, LOST = { x: 880, z: -760 }, PORT = { x: -1050, z: -520 };
+// side: the free water is on this side of the rock. road: where a good light would lie.
+export const REEF = [ [ 370, 14, 56, -1 ], [ 790, -20, 58, 1 ], [ 1210, 18, 60, -1 ], [ 1590, -16, 52, 1 ] ].map(([ u, v, r, side ]) => { const d = Math.hypot(LOST.x - PORT.x, LOST.z - PORT.z), ux = (LOST.x - PORT.x) / d, uz = (LOST.z - PORT.z) / d, at = l => ({ x: PORT.x + ux * u - uz * l, z: PORT.z + uz * u + ux * l }); return { ...at(v), r, road: at(v + side * (r + 56)) }; });
+function mist() {
+	const needles = [ [ -20, 1330, 48, 150 ], [ -440, 1180, 40, 105 ], [ -90, 90, 46, 140 ], [ 290, 330, 58, 185 ], [ 420, -330, 40, 100 ], [ -900, 350, 60, 130 ], [ 1250, -60, 80, 190 ], [ -250, -1250, 90, 210 ], [ 560, -1500, 75, 170 ], [ -1650, -950, 110, 230 ], [ 1500, 900, 100, 220 ], [ -1500, 1000, 120, 240 ], [ 700, 1450, 80, 180 ] ], f = field({ x0: -2600, z0: -2600, cell: 13, nx: 401, nz: 401 }, (x, z) => {
+		const n = noise2(x / 46, z / 46) - 0.5, m = noise2(x / 15, z / 15) - 0.5; let h = -28; for (const q of REEF) { const d = Math.hypot(x - q.x, z - q.z) / q.r + n * 0.5; if (d < 1.4) { h = Math.max(h, -28 + 36 * smooth(1.25, 0.62, d) + 7 * m * smooth(1, 0.6, d) + 9 * smooth(0.45, 0.1, d)); } }
+		for (const [ a, b, r, top ] of needles) { const d = Math.hypot(x - a, z - b) / r + n * 0.4; if (d < 1.6) { h = Math.max(h, -28 + 34 * smooth(1.5, 0.95, d) + top * smooth(1, 0.35, d) + 22 * m * smooth(1, 0.6, d)); } } return h;
+	}, 0); return { ...f, name: "mist", needles, roof: 420, edge: 1900, water: true };
+}
+const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist }, made = {};
 export const place = id => made[id] ||= MAKE[id]();

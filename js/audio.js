@@ -77,6 +77,10 @@ export class Sound {
 			case "served": [ 659, 784, 1047 ].forEach((f, i) => this.tone(i * 0.08, f, f, 0.2, 0.15, "triangle")); this.noise(0, 1.4, 1100, 0.4, 0.16, "bandpass", 1500); break;
 			case "hook": this.tone(0, 1900, 900, 0.05, 0.3, "square"); this.noise(0.05, 0.5, 700, 1.4, 0.35, "bandpass", 260); break; case "sip": for (let i = 0; i < 3; i++) { this.tone(i * 0.16, 190 + i * 40, 330 + i * 40, 0.11, 0.2, "sine"); } break;
 			case "loose": this.tone(0, 500, 1200, 0.07, 0.3, "sine"); this.noise(0, 0.4, 2400, 0.6, 0.3, "bandpass", 900); break; case "tear": this.noise(0, 1.5, 3000, 0.5, 0.5, "bandpass", 900); this.tone(0, 260, 70, 0.4, 0.35, "sawtooth"); break; case "go": this.noise(0, 2.8, 260, 0.5, 0.7, "lowpass", 700); break;
+			case "horn": { [ 98, 123 ].forEach(f => this.tone(0, f, f * 0.97, 1.6, 0.07, "sawtooth")); break; }
+			case "beep2": { const v = 0.05 + e.k * 0.2; [ [ 0, 392 ], [ 0.07, 494 ], [ 0.14, 587 ] ].slice(0, 1 + Math.round(e.k * 2)).forEach(([ at, f ]) => this.tone(at, f, f * 1.01, 0.08, v, "triangle")); if (e.k < 0.6) { this.noise(0, 0.22, 2600, 0.6, 0.16 * (1 - e.k), "bandpass", 1900); } break; }
+			case "crow": for (let i = 0; i < 3; i++) { this.tone(0.1 + i * 0.32, 520, 300, 0.2, 0.3, "sawtooth"); } break; case "light2": this.tone(0, 900, 260, 0.5, 0.18, "sine"); this.noise(0.9, 0.7, 2600, 0.5, 0.2, "bandpass", 900); break; case "follow": this.tone(0, 196, 196, 0.5, 0.3, "sawtooth"); break;
+			case "found": case "saved2": [ 523, 659, 784, 1047 ].forEach((f, i) => this.tone(i * 0.09, f, f, 0.24, 0.16, "triangle")); break; case "whale": this.tone(0, 130, 330, 1.3, 0.3, "sine"); this.tone(1.3, 330, 170, 1.2, 0.3, "sine"); break; case "dive": this.noise(0, 1.4, 900, 0.5, 0.5, "bandpass", 300); break; case "scratch": this.noise(0, 0.8, 420, 0.8, 0.6, "bandpass", 180); break;
 			case "splash": this.noise(0, 0.7, 1500, 0.7, 0.4, "bandpass", 500); break;
 			case "bolt": this.noise(0.35, 2.6, 260, 0.4, 0.9, "lowpass", 45); this.noise(0.5, 0.5, 700, 0.5, 0.35, "lowpass", 90); break;
 			case "veil": this.noise(0, 2.4, 380, 0.7, 0.5, "bandpass", 1300); break;

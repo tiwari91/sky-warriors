@@ -12,11 +12,12 @@ import { escort } from "./missions/escort.js";
 import { storm } from "./missions/storm.js";
 import { drop } from "./missions/drop.js";
 import { refuel } from "./missions/refuel.js";
+import { patrol } from "./missions/patrol.js";
 
-export const MISSIONS = { canyon, swarm, fight, show, escort, storm, drop, refuel };
-export const BOARD = [ "canyon", "fight", "swarm", "show", "escort", "storm", "drop", "refuel" ];                            // only finished missions stand here
+export const MISSIONS = { canyon, swarm, fight, show, escort, storm, drop, refuel, patrol };
+export const BOARD = [ "canyon", "fight", "swarm", "show", "escort", "storm", "drop", "refuel", "patrol" ];                            // only finished missions stand here
 export const MEDALS = [ "", "bronze", "silver", "gold" ];
-const SMALL = new Set([ "say", "beep", "gun", "end", "again" ]);      // not a real event for the player
+const SMALL = new Set([ "say", "beep", "beep2", "gun", "end", "again" ]);      // not a real event for the player
 
 export class Mission {
 	constructor({ id = "canyon", seed = 1, jet = "", life = null } = {}) {
