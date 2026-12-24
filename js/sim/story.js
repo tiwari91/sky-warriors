@@ -4,7 +4,13 @@ export const PILOTS = [
 	{ id: "kavya", name: "Kavya Nair", call: "Carrom", gift: "sharp", good: "Sharp shot", hint: "locks on twice as fast" },
 	{ id: "tenzin", name: "Tenzin Dorje", call: "Jalebi", gift: "turns", good: "Fast turns", hint: "round and round, like his name" }
 ];
+// The two jets. Cheel is the first one: its numbers must stay as they are.
+export const JETS = {
+	cheel: { id: "cheel", name: "Cheel", text: "light delta jet", good: "Turns easily, short take-off", tank: 215, cruise: 135, fast: 190, slow: 88, lift: 62, push: 1, turn: 1, lag: 1, rockets: 7, flares: 3, lock: 1, cone: 0, pump: 1, faults: [ 0, 4, 3, 2, 1 ], stations: [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ] },
+	garuda: { id: "garuda", name: "Garuda", text: "heavy twin-engine jet", good: "Fast, 10 rockets, nozzle turn (E)", tank: 290, cruise: 150, fast: 238, slow: 92, lift: 76, push: 0.72, turn: 0.86, lag: 0.82, rockets: 10, flares: 4, lock: 0.7, cone: 0.03, pump: 0.78, nozzle: true, back: true, stations: [ "Left engine", "Right engine", "Side panel", "Wheel", "Air intake", "Nose probe" ] }
+};
 export const CREW = {
+	wso: { name: "Ira Menon", job: "Weapons officer" },
 	ops: { name: "Meera Sethi", job: "Operations officer" },
 	fuel: { name: "Balbir Gill", job: "Fuel truck driver" },
 	engine: { name: "Iqbal Ansari", job: "Engine technician" },
@@ -17,7 +23,6 @@ export const DAYS = [
 	{ id: "quick", need: "sharp", text: "The drones are quick today" },
 	{ id: "missile", need: "turns", text: "The drones carry fast missiles" }
 ];
-export const STATIONS = [ "Oil", "Side panel", "Wheel", "Air intake", "Nose probe" ];
 export const FAULTS = [
 	{ id: "oil", at: 0, lamp: "OIL", fix: "Oil was low. One litre, and one for luck.", miss: "The oil was low, so the engine ran hot and slow." },
 	{ id: "cover", at: 4, lamp: "SPEED", fix: "Cover still on the nose! It even says REMOVE.", miss: "A cover stayed on the nose, so the speed dial was blind." },
@@ -60,6 +65,10 @@ export const SAY = {
 	plane: [ [ "tower", "Transport plane coming in. Go now, or wait?" ] ],
 	busy: [ [ "tower", "No! One runway, one plane." ] ],
 	risky: [ [ "tower", "Now? ...Now. Hold on tight!" ] ],
+	seat: [ [ "wso", "Back seat ready. I see everything. Also your snacks." ], [ "wso", "Two engines, two people. One of us is always right." ] ],
+	seeL: [ [ "wso", "Drone, left! Come left." ], [ "wso", "Ten o'clock. The other left. Good." ] ], seeR: [ [ "wso", "Drone, right! Come right." ], [ "wso", "Two o'clock, and it looks nervous." ] ], seeC: [ [ "wso", "Straight ahead. I am helping the lock." ] ],
+	hidden: [ [ "wso", "Behind the rocks. Stay in the middle." ] ], locked: [ [ "wso", "Locked! Fire, fire!" ], [ "wso", "Got it. Now, please!" ] ], six: [ [ "wso", "Missile, six o'clock! Turn!" ] ], near: [ [ "wso", "Now! Flares, flares!" ] ],
+	nozzle: [ [ "wso", "Oof! My lunch turned later than we did." ], [ "wso", "Warn me before you do that!" ] ],
 	hit: [ [ "pilot", "One less mosquito!" ], [ "pilot", "Got it! Straight in the pocket." ], [ "tower", "Beautiful! The canteen is clapping." ] ],
 	fled: [ [ "tower", "It ran away. Coward with batteries." ] ],
 	missile: [ [ "tower", "Missile behind you! Turn hard, then flares!" ] ],

@@ -11,6 +11,7 @@ export const CAST = {
 	arjun: { ...suit, h: 1.76, skin: "#9a6442", hair: "#1a1310", shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", glove: "#8d9176", style: "short", kit: "pilot", tag: "A. RAWAT", call: "THERMOS", patch: "flask", helmet: "#ef8a2c" },
 	kavya: { ...suit, h: 1.66, skin: "#8c5a3a", hair: "#17110f", shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", glove: "#8d9176", style: "pony", locks: true, kit: "pilot", tag: "K. NAIR", call: "CARROM", patch: "striker", helmet: "#1fa39a" },
 	tenzin: { ...suit, h: 1.7, skin: "#c08a60", hair: "#17110f", shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", glove: "#8d9176", style: "short", kit: "pilot", tag: "T. DORJE", call: "JALEBI", patch: "jalebi", helmet: "#c8372d" },
+	wso: { ...suit, h: 1.68, skin: "#a87450", hair: "#1c1411", shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", glove: "#8d9176", style: "bun", locks: true, kit: "pilot", tag: "I. MENON", call: "RADAR", patch: "radar", helmet: "#e8c33a" },
 	fuel: { ...crew, h: 1.76, skin: "#a9714b", hair: "#2a1c16", shirt: "#3c5876", shorts: "#3c5876", vest2: ORANGE, style: "turban", kit: "crew", neckEars: true, tag: "FUEL" },
 	engine: { ...crew, h: 1.7, skin: "#94603f", hair: "#8f8b86", shirt: "#31475f", shorts: "#31475f", glove: "", style: "uncle", kit: "crew", ears: "#e0b02a", belt: true, tag: "ENGINE" },
 	marshal: { ...crew, h: 1.72, skin: "#b57d55", hair: "#17110f", shirt: "#26354e", shorts: "#26354e", glove: ORANGE, style: "short", kit: "crew", ears: ORANGE, tag: "MARSHAL" },
@@ -24,9 +25,10 @@ function picture(key, w, h, draw) { if (!cache.has(key)) { cache.set(key, new TH
 const round = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 function patchArt(g, kind, w) {
 	const c = w / 2, disc = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); };
-	disc(c - 2, "#fff4dc"); disc(c - 14, { flask: "#ef8a2c", striker: "#1a7f79", jalebi: "#8f2a24", kite: "#1d5a70" }[kind]);
+	disc(c - 2, "#fff4dc"); disc(c - 14, { flask: "#ef8a2c", striker: "#1a7f79", jalebi: "#8f2a24", radar: "#2b4a38", kite: "#1d5a70" }[kind]);
 	if (kind === "flask") { round(g, c - 26, c - 48, 52, 104, 14, "#fff4dc"); round(g, c - 18, c - 70, 36, 26, 6, "#c8372d"); round(g, c - 26, c - 12, 52, 22, 0, "#1d5a70"); g.strokeStyle = "#fff4dc"; g.lineWidth = 9; g.beginPath(); g.arc(c + 30, c - 6, 22, -1.4, 1.4); g.stroke(); }
 	if (kind === "striker") { for (const [ x, y, r, k ] of [ [ -34, 26, 27, "#f7d04a" ], [ 36, -30, 20, "#c8372d" ], [ 32, 34, 20, "#23180f" ], [ -30, -36, 20, "#fff4dc" ] ]) { g.fillStyle = k; g.beginPath(); g.arc(c + x, c + y, r, 0, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 4; g.beginPath(); g.arc(c + x, c + y, r * 0.6, 0, 7); g.stroke(); } }
+	if (kind === "radar") { g.strokeStyle = "#e8c33a"; g.lineWidth = 6; for (const r of [ 24, 48, 72 ]) { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); } g.fillStyle = "rgba(232,195,58,.55)"; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 76, -1.4, -0.6); g.fill(); g.fillStyle = "#ff6a4a"; g.beginPath(); g.arc(c + 30, c - 44, 11, 0, 7); g.fill(); }
 	if (kind === "jalebi") { g.strokeStyle = "#ffa92a"; g.lineWidth = 15; g.lineCap = "round"; g.beginPath(); for (let a = 0; a < 17; a += 0.15) { const r = 6 + a * 3.9; g.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } g.stroke(); }
 	if (kind === "kite") { g.fillStyle = "#ef8a2c"; g.beginPath(); g.moveTo(c, c - 66); g.lineTo(c + 46, c - 8); g.lineTo(c, c + 50); g.lineTo(c - 46, c - 8); g.fill(); g.strokeStyle = "#fff4dc"; g.lineWidth = 6; g.beginPath(); g.moveTo(c, c - 66); g.lineTo(c, c + 50); g.moveTo(c - 46, c - 8); g.lineTo(c + 46, c - 8); g.moveTo(c, c + 50); g.quadraticCurveTo(c + 30, c + 64, c + 6, c + 90); g.stroke(); }
 }

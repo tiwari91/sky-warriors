@@ -14,16 +14,16 @@ export const KINDS = { steady: "flies straight", weaver: "zigzags", diver: "hide
 export function sees(a, b) { for (let i = 1; i < 12; i++) { const u = i / 12; if (ground(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) > a.y + (b.y - a.y) * u) { return false; } } return true; }
 
 export function startFlight(g) {
-	const p = g.pilot, tired = g.tired, fault = g.eng.found ? "" : g.fault.id;
+	const p = g.pilot, J = g.jet, tired = g.tired, fault = g.eng.found ? "" : g.fault.id;
 	g.fly = {
 		x: 0, y: GEAR, z: RUNWAY.start, h: 0, bank: 0, pitch: 0, v: 0, thrust: 0, s: 0, lat: 0, air: false, wheels: 1, t: 0,
-		fault, lamp: "", cough: 0, seconds: g.fuel * TANK, flew: 0, dry: false,
-		turn: (p.gift === "turns" ? 1.32 : 1) * (1 - 0.14 * tired), lag: 1 - 0.32 * tired, lockTime: (p.gift === "sharp" ? 0.75 : 1.5) * (1 + 0.3 * tired), cone: p.gift === "sharp" ? 0.25 : 0.18,
+		fault, lamp: "", cough: 0, seconds: g.fuel * J.tank, vector: 0, vectorCool: 0, vectors: 0, calls: 6, flew: 0, dry: false,
+		turn: (p.gift === "turns" ? 1.32 : 1) * (1 - 0.14 * tired) * J.turn, lag: (1 - 0.32 * tired) * J.lag, lockTime: (p.gift === "sharp" ? 0.75 : 1.5) * (1 + 0.3 * tired) * J.lock, cone: (p.gift === "sharp" ? 0.25 : 0.18) + J.cone,
 		wind: (g.day.id === "wind" ? 1 : 0.18) * (p.gift === "steady" ? 0.25 : 1), nap: 0, napAt: tired > 0.6 ? 24 : 1e9,
 		score: 0, low: 0, lowTime: 0, best: 0, crashes: 0, dead: 0, deadWhy: "",
 		drones: [], drone: null, shots: [], wasted: 0, killed: 0, fled: 0, cool: 0, lock: 0, locked: false, dronesDone: false, wait: 1,
-		rockets: ROCKETS, order: [ "steady", ...(g.rng.chance(0.5) ? [ "weaver", "diver" ] : [ "diver", "weaver" ]) ], rough: g.tow && g.tow.bad === "wind", white: g.tow && g.tow.bad === "cloud" ? 5 : 0, slips: 0,
-		missile: null, missileDone: false, flares: 3, flare: 0, hard: 0, dodged: null, hits: 0,
+		rockets: J.rockets, order: [ "steady", ...(g.rng.chance(0.5) ? [ "weaver", "diver" ] : [ "diver", "weaver" ]) ], rough: g.tow && g.tow.bad === "wind", white: g.tow && g.tow.bad === "cloud" ? 5 : 0, slips: 0,
+		missile: null, missileDone: false, flares: J.flares, flare: 0, hard: 0, dodged: null, hits: 0,
 		gates: GATES.map(() => 0), bridges: 0, home: false, landed: null, roll: 0, rounds: 0, mach: false, quiet: 0
 	};
 }
@@ -92,7 +92,7 @@ function drones(g, f, dt) {
 function missile(g, f, dt, hit) {
 	if (!f.missile && !f.missileDone && ((f.dronesDone && f.s > AT.drones + 900) || f.s > AT.missile)) {
 		f.quiet += dt;
-		if (f.quiet > 2) { f.missile = { d: 1050, back: 0, t: 0, x: 0, y: 0, z: 0 }; f.dronesDone = true; g.emit("missile"); g.say("missile"); }
+		if (f.quiet > 2) { f.missile = { d: 1050, back: 0, t: 0, x: 0, y: 0, z: 0 }; f.dronesDone = true; g.emit("missile"); g.say(g.jet.back ? "six" : "missile"); }
 	}
 	const m = f.missile; if (!m) { return; }
 	m.t += dt; f.flare = Math.max(0, f.flare - dt);
@@ -110,10 +110,20 @@ function missile(g, f, dt, hit) {
 	if (m.d < 12) { f.missile = null; f.missileDone = true; f.dodged = false; f.hits++; g.emit("struck"); crash(g, "missile"); }
 }
 
+// The weapons officer in the back seat calls what the pilot cannot see yet.
+function backSeat(g, f, dt) {
+	f.calls -= dt; const d = f.drone, m = f.missile;
+	if (!f.seated && f.flew > 5) { f.seated = true; g.say("seat"); f.calls = 5; }
+	if (m && !f.saidNear && m.d < 520) { f.saidNear = true; g.say("near"); f.calls = 3; }
+	if (f.calls > 0 || !d || d.shot) { return; }
+	const to = wrap(Math.atan2(d.x - f.x, -(d.z - f.z)) - f.h), key = f.locked ? "locked" : d.hide && !d.seen ? "hidden" : to < -0.22 ? "seeL" : to > 0.22 ? "seeR" : d.dist < 560 && f.lock > 0.15 ? "seeC" : "";
+	if (key && key !== d.said) { d.said = key; g.say(key); f.calls = key === "locked" ? 1.5 : 2.6; }
+}
+
 export function stepFlight(g, dt, hit, input) {
-	const f = g.fly; f.t += dt;
+	const f = g.fly, J = g.jet; f.t += dt; f.braking = !!input.slow;
 	if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0) { f.dead = 0; respawn(g); } return; }
-	const heavy = 1.14 - 0.3 * f.seconds / TANK;
+	const heavy = 1.14 - 0.3 * f.seconds / J.tank;
 	const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0), climb = (input.up ? 1 : 0) - (input.down ? 1 : 0);
 	// Faults and an empty tank take power away. They never take the jet away.
 	const flying = f.air ? f.flew : 0;
@@ -127,10 +137,10 @@ export function stepFlight(g, dt, hit, input) {
 	if (!f.air && !f.landed) {
 		// On the runway: full power, then pull up.
 		f.thrust += ((input.fast || f.t > 4 ? 1 : 0.12) - f.thrust) * Math.min(1, 3 * dt);
-		f.v += f.thrust * 19 * (1.25 - 0.4 * g.fuel) * (f.fault === "tyre" ? 0.8 : 1) * power * dt; f.z -= f.v * dt; f.x = clamp(f.x + turn * f.v * 0.08 * dt, -16, 16);
-		f.pitch += ((climb > 0 && f.v > SPEED.lift - 8 ? 0.13 : 0) - f.pitch) * Math.min(1, 4 * dt);
-		if (f.v > SPEED.lift && !f.ready) { f.ready = true; g.emit("ready"); }
-		if ((f.v > SPEED.lift && climb > 0) || f.z < -640) { f.air = true; f.pitch = 0.16; g.emit("lift"); g.say("up"); }
+		f.v += f.thrust * 19 * J.push * (1.25 - 0.4 * g.fuel) * (f.fault === "tyre" ? 0.8 : 1) * power * dt; f.z -= f.v * dt; f.x = clamp(f.x + turn * f.v * 0.08 * dt, -16, 16);
+		f.pitch += ((climb > 0 && f.v > J.lift - 8 ? 0.13 : 0) - f.pitch) * Math.min(1, 4 * dt);
+		if (f.v > J.lift && !f.ready) { f.ready = true; g.emit("ready"); }
+		if ((f.v > J.lift && climb > 0) || f.z < -640) { f.air = true; f.pitch = 0.16; g.emit("lift"); g.say("up"); }
 		return;
 	}
 	if (f.landed) {
@@ -149,13 +159,13 @@ export function stepFlight(g, dt, hit, input) {
 	f.nap = Math.max(0, f.nap - dt); if (f.flew > f.napAt && !f.missile) { f.nap = 1.1; f.napAt += 38; g.emit("yawn"); }
 
 	// Speed.
-	const boost = input.fast && !f.dry && !f.home, burn = f.v / SPEED.cruise * (boost ? 1.35 : 1);
+	const boost = input.fast && !f.dry && !f.home, burn = f.v / J.cruise * (boost ? 1.35 : 1);
 	f.seconds -= burn * dt; if (f.seconds <= 0) { f.seconds = 0; if (!f.dry) { f.dry = true; g.emit("dry"); g.say("dry"); } }
-	let want = boost ? SPEED.fast : input.slow ? SPEED.slow : SPEED.cruise;
-	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, (input.slow ? 86 : 104) * k + (input.slow ? 100 : 135) * (1 - k)); }
+	let want = boost ? J.fast : input.slow ? J.slow : J.cruise;
+	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, (input.slow ? 86 : 104) * k + (input.slow ? 100 : J.cruise) * (1 - k)); }
 	want = want * power - Math.sin(f.pitch) * 40;
 	f.v += clamp(want - f.v, -(input.slow ? 46 : 26) * dt, (boost ? 34 : 24) * dt); f.thrust += ((boost ? 1 : 0.55 * power) - f.thrust) * Math.min(1, 4 * dt);
-	if (f.v > 178 && !f.mach) { f.mach = true; g.emit("mach"); } else if (f.v < 150) { f.mach = false; }
+	if (f.v > (J.nozzle ? 205 : 178) && !f.mach) { f.mach = true; g.emit("mach"); } else if (f.v < 150) { f.mach = false; }
 
 	// Turning. Help towards the middle of the valley gets stronger near the walls.
 	const agile = f.turn * heavy, bankWant = turn * 1.12 * Math.min(1.1, agile);
@@ -171,6 +181,9 @@ export function stepFlight(g, dt, hit, input) {
 	f.bank += (bankWant + help * 1.3 + gust * 0.05 - f.bank) * ease;
 	const quickSlow = Math.sqrt(135 / Math.max(70, f.v));
 	f.h = wrap(f.h + (Math.sin(clamp(f.bank, -1.35, 1.35)) * 0.6 * agile * quickSlow * (turn && !into ? 1 + 0.5 * wall : 1) + help * 0.42 + shake * 0.35) * dt);
+
+	// Garuda only: the moving nozzles swing the nose round for a moment. It costs a lot of speed.
+	if (J.nozzle) { f.vectorCool = Math.max(0, f.vectorCool - dt); if (hit.nozzle && turn && f.vectorCool === 0 && f.v > 105 && !f.home) { f.vector = 0.75; f.vectorDir = turn; f.vectorCool = 5; f.vectors++; g.emit("nozzle"); if (f.vectors < 3) { g.say("nozzle"); } } if (f.vector > 0) { f.vector -= dt; f.h = wrap(f.h + f.vectorDir * 1.05 * dt); f.v = Math.max(82, f.v - 72 * dt); f.bank += (f.vectorDir * 1.25 - f.bank) * Math.min(1, 6 * dt); } backSeat(g, f, dt); }
 
 	// Up and down. Nose lifts by itself when the ground comes near.
 	const look = Math.max(ground(f.x + Math.sin(f.h) * f.v * 0.7, f.z - Math.cos(f.h) * f.v * 0.7), ground(f.x + Math.sin(f.h) * f.v * 1.5, f.z - Math.cos(f.h) * f.v * 1.5) - 14, here), room = f.y - look;
@@ -188,6 +201,8 @@ export function stepFlight(g, dt, hit, input) {
 	}
 	f.pitch += (pitchWant - f.pitch) * (1 - Math.exp(-dt * 3.6 * f.lag));
 
+	// Warning for the screen and the radio: rock in the way about two seconds ahead.
+	f.look = (f.look || 0) - dt; if (f.look <= 0) { f.look = 0.1; let hit2 = false; if (!f.home) { for (const u of [ 0.9, 1.5, 2.1 ]) { const w = Math.sin(clamp(f.bank, -1.35, 1.35)) * 0.6 * f.turn * u / 2; if (ground(f.x + Math.sin(f.h + w) * f.v * u, f.z - Math.cos(f.h + w) * f.v * u) > f.y + Math.sin(f.pitch) * f.v * u + 2) { hit2 = true; } } } f.rockT = hit2 ? (f.rockT || 0) + 0.1 : 0; const on = f.rockT > 0.15; if (on && !f.rock) { g.emit("rock"); } f.rock = on; }
 	const n = nose(f);
 	f.x += (n.x * f.v + Math.cos(f.h) * gust * 3.2) * dt; f.z += (n.z * f.v + Math.sin(f.h) * gust * 3.2) * dt; f.y += (n.y * f.v + gust * Math.sin(f.t * 1.7) * 1.2) * dt;
 

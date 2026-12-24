@@ -36,7 +36,7 @@ function decide(g, r, k, plan, press) {
 	} else if (g.phase === "engine") {
 		if (plan.wait > 0) { return; } plan.wait = 0.55 + k.late; const e = g.eng; if (Math.abs(e.x - e.at) > 0.3) { plan.wait = 0.1; return; }
 		plan.dir ??= 1; if (g.fault.at === e.at ? r.chance(k.look) : r.chance(k.slip * 0.4)) { press("fire"); return; }
-		if (e.at === 4) { plan.dir = -1; } if (e.at === 0) { plan.dir = 1; } press(plan.dir > 0 ? "right" : "left");
+		if (e.at === g.jet.stations.length - 1) { plan.dir = -1; } if (e.at === 0) { plan.dir = 1; } press(plan.dir > 0 ? "right" : "left");
 	} else if (g.phase === "marshal") {
 		const m = g.sig; if (m.done) { return; } if (plan.i !== m.i) { plan.i = m.i; plan.at = SIGNALS.hit + r.gauss() * k.timing; plan.key = r.chance(k.slip * 0.7) ? r.pick([ "left", "right", "up", "down" ]) : m.list[m.i]; }
 		if (m.t >= plan.at) { press(plan.key); }
@@ -45,7 +45,7 @@ function decide(g, r, k, plan, press) {
 function value(g, i) { return (PILOTS[i].gift === g.day.need ? 1 : 0) + g.energy[i] * 0.9; }
 function fly(g, r, k, plan, press) {
 	const f = g.fly, o = {}; if (f.dead > 0 || f.landed) { return { slow: true }; }
-	if (!f.air) { return { fast: true, up: f.v > 66 }; }
+	if (!f.air) { return { fast: true, up: f.v > g.jet.lift + 4 }; }
 	plan.n = (plan.n || 0) * 0.9 + r.gauss() * k.noise * 0.35; if (r.chance(k.slip * 0.03)) { plan.lapse = 0.5 + k.slip * 3; plan.key = r.pick([ "left", "right", "down", "none" ]); }
 	if ((plan.lapse = (plan.lapse || 0) - 0.1) > 0) { return { [plan.key]: true, fast: true }; }
 	const p = at(f.s), to = beside(f.s + f.v * 1.8, 0); let aim = wrap(Math.atan2(to.x - f.x, -(to.z - f.z)) - f.h) + plan.n, y = p.floor + k.low + 12;

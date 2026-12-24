@@ -18,7 +18,14 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 | SPACE | choose, pump, fix, clear for take-off | fire when the drone is locked |
 | W or Shift / S | | faster / slower |
 | F | | flares |
+| E | | nozzle turn, Garuda only |
 | P, R, M | pause, start again, sound | the same |
+
+## Two jets
+
+Choose with the arrow keys on the first screen. Cheel is a light delta jet that turns easily. Garuda is a heavy twin-engine jet: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed.
+
+The size of the Garuda follows the published size of a real heavy fighter. The mesh, the paint and the marks are our own.
 
 ## What the crew changes
 

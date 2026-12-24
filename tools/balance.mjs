@@ -1,11 +1,11 @@
 // Three pretend players, many missions: who comes home, how long it takes, which grades they get.
 import { DT, Game } from "../js/sim/game.js";
 import { makeBot } from "../js/sim/bot.js";
-const n = Number(process.argv[2] || 60), avg = l => l.reduce((a, b) => a + b, 0) / l.length;
+const n = Number(process.argv[2] || 60), jet = process.argv[3] || "cheel", avg = l => l.reduce((a, b) => a + b, 0) / l.length;
 for (const kind of [ "careful", "average", "careless" ]) {
 	const all = [], why = {};
 	for (let seed = 1; seed <= n; seed++) {
-		const g = new Game({ seed }), bot = makeBot(kind, seed); let t = 0;
+		const g = new Game({ seed, jet }), bot = makeBot(kind, seed); let t = 0;
 		for (; t < 600 && !g.over; t += DT) { g.step(bot(g)); for (const e of g.events) { if (e.type === "crash") { const k = e.why + (e.why === "ground" ? "@" + Math.floor(g.fly.s / 1000) : ""); why[k] = (why[k] || 0) + 1; } } g.events.length = 0; }
 		if (!g.over) { console.log("stuck", kind, seed, g.phase, g.fly?.s); continue; } all.push({ ...g.over, g });
 	}

@@ -1,10 +1,10 @@
 // Everything flat on the screen: job names, keys, gauges, radio lines and the report card.
-import { CREW, FAULTS, PILOTS, STATIONS } from "./sim/story.js";
+import { CREW, FAULTS, JETS, PILOTS } from "./sim/story.js";
 import { SIGNALS, TIME, TRUCK, clearNow } from "./sim/base.js";
 import { BASE } from "./sim/game.js";
-import { GATES, KINDS, LIVES, ROCKETS, TANK } from "./sim/flight.js";
+import { GATES, KINDS, LIVES } from "./sim/flight.js";
 
-const COLOUR = { ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
+const COLOUR = { wso: "#a07d10", ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
 const k = (s, on) => `<kbd${on ? " class=\"down\"" : ""}>${s}</kbd>`, el = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
 const heat = v => v > 0.8 ? "#4fc57f" : v > 0.5 ? "#f7b32b" : "#e2543c";
 
@@ -13,9 +13,9 @@ export class UI {
 	// Make a part once, then only touch it when its text changes.
 	part(name, html, cls = name, parent = this.root) { let p = this.parts[name]; if (html === null) { if (p) { p.hidden = true; } this.cache[name] = null; return null; } if (!p) { p = this.parts[name] = el("div", cls, parent); } p.hidden = false; if (p.className !== cls) { p.className = cls; } if (this.cache[name] !== html) { p.innerHTML = html; this.cache[name] = html; } return p; }
 	clear(...keep) { for (const n in this.parts) { if (!keep.includes(n)) { this.part(n, null); } } }
-	say(who, text, pilot) { const c = who === "pilot" ? { name: pilot ? pilot.call : "Pilot" } : CREW[who]; this.radio = `<b style="background:${COLOUR[who]}">${c.name}</b><span>${text}</span>`; this.radioLeft = Math.max(2.4, 1.2 + text.length * 0.05); }
+	say(who, text, pilot) { const c = who === "wso" ? { name: "Ira" } : who === "pilot" ? { name: pilot ? pilot.call : "Pilot" } : CREW[who]; this.radio = `<b style="background:${COLOUR[who]}">${c.name}</b><span>${text}</span>`; this.radioLeft = Math.max(2.4, 1.2 + text.length * 0.05); }
 	shout(text, small = "", bad = false, secs = 1.5) { this.shoutHtml = `${text}${small ? `<small>${small}</small>` : ""}`; this.shoutBad = bad; this.shoutLeft = secs; this.cache.shout = null; }
-	title() { this.clear(); this.part("title", `<div class="logo">Sky Warriors<span>Himalaya</span></div><p>Three drones are in the valley. Get the jet ready with your own hands, then fly it.</p><div class="go">${k("SPACE")} Answer the alarm</div><small>Headphones help. Keys appear when you need them. &nbsp; M sound &nbsp; P pause</small>`); }
+	title(jet = "cheel") { this.clear(); const cards = Object.values(JETS).map(j => `<div class="jcard${j.id === jet ? " on" : ""}"><b>${j.name}</b><i>${j.text}</i><small>${j.good}</small></div>`).join(""); this.part("title", `<div class="logo">Sky Warriors<span>Himalaya</span></div><p>Three drones are in the valley. Get the jet ready with your own hands, then fly it.</p><div class="jets">${k(ARROW.left)}${cards}${k(ARROW.right)}</div><div class="go">${k("SPACE")} Answer the alarm</div><small>Headphones help. Keys appear when you need them. &nbsp; M sound &nbsp; P pause</small>`); }
 	pause(on) { this.part("pause", on ? `<div>Chai break<small>${k("P")} continue &nbsp; ${k("R")} start again</small></div>` : null); }
 
 	update(g, view, dt, input) {
@@ -34,7 +34,7 @@ export class UI {
 		if (ph === "marshal" && !q) { h = "<span class=\"hot\">Press the arrow when the ring closes</span>"; }
 		if (ph === "tower" && !g.tow.go) { h = !g.tow.green ? "<span>Checking the lists</span>" : g.tow.ok ? `<span class="hot">${k("SPACE", i.fire)} launch now!</span>` : `<span>${{ wind: "Strong gusts. Wait for green, or risk it", cloud: "Cloud in the way. Wait for green, or risk it", plane: "Runway is busy. Wait for green" }[g.tow.kind]}</span>`; }
 		if (ph === "takeoff") {
-			const f = g.fly; if (f.dead > 0 || f.landed) { h = f.landed && f.v > 3 ? `<span>${k("S", i.slow)} brake</span>` : null; } else if (!f.air) { h = f.ready ? `<span class="hot">${k(ARROW.up, i.up)} pull up!</span>` : `<span class="hot">Hold ${k("W", i.fast)} full power</span>`; } else if (f.missile) { h = null; } else if (f.home) { h = f.s > this.homeAt - 900 ? `<span>Hold ${k(ARROW.up, i.up)} just above the runway for a soft landing</span>` : `<span>Fly through the gates</span><span>${k("S", i.slow)} slower</span>`; } else if (f.drone) { h = f.locked ? `<span class="hot">${k("SPACE", i.fire)} fire!</span>` : `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)}${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} ${f.drone.hide ? "stay in the middle, it will come back" : "keep the drone in the circle"}</span>`; } else if (f.flew < 14) { h = `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)} turn</span><span>${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} climb, dive</span><span>${k("W", i.fast)} faster</span><span>${k("S", i.slow)} slower</span>`; }
+			const f = g.fly; if (f.dead > 0 || f.landed) { h = f.landed && f.v > 3 ? `<span>${k("S", i.slow)} brake</span>` : null; } else if (!f.air) { h = f.ready ? `<span class="hot">${k(ARROW.up, i.up)} pull up!</span>` : `<span class="hot">Hold ${k("W", i.fast)} full power</span>`; } else if (f.missile) { h = null; } else if (f.home) { h = f.s > this.homeAt - 900 ? `<span>Hold ${k(ARROW.up, i.up)} just above the runway for a soft landing</span>` : `<span>Fly through the gates</span><span>${k("S", i.slow)} slower</span>`; } else if (f.drone) { h = f.locked ? `<span class="hot">${k("SPACE", i.fire)} fire!</span>` : `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)}${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} ${f.drone.hide ? "stay in the middle, it will come back" : "keep the drone in the circle"}</span>`; } else if (f.flew < 14) { h = `<span>${k(ARROW.left, i.left)}${k(ARROW.right, i.right)} turn</span><span>${k(ARROW.up, i.up)}${k(ARROW.down, i.down)} climb, dive</span><span>${k("W", i.fast)} faster</span><span>${k("S", i.slow)} slower</span>`; } else if (g.jet.nozzle && f.flew < 24) { h = `<span class="hot">${k(ARROW.left)} or ${k(ARROW.right)} + ${k("E", i.nozzle)} nozzle turn</span><span>very sharp, costs speed</span>`; }
 		}
 		this.part("keys", h);
 	}
@@ -45,14 +45,14 @@ export class UI {
 		[ ...p.children ].forEach((c, i) => { const q = view.pilots[i].root.position, s = view.project(q.x, -0.1, 11.4); c.style.left = `${s.x}px`; c.style.top = `${Math.min(s.y, innerHeight - 278)}px`; });
 	}
 	fuel(g, ph) {
-		const t = g.truck, show = ph === "fuel" && t.mode !== "drive", secs = Math.round(t.fill * TANK);
+		const t = g.truck, show = ph === "fuel" && t.mode !== "drive", secs = Math.round(t.fill * g.jet.tank);
 		this.part("tank", show ? `<i style="height:${t.fill * 100}%"></i><u style="bottom:${TRUCK.bandLo * 100}%;height:${(TRUCK.bandHi - TRUCK.bandLo) * 100}%"></u><b>${Math.round(t.fill * 100)}%</b>` : null);
 		const y = v => `${23 + 49 * (1 - v)}vh`, a = this.part("tn1", show ? "one mission" : null, "tnote g"), b = this.part("tn2", show ? "longer flight, slower turns" : null, "tnote"), c = this.part("tn3", show ? `${secs} s in the air` : null, "tnote"); if (a) { a.style.top = y(0.76); b.style.top = y(0.97); c.style.top = y(Math.min(0.55, t.fill)); }
 	}
 	engine(g, ph) {
-		const e = g.eng, show = ph === "engine"; this.part("stops", show ? STATIONS.map((s, i) => `<div class="${e.at === i ? "on" : ""}${e.seen & 1 << i ? " seen" : ""}">${s}</div>`).join("") : null);
+		const e = g.eng, show = ph === "engine"; this.part("stops", show ? g.jet.stations.map((s, i) => `<div class="${e.at === i ? "on" : ""}${e.seen & 1 << i ? " seen" : ""}">${s}</div>`).join("") : null);
 		this.part("look", show && !g.queue ? `<div class="bar"><i style="width:${Math.max(0, 100 - g.t / TIME.engine * 100).toFixed(1)}%;background:${heat(1 - g.t / TIME.engine)}"></i></div>` : null);
-		const lo = g.fault.id === "oil" && !e.found, y = lo ? 206 : 118; this.part("dip", show && Math.abs(e.x) < 0.4 ? `Oil stick<svg width="120" height="262" viewBox="0 0 120 262"><circle cx="46" cy="18" r="13" fill="none" stroke="#f7b32b" stroke-width="7"/><rect x="39" y="30" width="14" height="222" rx="6" fill="#c9d2d6"/><rect x="39" y="${y}" width="14" height="${252 - y}" rx="6" fill="#6b3b12"/><rect x="33" y="92" width="26" height="4" fill="#fff4dc"/><rect x="33" y="172" width="26" height="4" fill="#fff4dc"/><text x="66" y="99" fill="#fff4dc" font-size="16" font-weight="800">full</text><text x="66" y="179" fill="#fff4dc" font-size="16" font-weight="800">low</text></svg>` : null);
+		const lo = g.fault.id === "oil" && !e.found && Math.round(e.x) === g.fault.at, y = lo ? 206 : 118; this.part("dip", show && (g.jet.back ? Math.min(Math.abs(e.x), Math.abs(e.x - 1)) < 0.3 : Math.abs(e.x) < 0.4) ? `Oil stick<svg width="120" height="262" viewBox="0 0 120 262"><circle cx="46" cy="18" r="13" fill="none" stroke="#f7b32b" stroke-width="7"/><rect x="39" y="30" width="14" height="222" rx="6" fill="#c9d2d6"/><rect x="39" y="${y}" width="14" height="${252 - y}" rx="6" fill="#6b3b12"/><rect x="33" y="92" width="26" height="4" fill="#fff4dc"/><rect x="33" y="172" width="26" height="4" fill="#fff4dc"/><text x="66" y="99" fill="#fff4dc" font-size="16" font-weight="800">full</text><text x="66" y="179" fill="#fff4dc" font-size="16" font-weight="800">low</text></svg>` : null);
 	}
 	hands(g, ph) {
 		const m = g.sig, show = ph === "marshal" && g.t > 1.1; const p = this.part("sigs", show ? m.list.map((s, i) => `<div class="${i < m.i ? `g${m.marks[i]}` : i === m.i ? "now" : ""}">${ARROW[s]}</div>`).join("") : null);
@@ -64,11 +64,12 @@ export class UI {
 
 	air(g, f, ph, view) {
 		const on = ph === "takeoff", W = innerWidth, H = innerHeight; this.homeAt = GATES[4].s + 560;
-		if (!on) { for (const n of [ "dial", "score", "lowtag", "lampline", "mark", "aim", "arrow", "chase", "lids", "black", "white" ]) { this.part(n, null); } return; }
-		const kmh = Math.round(f.v * 6.2 / 5) * 5, fuel = f.seconds / TANK; this.part("dial", `<div class="big">${f.fault === "cover" && f.lamp ? "???" : kmh}<small>km/h</small></div><div class="r"><span>Fuel</span><span>${Math.ceil(f.seconds)} s</span></div><div class="bar"><i style="width:${(fuel * 100).toFixed(0)}%;background:${heat(f.seconds > 50 ? 1 : f.seconds > 22 ? 0.6 : 0)}"></i></div>`);
-		this.part("score", `<b>${Math.round(f.score / 5) * 5}</b><div class="pips">Jets left ${Array.from({ length: LIVES }, (_, i) => `<i class="${i < LIVES - f.crashes ? "" : "no"}"></i>`).join("")}</div><div class="pips rk">Rockets ${Array.from({ length: ROCKETS }, (_, i) => `<i class="${i < f.rockets ? "" : "no"}"></i>`).join("")}</div>`);
+		if (!on) { for (const n of [ "dial", "score", "lowtag", "lampline", "mark", "aim", "arrow", "chase", "lids", "black", "white", "rock", "noz" ]) { this.part(n, null); } return; }
+		const kmh = Math.round(f.v * 6.2 / 5) * 5, fuel = f.seconds / g.jet.tank; this.part("dial", `<div class="big">${f.fault === "cover" && f.lamp ? "???" : kmh}<small>km/h</small></div><div class="r"><span>Fuel</span><span>${Math.ceil(f.seconds)} s</span></div><div class="bar"><i style="width:${(fuel * 100).toFixed(0)}%;background:${heat(f.seconds > 50 ? 1 : f.seconds > 22 ? 0.6 : 0)}"></i></div>`);
+		this.part("score", `<b>${Math.round(f.score / 5) * 5}</b><div class="pips">Jets left ${Array.from({ length: LIVES }, (_, i) => `<i class="${i < LIVES - f.crashes ? "" : "no"}"></i>`).join("")}</div><div class="pips rk">Rockets ${Array.from({ length: g.jet.rockets }, (_, i) => `<i class="${i < f.rockets ? "" : "no"}"></i>`).join("")}</div>`);
 		this.part("lowtag", f.air && f.low > 0 && f.dead <= 0 ? [ "", "Low", "LOW x4", "VERY LOW x9" ][f.low] : null, `lowtag l${f.low}`);
 		this.part("lampline", f.lamp && !f.landed ? `${f.lamp} ${({ OIL: "low: engine is hot", SPEED: "dial blind", ENGINE: "coughs", TYRE: "soft", PANEL: "loose: jet shakes" })[f.lamp]}` : null);
+		this.part("rock", f.rock && f.dead <= 0 && !f.landed ? `${ARROW.up} Rock! Pull up` : null); this.part("noz", g.jet.nozzle && f.air && !f.home && f.dead <= 0 ? `${k("E")} ${f.vector > 0 ? "turning!" : f.vectorCool > 0 ? `${Math.ceil(f.vectorCool)} s` : "nozzle turn"}` : null, `noz${f.vectorCool > 0 ? " off" : ""}`);
 		// Drone marker and aiming circle.
 		const d = f.drone; if (d && f.dead <= 0) {
 			const s = view.project(d.x, d.y, d.z), n = { x: f.x + Math.sin(f.h) * 400 * Math.cos(f.pitch), y: f.y + Math.sin(f.pitch) * 400, z: f.z - Math.cos(f.h) * 400 * Math.cos(f.pitch) }, a = view.project(n.x, n.y, n.z), r = Math.tan(f.cone) / Math.tan(view.sc.camera.fov * Math.PI / 360) * H / 2;

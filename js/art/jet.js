@@ -1,4 +1,4 @@
-// Our own small delta-wing fighter, "Garuda". Nose towards minus z, wheels on y = 0.
+// Our own small delta-wing fighter, "Cheel" (kite, the bird). Nose towards minus z, wheels on y = 0.
 import * as THREE from "three";
 import { Builder, matte, satin } from "./kit.js";
 import { makeHelmet } from "./uniforms.js";
@@ -64,7 +64,7 @@ export function makeJet() {
 	const hole = new Builder(); hole.box(0.02, 0.62, 1.0, "#17191c", 0, 0, 0).tube(0.05, 0.05, 0.8, "#d8463c", 0.03, 0.1, 0, Math.PI / 2, 0, 0, 6).tube(0.05, 0.05, 0.8, "#f2c14b", 0.03, -0.08, 0, Math.PI / 2, 0, 0, 6); const gap = hole.mesh(matte, { cast: false }); gap.position.set(0.985, Y + 0.12, 3.55); body.add(gap);
 	const hinge = new THREE.Group(); hinge.position.set(1.0, Y + 0.45, 3.55); const pn = new Builder(); pn.box(0.04, 0.68, 1.06, LIGHT, 0.02, -0.34, 0).box(0.05, 0.07, 0.07, DARK, 0.03, -0.6, 0.35).box(0.05, 0.07, 0.07, DARK, 0.03, -0.6, -0.35).box(0.05, 0.05, 0.9, SAFFRON, 0.03, -0.3, 0); hinge.add(pn.mesh(satin)); body.add(hinge);
 	const api = {
-		root, body, glass, wheels, gear, arms, flame, pilot, seat,
+		kind: "cheel", root, body, glass, wheels, gear, arms, flame, pilot, seat, tips: [ 5.15, 1.85, 4.6 ], mid: 1.95, back: 20, nose: 7.9, surfaces() {},
 		fault(id, time = 0) { cover.visible = id === "cover"; tool.visible = id === "tool"; gap.visible = id === "panel"; hinge.rotation.z = id === "panel" ? 1.2 + 0.3 * Math.sin(time * 5) : 0; cover.rotation.y = Math.sin(time * 3) * 0.15; const w = wheels[2]; w.scale.set(1, id === "tyre" ? 0.62 : 1, id === "tyre" ? 1.18 : 1); w.position.y = w.userData.r * (id === "tyre" ? 0.62 : 1); body.rotation.z = id === "tyre" ? -0.045 : 0; },
 		glow(k, time) { const j = 0.9 + 0.1 * Math.sin(time * 61) + 0.06 * Math.sin(time * 97); flame.visible = k > 0.04; f1.scale.set(0.7 + k * 0.5, 0.7 + k * 0.5, Math.max(0.05, k * 1.25 * j)); f2.scale.set(0.8 + k * 0.4, 0.8 + k * 0.4, Math.max(0.05, k * j)); },
 		wheelsOut(k) { gear.visible = k > 0.03; gear.position.y = (1 - k) * 1.3; gear.scale.y = 0.3 + 0.7 * k; }

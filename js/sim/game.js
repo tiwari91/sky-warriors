@@ -1,17 +1,18 @@
 // One mission from alarm to report card. Fixed step, seeded: the same seed and keys give the same mission.
 import { makeRng } from "./rng.js";
-import { DAYS, SAY } from "./story.js";
+import { DAYS, JETS, SAY } from "./story.js";
 import { TIME, TRUCK, startEngine, startFuel, startMarshal, startOps, startTower, stepEngine, stepFuel, stepMarshal, stepOps, stepTower } from "./base.js";
-import { LIVES, TANK, startFlight, stepFlight } from "./flight.js";
+import { LIVES, startFlight, stepFlight } from "./flight.js";
 
 export const DT = 1 / 120;
-export const KEYS = [ "left", "right", "up", "down", "fast", "slow", "fire", "flare" ];
+export const KEYS = [ "left", "right", "up", "down", "fast", "slow", "fire", "flare", "nozzle" ];
 const START = { ops: startOps, fuel: startFuel, engine: startEngine, marshal: startMarshal, tower: startTower, takeoff: startFlight };
 const STEP = { ops: stepOps, fuel: stepFuel, engine: stepEngine, marshal: stepMarshal, tower: stepTower };
 export const BASE = [ "ops", "fuel", "engine", "marshal", "tower" ];
 
 export class Game {
-	constructor({ seed = 1, avoid = "" } = {}) {
+	constructor({ seed = 1, avoid = "", jet = "cheel" } = {}) {
+		this.jet = JETS[jet];
 		this.seed = seed; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
 		this.phase = "alarm"; this.t = 0; this.clock = 0; this.total = 0; this.events = []; this.was = {}; this.queue = null; this.took = {};
 		this.day = this.rng.pick(DAYS.filter(d => d.id !== avoid)); this.over = null;
@@ -49,11 +50,11 @@ const LETTERS = [ "D", "C", "B", "A", "S" ];
 const mark = v => LETTERS[Math.max(0, Math.min(4, Math.round(v)))];
 export function report(g, home) {
 	const f = g.fly, k = g.truck, e = g.eng, fit = g.pilot.gift === g.day.need, sig = g.sig.marks.reduce((a, b) => a + b, 0), rows = [];
-	const pct = Math.round(g.fuel * 100), secs = Math.round(g.fuel * TANK), left = Math.round(f.seconds), first = g.pilot.name.split(" ")[0];
-	const extra = Math.round((g.fuel - TRUCK.need) * TANK);
+	const pct = Math.round(g.fuel * 100), secs = Math.round(g.fuel * g.jet.tank), left = Math.round(f.seconds), first = g.pilot.name.split(" ")[0];
+	const extra = Math.round((g.fuel - TRUCK.need) * g.jet.tank);
 	rows.push({ who: "ops", mark: mark((fit ? 2.6 : 1.4) + (1 - g.tired) * 1.5), text: `${first} ${fit ? "was the right pilot for this day" : `is good at "${g.pilot.good.toLowerCase()}", but this day needed something else`}${g.tired > 0.6 ? ", and yawned in the air." : "."}` });
 	const band = g.fuel >= TRUCK.bandLo && g.fuel <= TRUCK.bandHi;
-	rows.push({ who: "fuel", mark: mark((k.spill ? 1.5 : band ? 4 : 2.6) - Math.min(1.5, k.bumps * 0.6) - (f.dry ? 1.2 : 0) - (k.off > 3 ? 0.5 : 0)), text: f.dry ? `${pct}% was too little. The tank ran dry and the jet limped home.` : `The fuel you added gave ${extra} s more in the air. ${left > 45 ? `${left} s came back unused, so turns were heavy.` : `Landed with ${left} s left.`}${k.spill ? " The rest watered the grass." : ""}` });
+	rows.push({ who: "fuel", mark: mark((k.spill ? 1.5 : band ? 4 : 2.6) - Math.min(1.5, k.bumps * 0.6) - (f.dry ? 1.2 : 0) - (k.off > 3 ? 0.5 : 0)), text: f.dry ? `${pct}% was too little. The tank ran dry and the jet limped home.` : `The fuel you added gave ${extra} s more in the air. ${left > (g.jet.back ? 75 : 45) ? `${left} s came back unused, so turns were heavy.` : `Landed with ${left} s left.`}${k.spill ? " The rest watered the grass." : ""}` });
 	rows.push({ who: "engine", mark: mark(e.found ? 4 - e.wrong - (g.took.engine > 14 ? 1 : 0) : 0.4), text: e.found ? `${g.fault.fix.split(/[.!]/)[0]}: found and fixed. Full power all the way.` : g.fault.miss });
 	rows.push({ who: "marshal", mark: mark(sig / 2), text: sig >= 7 ? "Crisp signals. The jet rolled out like a wedding car." : sig >= 4 ? "Good enough signals, with a little extra dancing." : "The jet visited places on the way to the runway." });
 	const w = g.tow, look = { wind: "wind", cloud: "cloud", plane: "transport plane" }[w.kind], late = w.waited > 5;

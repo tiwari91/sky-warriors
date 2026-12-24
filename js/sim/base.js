@@ -64,7 +64,7 @@ export function stepFuel(g, dt, hit, input) {
 		if (g.t > 32) { k.x = MARK.x; k.z = MARK.z; k.h = 0; k.v = 0; k.mode = "fill"; k.off = 4; g.say("fill"); g.emit("parked", { off: 4 }); }
 	} else if (k.mode === "fill") {
 		if (input.fire) {
-			k.idle = 0; k.rate = Math.min(0.24, Math.max(0.09, k.rate + 0.07 * dt)); k.fill += k.rate * dt; k.pump = true;
+			k.idle = 0; k.rate = Math.min(0.24, Math.max(0.09, k.rate + 0.07 * dt)); k.fill += k.rate * g.jet.pump * dt; k.pump = true;
 			if (k.fill >= TRUCK.spill) { if (!k.spill) { g.emit("spill"); g.say("spill"); } k.spill += dt; k.fill = 1; }
 		} else {
 			k.rate = 0; if (k.pump) { k.pump = false; k.idle = 0; if (k.fill < TRUCK.need) { g.say("more"); } }
@@ -79,13 +79,13 @@ export function stepFuel(g, dt, hit, input) {
 	}
 }
 
-export function startEngine(g) { g.eng = { at: 0, x: 0, wrong: 0, hold: 0, found: false, seen: 1, fix: 0 }; g.fault = g.rng.pick(FAULTS); }
+export function startEngine(g) { g.eng = { at: 0, x: 0, wrong: 0, hold: 0, found: false, seen: 1, fix: 0 }; g.fault = g.rng.pick(FAULTS); if (g.jet.id === "garuda") { const at = g.fault.at ? g.fault.at + 1 : g.talk.next() < 0.5 ? 0 : 1; g.fault = { ...g.fault, at }; } }
 export function stepEngine(g, dt, hit) {
 	const e = g.eng;
 	e.x += clamp(e.at - e.x, -3.4 * dt, 3.4 * dt);
 	if (e.hold > 0) { e.hold -= dt; return; }
 	if (hit.left && e.at > 0) { e.at--; g.emit("move"); }
-	if (hit.right && e.at < 4) { e.at++; g.emit("move"); }
+	if (hit.right && e.at < g.jet.stations.length - 1) { e.at++; g.emit("move"); }
 	if (Math.abs(e.at - e.x) < 0.3) { e.seen |= 1 << e.at; }
 	if (hit.fire && Math.abs(e.at - e.x) < 0.45) {
 		if (g.fault.at === e.at) { e.found = true; g.took.engine = g.t; g.emit("fixed", { fault: g.fault.id }); g.sayText("engine", g.fault.fix); g.next("marshal", 2.1); } else { e.wrong++; e.hold = 1.5; g.emit("wrong"); g.say("wrong"); }
