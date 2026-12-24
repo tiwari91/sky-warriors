@@ -3,20 +3,10 @@
 import * as THREE from "three";
 import { Builder, matte } from "./kit.js";
 import { POSES } from "./poses.js";
+import { CAST, badges, dressHead, dressLimb, dressTorso, makeHelmet } from "./uniforms.js";
+export { CAST } from "./uniforms.js";
 export { POSES } from "./poses.js";
 
-const suit = { sleeves: true, trousers: true, shoe: "#20201f" };
-export const CAST = {
-	ops: { h: 1.66, skin: "#b07a53", hair: "#1a120f", shirt: "#6f8fae", stripe: "#dfe7ec", shorts: "#2c3a52", style: "bun", ...suit },
-	arjun: { h: 1.76, skin: "#9a6442", hair: "#1a1310", shirt: "#5d6b45", stripe: "#e0872f", shorts: "#5d6b45", style: "short", ...suit },
-	kavya: { h: 1.66, skin: "#8c5a3a", hair: "#17110f", shirt: "#5d6b45", stripe: "#2fa39a", shorts: "#5d6b45", style: "pony", ...suit },
-	tenzin: { h: 1.7, skin: "#c08a60", hair: "#17110f", shirt: "#5d6b45", stripe: "#d8463c", shorts: "#5d6b45", style: "messy", ...suit },
-	fuel: { h: 1.76, skin: "#a9714b", hair: "#2a1c16", shirt: "#d98a2b", stripe: "#f6e7c4", shorts: "#4a5a72", style: "turban", ...suit },
-	engine: { h: 1.7, skin: "#94603f", hair: "#8f8b86", shirt: "#3f6f8f", stripe: "#f2c14b", shorts: "#3f6f8f", style: "uncle", ...suit },
-	marshal: { h: 1.72, skin: "#b57d55", hair: "#17110f", shirt: "#d6ee3a", stripe: "#ff6a2b", shorts: "#33425a", style: "ears", ...suit },
-	guard: { h: 1.72, skin: "#8c5a3a", hair: "#17110f", shirt: "#d6ee3a", stripe: "#ff6a2b", shorts: "#4a5560", style: "cap", ...suit },
-	hand: { h: 1.7, skin: "#9a6442", hair: "#1a1310", shirt: "#7b8a94", stripe: "#e0872f", shorts: "#4a5560", style: "cap", ...suit }
-};
 const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), K = new THREE.Vector3(), HV = new THREE.Vector3();
 
 function head(c, r) {
@@ -46,6 +36,8 @@ function head(c, r) {
 	return b;
 }
 
+const headWith = (c, r) => { const b = head(c, r); dressHead(b, c, r); return b; };
+
 // Eyes, brows and mouth, one small mesh for each mood. Only one is shown at a time.
 export const MOODS = [ "calm", "happy", "shocked", "angry", "sad" ];
 function face(c, r, mood) {
@@ -66,41 +58,43 @@ function face(c, r, mood) {
 }
 
 export function person(kind) {
-	const c = CAST[kind] || CAST.Sonu, H = c.h, kid = H < 1.45;
+	const c = CAST[kind] || CAST.hand, H = c.h, kid = H < 1.45;
 	const headR = H * (kid ? 0.105 : 0.082), legU = H * 0.235, legL = H * 0.235, armU = H * 0.165, armL = H * 0.16;
 	const hipY = legU + legL + H * 0.012, torso = H * (kid ? 0.27 : 0.295), shW = H * 0.105, hipW = H * 0.062;
 	const root = new THREE.Group(), body = new THREE.Group();
 	root.name = "person:" + kind;
 	const mk = b => { const m = b.mesh(matte); return m; };
 	const t = new Builder(), wide = H * 0.115;
-	t.add(new THREE.CapsuleGeometry(wide, torso * 0.62, 6, 14), c.shirt, 0, torso * 0.52, 0, 0, 0, 0, [ 1.12, 1, 0.76 ]);
-	t.add(new THREE.CylinderGeometry(wide * 1.02, wide * 1.1, torso * 0.3, 14), c.shirt, 0, torso * 0.12, 0, 0, 0, 0, [ 1.1, 1, 0.8 ]);
-	t.add(new THREE.CylinderGeometry(wide * 1.13, wide * 1.13, H * 0.03, 14), c.stripe, 0, torso * 0.56, 0, 0, 0, 0, [ 1.01, 1, 0.78 ]);
+	dressTorso(t, c, H, torso, wide);
 	t.tube(H * 0.032, H * 0.036, H * 0.06, c.skin, 0, torso + H * 0.03, 0);
 	if (c.vest) { t.ball(wide * 0.62, c.skin, 0, torso * 0.98, -wide * 0.2, [ 1.05, 0.5, 0.75 ]); }
 	const chest = mk(t);
 	const p = new Builder(); p.add(new THREE.CapsuleGeometry(H * 0.082, H * 0.05, 4, 12), c.shorts, 0, 0, 0, 0, 0, Math.PI / 2, [ 0.95, 1, 0.9 ]);
-	const pelvis = mk(p), hd = new THREE.Group(), hm = mk(head(c, headR));
+	const pelvis = mk(p), hd = new THREE.Group(), hm = mk(headWith(c, headR));
 	const faces = c.style === "helmet" ? [] : MOODS.map(m => { const f = face(c, headR, m); f.visible = m === "calm"; hd.add(f); return f; });
 	let mood = 0;
 	const setMood = m => { const i = typeof m === "number" ? m : Math.max(0, MOODS.indexOf(m)); if (i === mood || !faces.length) { return; } faces[mood].visible = false; faces[i].visible = true; mood = i; };
 	hd.add(hm); body.add(chest, pelvis, hd); root.add(body);
 
-	const seg = (r0, r1, l, colour, tail) => {
+	const seg = (name, r0, r1, l, colour, tail) => {
 		const b = new Builder();
 		b.add(new THREE.CylinderGeometry(r1, r0, l, 10), colour, 0, 0, 0); b.ball(r0, colour, 0, -l / 2, 0, 1, 10); b.ball(r1, colour, 0, l / 2, 0, 1, 10);
-		if (tail) { tail(b, l); }
+		if (tail) { tail(b, l); } dressLimb(b, name, l, c, H);
 		const m = mk(b); body.add(m); return m;
 	};
 	const limb = {};
 	for (const s of [ "R", "L" ]) {
-		limb["uarm" + s] = seg(H * 0.031, H * 0.026, armU, c.vest ? c.skin : c.skin, c.vest ? null : (b, l) => b.tube(H * 0.044, H * 0.04, l * (c.sleeves ? 1 : 0.62), c.shirt, 0, c.sleeves ? 0 : -l * 0.22, 0).ball(H * 0.045, c.shirt, 0, -l * 0.5, 0, 1, 10));
-		limb["farm" + s] = seg(H * 0.026, H * 0.02, armL, c.skin, (b, l) => (c.sleeves ? b.tube(H * 0.036, H * 0.031, l * 0.92, c.shirt, 0, -l * 0.04, 0) : b).ball(H * 0.031, c.skin, 0, l / 2 + H * 0.014, 0, [ 0.85, 1.2, 0.7 ], 8));
-		limb["thigh" + s] = seg(H * 0.05, H * 0.041, legU, c.shorts);
-		limb["shin" + s] = seg(H * (c.trousers ? 0.042 : 0.034), H * (c.trousers ? 0.038 : 0.025), legL, c.trousers ? c.shorts : c.skin);
-		const f = new Builder(); f.round(H * 0.058, H * 0.042, H * 0.135, H * 0.018, c.shoe, 0, H * 0.021, -H * 0.03).round(H * 0.062, H * 0.012, H * 0.14, H * 0.005, "#f3efe6", 0, H * 0.006, -H * 0.03);
+		limb["uarm" + s] = seg("uarm" + s, H * 0.031, H * 0.026, armU, c.vest ? c.skin : c.skin, c.vest ? null : (b, l) => b.tube(H * 0.044, H * 0.04, l * (c.sleeves ? 1 : 0.62), c.shirt, 0, c.sleeves ? 0 : -l * 0.22, 0).ball(H * 0.045, c.shirt, 0, -l * 0.5, 0, 1, 10).ball(c.sleeves ? H * 0.039 : 0.001, c.shirt, 0, l * 0.5, 0, 1, 10));
+		limb["farm" + s] = seg("farm" + s, H * 0.026, H * 0.02, armL, c.skin, (b, l) => (c.sleeves ? b.tube(H * 0.036, H * 0.031, l * 0.92, c.shirt, 0, -l * 0.04, 0) : b).ball(H * 0.031, c.skin, 0, l / 2 + H * 0.014, 0, [ 0.85, 1.2, 0.7 ], 8));
+		limb["thigh" + s] = seg("thigh" + s, H * 0.05, H * 0.041, legU, c.shorts);
+		limb["shin" + s] = seg("shin" + s, H * (c.trousers ? 0.042 : 0.034), H * (c.trousers ? 0.038 : 0.025), legL, c.trousers ? c.shorts : c.skin);
+		const f = new Builder(); f.round(H * 0.058, H * 0.042, H * 0.135, H * 0.018, c.shoe, 0, H * 0.021, -H * 0.03).round(H * 0.062, H * 0.012, H * 0.14, H * 0.005, c.kit === "pilot" ? "#33332f" : c.toe ? "#2a2420" : "#e6e2da", 0, H * 0.006, -H * 0.03);
+		if (c.toe) { f.ball(H * 0.03, c.toe, 0, H * 0.022, -H * 0.083, [ 0.98, 0.72, 0.8 ], 10); }
 		limb["foot" + s] = mk(f); body.add(limb["foot" + s]);
 	}
+	badges(chest, limb, c, H, torso, wide);
+	// A pilot on the ground carries the helmet under the left arm.
+	let helmet = null; if (c.helmet) { helmet = makeHelmet(c.helmet, headR * 0.98); helmet.position.set(-H * 0.218, H * 0.105, -H * 0.012); helmet.rotation.set(0.1, 0.5, 0.12, "YXZ"); chest.add(helmet); }
 	const place = (m, a, b) => { m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, D.subVectors(b, a).normalize()); };
 	// Two bones from `from` to `to`, bending towards `pole`.
 	const two = (m1, m2, from, to, l1, l2, pole) => {
@@ -117,6 +111,7 @@ export function person(kind) {
 	const anchors = { head: hd, chest, handR: limb.farmR, handL: limb.farmL };
 	// All pose numbers are fractions of body height.
 	function setPose(q) {
+		if (helmet && helmet.visible) { q = { ...q, handL: [ -0.262, 0.525, -0.085 ] }; }
 		const hy = Math.min(hipY, (q.hip ? q.hip[1] : 0.48) * H), hx = q.hip ? q.hip[0] * H : 0, hz = q.hip ? q.hip[2] * H : 0;
 		pelvis.position.set(hx, hy, hz); pelvis.rotation.set(0, q.twist ? q.twist * 0.4 : 0, 0);
 		chest.position.set(hx, hy, hz); chest.rotation.set(-(q.lean || 0), q.twist || 0, q.side || 0, "YXZ");
@@ -141,5 +136,5 @@ export function person(kind) {
 	setPose(POSES.stand(0));
 	// World position of the right palm (for a held ball, a phone, a cup of chai).
 	const handPos = (out, side = "R") => limb["farm" + side].localToWorld(out.set(0, armL / 2 + H * 0.05, 0));
-	return { root, body, anchors, height: H, setPose, handPos, setMood, live() {}, get mood() { return mood; }, kind };
+	return { root, body, anchors, helmet, height: H, setPose, handPos, setMood, live() {}, get mood() { return mood; }, kind };
 }

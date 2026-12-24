@@ -7,7 +7,7 @@ import { PILOTS } from "../sim/story.js";
 import { makeTerrain } from "../art/terrain.js";
 import { makeBase, makePaddle, makeTanker, makeTug } from "../art/base.js";
 import { makeDrone, makeJet, makeRocket } from "../art/jet.js";
-import { person } from "../art/people.js";
+import { CAST, person } from "../art/people.js";
 import { POSES, mixPose } from "../art/poses.js";
 import { Builder, matte } from "../art/kit.js";
 import { Puffs, Trail, Wind } from "./scene.js";
@@ -32,7 +32,7 @@ export class View {
 		this.land = makeTerrain(scene); this.base = makeBase(scene, this.land.flag);
 		this.jet = makeJet(); scene.add(this.jet.root); this.tanker = makeTanker(); scene.add(this.tanker.root); this.tug = makeTug(); this.tug.forEach(c => scene.add(c.root)); this.driver = new Actor("hand", scene); this.guard = new Actor("guard", scene); this.paddle = makePaddle(); this.guard.root.add(this.paddle);
 		this.drones = [ 0, 1, 2 ].map(() => { const d = makeDrone(); d.visible = false; scene.add(d); return d; }); this.rockets = [ 0, 1, 2, 3 ].map(() => { const r = makeRocket(); r.visible = false; scene.add(r); return r; }); this.enemy = makeRocket("#5a4152"); this.enemy.scale.setScalar(2); this.enemy.visible = false; scene.add(this.enemy);
-		this.who = { ops: new Actor("ops", scene), fuel: new Actor("fuel", scene), engine: new Actor("engine", scene), marshal: new Actor("marshal", scene), tower: new Actor("hand", scene) }; this.pilots = PILOTS.map(p => new Actor(p.id, scene));
+		this.who = { ops: new Actor("ops", scene), fuel: new Actor("fuel", scene), engine: new Actor("engine", scene), marshal: new Actor("marshal", scene), tower: new Actor("tower", scene) }; this.pilots = PILOTS.map(p => new Actor(p.id, scene));
 		const stick = () => { const b = new Builder(); b.tube(0.035, 0.045, 0.34, "#26282c", 0, 0, 0).pill(0.06, 0.62, "#ff5a1f", 0, 0.5, 0); const m = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, emissive: "#ff4a10", emissiveIntensity: 0.7 })); m.position.y = this.who.marshal.p.height * 0.095; return m; };
 		this.who.marshal.p.anchors.handR.add(stick()); this.who.marshal.p.anchors.handL.add(stick());
 		// Things in hands: a board, a small torch, a cup of chai.
@@ -55,7 +55,7 @@ export class View {
 	// Things that happen once.
 	event(e, g) {
 		const P = this.puffs, f = g.fly, j = this.jet.root.position;
-		if (e.type === "picked") { this.picked = { i: e.i, t: 0 }; }
+		if (e.type === "picked") { this.jet.seat(CAST[PILOTS[e.i].id].helmet); this.picked = { i: e.i, t: 0 }; }
 		if (e.type === "bump") { this.shake = 0.5; P.burst(e.x, 1, e.z, 14, 2, { size: 1, life: 0.8, colour: "#cdbfa5", alpha: 0.5, drag: 2 }); }
 		if (e.type === "fixed") { const s = SPOT[g.eng.at]; P.burst(s[0], s[1] + 0.4, s[2] + 0.5, 22, 2.6, { size: 0.22, grow: -0.6, life: 0.8, colour: "#ffe27a", alpha: 1, g: 3 }); }
 		if (e.type === "ready") { this.shake = Math.max(this.shake, 0.2); }
