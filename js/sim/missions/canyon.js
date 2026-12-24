@@ -7,7 +7,7 @@ import { smooth, wrap } from "../world.js";
 const END = 420;                                     // metres before the end of the way: the line between the towers
 export const archRoom = lat => ARCH * Math.sqrt(Math.max(0, 1 - (lat / 66) ** 2));
 export const canyon = {
-	id: "canyon", name: "Canyon run", place: "desert", theme: "desert", jet: "tejas", level: 2, where: "Dry gorge, noon", text: "Stay below the radar line. No weapons, only your hands.", aim: "Reach the old fort before the clock", keys: [ [ "E", "hold: fly on the wing's edge" ] ],
+	id: "canyon", name: "Canyon run", place: "desert", theme: "desert", jet: "tejas", level: 2, where: "Dry gorge, noon", text: "Under the radar line, through the gaps, no weapons.", aim: "Reach the old fort before the clock", keys: [ [ "E", "hold: fly on the wing's edge" ] ],
 	start(g) {
 		const W = g.land.way, f = g.fly, r = g.rng; g.radar = 0; g.kites = []; g.took = 0; g.rocks = []; g.passed = 0; g.gone = new Set(); g.warned = 0;
 		// Little kites show a good line and take half a second off the clock.

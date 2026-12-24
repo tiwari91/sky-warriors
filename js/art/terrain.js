@@ -32,7 +32,7 @@ float crag(vec3 p){ return 1. - abs(2.*n3(p*.0125) - 1.) + .5*(1. - abs(2.*n3(p*
 	float e = 4.5, cr = crag(vP); bump = vec3(crag(vP + vec3(e,0,0)) - cr, crag(vP + vec3(0,e,0)) - cr, crag(vP + vec3(0,0,e)) - cr) / e;
 	vec3 stone = mix(vec3(.27,.235,.225), vec3(.46,.385,.33), layer); stone = mix(stone, vec3(.56,.50,.46), smoothstep(.62,.8,b)*.5); stone *= .62 + .55*smoothstep(.2, 1.3, cr) + (c - .5)*.4 + (b - .5)*.25; stone = mix(stone, vec3(.30,.33,.22), .55*smoothstep(.55,.75,a)*(1.-snow)*smoothstep(260.,90.,vP.y));
 	vec3 land = vColor.rgb * mix(1., texture2D(map, vMapUv).r * 1.25, .75) * (.86 + .28*b);
-	if (dust > 0.) { stone = mix(stone, mix(vec3(.50,.27,.15), vec3(.74,.52,.32), smoothstep(.3,.7, n3(vec3(vP.x*.005, vP.y*.13 + a*1.4, vP.z*.005)))) * (.65 + .55*layer), dust*.85); land = mix(land, vec3(.80,.62,.38) * (.8 + .3*b), dust*.92); } diffuseColor.rgb = mix(land, stone, rock); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.90,.925,.965) * (.9 + .1*b), snow);
+	if (dust > 0.) { stone = mix(stone, mix(vec3(.50,.27,.15), vec3(.74,.52,.32), smoothstep(.3,.7, n3(vec3(vP.x*.005, vP.y*.13 + a*1.4, vP.z*.005)))) * (.65 + .55*layer), dust*.85); land = mix(land, vec3(.90,.60,.31) * (.8 + .3*b), dust*.92); } diffuseColor.rgb = mix(land, stone, rock); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.90,.925,.965) * (.9 + .1*b), snow);
 	bump *= mix(mix(.6, 24., rock), 13., snow) * mix(.25, 1., mid);`)
 			.replace("#include <map_fragment>", "")
 			.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n	vec3 wn = normalize(normalize(vW) - bump); normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);")
