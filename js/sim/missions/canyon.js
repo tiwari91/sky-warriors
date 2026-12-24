@@ -23,11 +23,11 @@ export const canyon = {
 		const knife = !!input.nozzle; f.knife += ((knife ? 1 : 0) - f.knife) * (1 - Math.exp(-dt * 7)); if (hit.nozzle) { f.side = f.bank < -0.05 ? -1 : 1; g.emit("edge"); } f.spin = f.knife * (f.side || 1) * (Math.PI / 2 - Math.abs(f.bank) * f.knife) ;
 		const p = W.beside(g.s + f.v * 1.15, g.lat * 0.62), aim = wrap(Math.atan2(p.x - f.x, -(p.z - f.z)) - f.h), wall = smooth(0.55, 1.05, Math.abs(g.lat) / w), turn = (input.right ? 1 : 0) - (input.left ? 1 : 0), into = turn !== 0 && Math.sign(turn) !== Math.sign(aim) && wall > 0.2;
 		const line = 34, pitch = clamp((line - f.y) / 260, -0.12, 0.12);
-		flyOpen(f, g.jet, g.land, { ...input, nozzle: false }, { ...hit, nozzle: false }, dt, (e, m) => g.emit(e, m), { help: clamp(aim * (1.25 + wall), -0.6, 0.6), grip: 0.45, pitch, path: m => { const b = W.beside(g.s + m, g.lat * 0.8); return g.land.ground(b.x, b.z); }, wall: wall * 0.7, into, low: 7, knife: true });
+		flyOpen(f, g.jet, g.land, { ...input, nozzle: false }, { ...hit, nozzle: false }, dt, (e, m) => g.emit(e, m), { help: clamp(aim * (1.25 + wall), -0.6, 0.6), grip: 0.45, pitch, path: m => { const b = W.beside(g.s + m, g.lat * 0.8); return g.land.ground(b.x, b.z); }, wall: wall * 0.7, into, low: 7, knife: true, ...(g.easy ? { cruise: g.jet.cruise * 0.86 } : {}) });
 		if (next && next.kind === "slit" && f.knife > 0.4) { const d = next.lat - g.lat, far = next.s - g.s; if (Math.abs(d) < 46 && far < f.v * 2.6 && far > -20) { const q = W.at(g.s), k = clamp(d * 2.6, -34, 34) * f.knife * dt; f.x -= q.dz * k; f.z += q.dx * k; } }
 		// Stone: arches and rock curtains.
 		for (const q of g.land.gates) {
-			const d = g.s - q.s; if (Math.abs(d) < 14) { const wing = g.jet.size[1] / 2, dl = Math.abs(g.lat - q.lat), hitIt = q.kind === "arch" ? f.y + 2 > archRoom(Math.abs(g.lat)) && f.y < ARCH + 34 : f.y < WALL && (f.knife > 0.7 ? dl > SLIT / 2 + 1.5 : dl + wing * 0.8 > SLIT / 2); if (hitIt) { g.crash(q.kind); return; } }
+			const d = g.s - q.s; if (Math.abs(d) < 14) { const wing = g.jet.size[1] / 2, dl = Math.abs(g.lat - q.lat), hitIt = q.kind === "arch" ? f.y + 2 > archRoom(Math.abs(g.lat)) && f.y < ARCH + 34 : f.y < WALL && (f.knife > (g.easy ? 0.4 : 0.7) ? dl > SLIT / 2 + (g.easy ? 4 : 1.5) : dl + wing * 0.8 > SLIT / 2 + (g.easy ? 2 : 0)); if (hitIt) { g.crash(q.kind); return; } }
 			if (was < q.s && g.s >= q.s && !g.gone.has(q)) { g.gone.add(q); g.passed++; const under = q.kind === "arch" ? f.y < ARCH : f.y < WALL; g.points += under ? 150 : 0; g.emit(under ? q.kind === "arch" ? "under" : "slit" : "over"); }
 			if (was < q.s - 520 && g.s >= q.s - 520) { g.emit("next", { kind: q.kind }); if (g.warned++ < 2) { g.sayText("wso", q.kind === "arch" ? "Stone arch. Go under it, he cannot see through stone." : "Narrow gap! Hold E, put the wings on edge."); } }
 		}
@@ -42,7 +42,7 @@ export const canyon = {
 		f.low = f.y < 26 ? 3 : f.y < 44 ? 2 : high ? 0 : 1; if (g.s > W.total - END && !g.done) { g.took2 = this.time(g); g.points += Math.max(0, Math.round(110 - g.took2)) * 20; g.sayText("tower", "Where are you? ... Oh. Behind me. Fine. Samosas."); g.win(); }
 	},
 	limits: [ 60, 72 ],
-	result(g, home) { const t = g.took2 ?? this.time(g), L = this.limits; return { best: t, unit: "s", low: true, medal: t <= L[0] && g.hearts === 3 ? 3 : t <= L[1] && g.hearts >= 2 ? 2 : 1, points: g.points, rows: [ [ "Time", `${t.toFixed(1)} s` ], [ "Kites", `${g.took} of ${g.kites.length}` ], [ "Hits", `${3 - g.hearts}` ] ], next: `Gold: ${L[0]} s without a hit` }; },
+	result(g, home) { const t = g.took2 ?? this.time(g), L = this.limits; return { best: t, unit: "s", low: true, medal: t <= L[0] && g.hearts === g.full ? 3 : t <= L[1] && g.full - g.hearts < 2 ? 2 : 1, points: g.points, rows: [ [ "Time", `${t.toFixed(1)} s` ], [ "Kites", `${g.took} of ${g.kites.length}` ], [ "Hits", `${g.full - g.hearts}` ] ], next: `Gold: ${L[0]} s without a hit` }; },
 	bot(g, r, k, plan, o, press) {
 		const f = g.fly, W = g.land.way, n = g.next, far = n ? n.s - g.s : 1e9; let lat = 0, y = 32 + k.noise * 24; const kite = g.kites.find(q => !q.got && q.s > g.s + 40 && q.s < g.s + 420); if (kite) { lat = kite.lat; y = kite.y - 1; }
 		for (const q of g.rocks) { const d = q.s - g.s; if (d > -10 && d < f.v * (1.9 - k.late) && Math.abs(q.lat - g.lat) < q.r + 12) { lat = q.lat + (q.lat > 0 ? -1 : 1) * (q.r + 18); } }

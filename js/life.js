@@ -10,8 +10,8 @@ const read = () => { try { return load(localStorage.getItem(SAVE)); } catch { re
 // Which flights give a photo, and what is written under it.
 const AIR = {
 	first: { boom: true, at: 7600, text: () => "First real mission. My hands shook" }, hard: { boom: true, at: 7600, text: c => `The sky over ${PLACES[c.place].name}` }, wing: { at: 3300, text: () => "Two jets, one lunch box" },
-	solo: { on: "under", text: () => "Alone, low, and nobody saw me" }, convert: { on: "burst", text: () => "The lamp still burns. We ate fish for a week" }, fight: { on: "past", text: () => "He shot past me. My heart too" }, escort: { on: "saved", text: () => "Captain Dolly and forty boxes of tea" }, show: { on: "burst", text: () => "The big finish. Somewhere below, Maa" },
-	guide: { at: 3600, text: c => `${nameOf(c, c.flags.sent)}, blind, behind my wing` }, last: { at: 2700, text: () => "The last flight. I sang up there" }
+	solo: { on: "under", text: () => "Alone, low, and nobody saw me" }, convert: { on: "burst", text: () => "The lamp still burns. We ate fish for a week" }, fight: { on: "past", text: () => "He shot past me. My heart too" }, guide: { on: "saved", text: () => "Captain Dolly and forty boxes of tea" }, show: { on: "burst", text: () => "The big finish. Somewhere below, Maa" },
+	last: { at: 2700, text: () => "The last flight. I sang up there" }
 };
 export class Life {
 	constructor(app) { this.app = app; this.weather = new Weather(app.sc, app.view); this.stage = new Stage(app.view, this.weather); this.ui = new LifeUI(app.ui); this.mode = ""; this.c = null; this.fade = 0; this.wait = 0; this.sign = ""; }
@@ -36,7 +36,7 @@ export class Life {
 		if (n.kind === "scene") { this.mode = "choose"; this.stage.wide(); } else if (n.kind === "breath") { this.mode = "breath"; this.b = new Breath({ easy: n.easy, tired: c.flags.ran }); this.stage.say("hero", "calm"); } else if (n.kind === "flight") { this.fly(); } else if (n.kind === "board") { this.mode = "board"; this.stage.wide(); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: n.chosen ? "ready" : "missed" }); } else if (n.kind === "call") { this.mode = "call"; this.stage.say("hero", "happy"); this.stage.shift = true; this.app.sound.event({ type: "end", home: true }); } else { this.mode = "rank"; this.stage.wide(); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: "ready" }); } this.wait = 0.35;
 	}
 	fly() {
-		const n = this.n, c = this.c; this.ui.hide(); this.stage.hide(); if (n.mission) { this.photo = null; this.filmed = false; this.mode = "fly"; this.weather.set(n.theme); this.app.launch({ mission: n.mission, seed: c.seed * 13 + c.flights.length, jet: n.jet, life: { pilot: n.pilot, look: c.look, crew: n.crew, alone: n.id === "solo" } }); return; }
+		const n = this.n, c = this.c; this.ui.hide(); this.stage.hide(); if (n.mission) { this.photo = null; this.filmed = false; this.mode = "fly"; this.weather.set(n.theme); this.app.launch({ mission: n.mission, seed: c.seed * 13 + c.flights.length, jet: n.jet, life: { pilot: n.pilot, look: c.look, crew: n.crew, alone: n.id === "solo", easy: n.easy } }); return; }
 		this.weather.set(n.task.place || n.task.light || "day"); this.photo = null; this.filmed = false; const R = this.app.ui.root.classList; R.toggle("dark", n.task.place === "coast"); R.toggle("sandy", n.task.place === "desert"); this.mode = "fly"; this.app.launch({ seed: c.seed * 13 + c.flights.length, jet: n.jet, task: n.task }); }
 	// Photos in the air: when a drone falls, or at a good place on the way.
 	film(what, wait) { if (this.mode === "fly" && AIR[this.n.id] && !this.photo && !this.filmed && (what === "boom" && AIR[this.n.id].boom || what === AIR[this.n.id].on)) { this.photo = wait; } }
@@ -44,7 +44,7 @@ export class Life {
 		const n = this.n, a = AIR[n?.id], f = g.fly; if (this.mode !== "fly" || !a || this.filmed || !f || !f.air || f.dead > 0) { return; } if (this.photo === null && f.s > (a.at || 1e9) && !f.landed) { this.photo = 0; } if (this.photo === null) { return; } this.photo -= dt;
 		if (this.photo <= 0) { this.filmed = true; this.c.pics[n.id] = { t: a.text(this.c), src: this.stage.grab() }; }
 	}
-	landed(r) { const n = this.n, out = this.out = flown(this.c, r); this.save(); this.mode = "after"; this.app.state = "life"; this.app.ui.clear(); const lost = n.id === "wing" && this.c.flags.tenzin === "missing", good = out.ok && !lost; this.stage.show(n, this.c, { jet: n.jet, cast: [ `${n.cast[0].split(":")[0]}:${good ? "proud" : "shrug"}`, `hero:${good && r.home ? "cheer" : lost ? "stand" : "shrug"}:pilot` ], mood: good ? "happy" : "sad" }); this.stage.shift = true; this.stage.aim(true); this.fade = 1; this.wait = 0.9; this.pick = 0; }
+	landed(r) { const n = this.n, out = this.out = flown(this.c, r); this.save(); this.mode = "after"; this.app.state = "life"; this.app.ui.clear(); const lost = n.id === "wing" && this.c.flags.tenzin === "missing", good = out.ok && !lost; const [ place, who ] = n.meet || [ n.place, n.cast[0].split(":")[0] ]; this.stage.show({ ...n, place }, this.c, { jet: n.jet, cast: [ `${who}:${good ? "proud" : "shrug"}`, `hero:${good && r.home ? "cheer" : lost ? "stand" : "shrug"}:pilot` ], mood: good ? "happy" : "sad" }); this.stage.shift = true; this.stage.aim(true); this.fade = 1; this.wait = 0.9; this.pick = 0; }
 	key(k, down = true) {
 		if (k === "fire") { this.holding = down; } if (!down || this.wait > 0 && k === "fire") { return; } const s = this.app.sound;
 		if (this.mode === "pick") { if (k === "left" || k === "right") { this.at = 1 - this.at; s.event({ type: "move" }); } if (k === "fire") { s.event({ type: "picked" }); this.begin(); } return; }

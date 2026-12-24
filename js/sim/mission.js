@@ -18,7 +18,8 @@ const SMALL = new Set([ "say", "beep", "gun", "end", "again" ]);      // not a r
 export class Mission {
 	constructor({ id = "canyon", seed = 1, jet = "", life = null } = {}) {
 		const M = this.M = MISSIONS[id] || MISSIONS.canyon; this.mission = M.id; this.life = life; this.seed = seed; this.jet = JETS[jetId(jet || M.jet)]; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
-		this.phase = "takeoff"; this.t = 0; this.events = []; this.was = {}; this.over = null; this.truck = { mode: "", v: 0, fill: 0 }; this.pilot = life ? life.pilot : null; this.hearts = 3; this.points = 0; this.beat = 0; this.quiet = 0; this.done = 0;
+		this.phase = "takeoff"; this.t = 0; this.events = []; this.was = {}; this.over = null; this.truck = { mode: "", v: 0, fill: 0 }; this.pilot = life ? life.pilot : null; this.easy = !!life?.easy; this.full = this.hearts = this.easy ? 4 : 3;      // easy: only for a first flight in the career
+		 this.points = 0; this.beat = 0; this.quiet = 0; this.done = 0;
 		this.land = place(M.place); const J = this.jet;
 		this.fly = { x: 0, y: 100, z: 0, h: 0, bank: 0, pitch: 0, v: J.cruise, thrust: 0.55, t: 0, flew: 10, air: true, wheels: 0, landed: null, home: false, dead: 0, cough: 0, turn: J.turn, lag: J.lag, vector: 0, vectorCool: 0, vectors: 0, flares: J.flares, rockets: J.rockets, shots: [], missile: null, flare: 0, hard: 0, alt: 100, white: 0, low: 0, spin: 0, flip: 0, knife: 0, trick: null, cone: 0.18 + J.cone, lockTime: 1.35 * J.lock, lock: 0, locked: false };
 		M.start(this); this.emit("start");
@@ -41,5 +42,5 @@ export class Mission {
 		// Sea: the water. Peaks: the cloud, which only makes you blind.
 		const rock = this.land.land(f.x, f.z); if (f.y < rock + 1.4 && !f.trick) { this.crash("ground"); } else if (this.land.water && f.y < 1.4) { this.crash("water"); } else if (this.land.cloud) { f.white = clamp(f.white + (f.y < 10 ? 3 : -1.6) * DT, 0, 1.7); }
 	}
-	finish(home) { const r = this.M.result(this, home); this.quiet = Math.max(this.quiet, this.t - this.beat); this.over = { home, mission: this.mission, time: this.t, hearts: this.hearts, why: this.lost || "", ...r, medal: home ? r.medal : 0 }; this.phase = "end"; this.emit("end", { home }); }
+	finish(home) { const r = this.M.result(this, home); this.quiet = Math.max(this.quiet, this.t - this.beat); this.over = { home, mission: this.mission, time: this.t, hearts: this.hearts, hits: this.full - this.hearts, why: this.lost || "", ...r, medal: home ? r.medal : 0 }; this.phase = "end"; this.emit("end", { home }); }
 }

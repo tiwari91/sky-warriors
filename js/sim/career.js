@@ -88,7 +88,7 @@ export function flown(c, r) {
 		add(c, { health: -6 }); if (r.of) { const all = Math.min(r.killed, r.of); say(`${all} of ${r.of} drones stopped`, all === r.of ? { skill: 7, trust: 7 } : all ? { skill: 4, trust: 3 } : { trust: -4 }); }
 		if (n.id === "wing") { if (r.saved) { say("Tenzin is alive. The order is broken", { family: 5, trust: -9 }); } else if (r.broke) { say("You broke the order, and Tenzin had to jump", { trust: -9 }); } else { say("You obeyed. Tenzin jumped into the storm", { trust: 4, family: -3 }); } }
 		if (n.id === "search") { say(r.sight ? "Orange smoke, and a waving man" : "No smoke. The helicopter goes on", r.sight ? { trust: 9, family: 3 } : { health: -2 }); }
-		if (n.id === "guide") { say(r.held >= r.hold ? "Home, close behind your wing" : "He lost your lights, and landed in the turnips", r.held >= r.hold ? { trust: 7, skill: 4 } : { trust: -2 }); } if (n.id === "last") { say(r.under ? "Under the bridge. One last time" : "The valley says goodbye", { family: 3 }); } if (r.dodged) { say("Fooled the missile", { skill: 3 }); }
+		if (n.id === "last") { say(r.under ? "Under the bridge. One last time" : "The valley says goodbye", { family: 3 }); } if (r.dodged) { say("Fooled the missile", { skill: 3 }); }
 		if (r.q >= 0) { say(r.grass ? "Landed on the grass" : [ "Bumpy landing", "Good landing", "Butter landing" ][r.q], r.q === 2 ? { skill: 3 } : r.q === 1 ? { skill: 2 } : { health: -2 }); }
 		if (r.eject) { say("Ejected, and walked home with a parachute", { health: -16, trust: -4 }); } else if (r.crashes) { say(`${r.crashes} jet${r.crashes > 1 ? "s" : ""} to repair`, { health: -4 * r.crashes, trust: -2 * r.crashes }); }
 		if (r.strain > 14) { say("Many hard turns. Your back complains", { health: -6 }); } if (r.under > 1) { say("Two bridges from below. The tower counted", { trust: -1, skill: 2 }); }
@@ -100,9 +100,9 @@ export function flown(c, r) {
 // A lost mission does not end anything. You may try again, or go on with a weaker report.
 const REPORT = [ null, [ "Bronze. Done, and that counts", { skill: 3, trust: 3 } ], [ "Silver. Very neat flying", { skill: 5, trust: 5 } ], [ "Gold. Laddoos for everybody", { skill: 8, trust: 8 } ] ];
 function sortie(c, n, r) {
-	c.tries[n.id] = (c.tries[n.id] || 0) + 1; const M = MISSIONS[n.mission], notes = [], say = (text, k = {}) => { notes.push({ text, bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); }, hits = 3 - r.hearts; add(c, { health: -3 });
+	c.tries[n.id] = (c.tries[n.id] || 0) + 1; const M = MISSIONS[n.mission], notes = [], say = (text, k = {}) => { notes.push({ text, bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); }, hits = r.hits; add(c, { health: -3 });
 	if (r.home) { say(...REPORT[r.medal]); c.medals[n.mission] = Math.max(c.medals[n.mission] || 0, r.medal); if (n.gain) { say(...n.gain); } } else { say(r.why || "The jet did not come home. You did", {}); } if (hits > 0) { say(`${hits} hit${hits > 1 ? "s" : ""} to repair for Iqbal chacha`, { health: -2 * hits }); }
-	c.flights.push({ id: n.id, mission: n.mission, medal: r.medal, best: r.best }); const line = r.home ? n.won : n.lost; if (r.home) { c.flags.heavy = false; next(c); } return { ok: r.home, mission: M.name, medal: r.medal, rows: r.rows, line: line && { who: line[0], text: fill(line[1], c) }, choice: !r.home, notes, r };
+	c.flights.push({ id: n.id, mission: n.mission, medal: r.medal, best: r.best }); const line = r.home ? n.won : n.lost; if (r.home) { c.flags.heavy = false; if (n.after) { n.after(c, r); } next(c); } return { ok: r.home, mission: M.name, medal: r.medal, rows: r.rows, line: line && { who: line[0], text: fill(line[1], c) }, choice: !r.home, notes, r };
 }
 export function goOn(c) { const n = node(c); if (!n.mission || !c.tries[n.id]) { return false; } add(c, { trust: -5, skill: 1 }); c.flags.weak = (c.flags.weak || 0) + 1; c.flags.heavy = false; next(c); return true; }
 export function callFor(r) {

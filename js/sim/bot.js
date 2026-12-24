@@ -58,6 +58,5 @@ function fly(g, r, k, plan, press) {
 	const u = f.hoop; if (u) { aim = wrap(Math.atan2(u.x - f.x, -(u.z - f.z)) - f.h) + plan.n * 0.5; y = u.y; if (Math.abs(aim) > 0.06) { o[aim > 0 ? "right" : "left"] = true; } }
 	const danger = ground(f.x + Math.sin(f.h) * f.v * 1.2, f.z - Math.cos(f.h) * f.v * 1.2) + 16 > f.y;
 	if (danger) { o.up = true; } else if (y - f.y > 14) { o.up = true; } else if (f.y - y > 14) { o.down = true; }
-	if (f.wing && g.task.hold && !f.wing.done) { o.slow = f.v > 118; return o; }
 	o.fast = !d && !m && f.s < AT.missile; return o;
 }
