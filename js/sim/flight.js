@@ -18,7 +18,7 @@ export function sees(a, b) { for (let i = 1; i < 12; i++) { const u = i / 12; if
 export function startFlight(g) {
 	const p = g.pilot, J = g.jet, tired = g.tired, fault = g.eng.found ? "" : g.fault.id;
 	g.fly = {
-		x: 0, y: GEAR, z: RUNWAY.start, h: 0, bank: 0, pitch: 0, v: 0, thrust: 0, s: 0, lat: 0, air: false, wheels: 1, t: 0,
+		x: 0, y: GEAR, alt: 0, z: RUNWAY.start, h: 0, bank: 0, pitch: 0, v: 0, thrust: 0, s: 0, lat: 0, air: false, wheels: 1, t: 0,
 		fault, lamp: "", cough: 0, seconds: g.fuel * J.tank, vector: 0, vectorCool: 0, vectors: 0, calls: 6, flew: 0, dry: false,
 		turn: (p.gift === "turns" ? 1.32 : 1) * (1 - 0.14 * tired) * J.turn, lag: (1 - 0.32 * tired) * J.lag, lockTime: (p.gift === "sharp" ? 0.75 : 1.5) * (1 + 0.3 * tired) * J.lock, cone: (p.gift === "sharp" ? 0.25 : 0.18) + J.cone,
 		wind: (g.day.id === "wind" ? 1 : 0.18) * (p.gift === "steady" ? 0.25 : 1), nap: 0, napAt: tired > 0.6 ? 24 : 1e9,

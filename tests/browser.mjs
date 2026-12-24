@@ -13,12 +13,12 @@ export async function withPage(fn, { path = "/", port = Number(process.env.PORT)
 	} finally { clearTimeout(timer); await browser.close().catch(() => {}); server.close(); }
 }
 
-// Fast forward: the game runs as fast as the processor can, with every rule and every update, but it draws only one picture in 12.
+// Fast forward: the game runs as fast as the processor can, with every rule and every update, but it draws only a few of the pictures.
 // until: a test as text, for example "__sky.game.phase === 'end'"; it stops at once when that is true. limit 0: do not wait for it. Without a test, call slow().
 export async function fast(page, until = "", limit = 60000) {
 	await page.evaluate(until => {
 		const app = window.__sky, stop = until ? new Function(`return ${until}`) : () => false, me = app.turbo = {}; app.hold = true; me.over = false; let n = 0;
-		const go = () => { if (app.turbo !== me) { return; } const end = performance.now() + 13; app.dark = n++ % 12 > 0; do { const l = app.life; if (l && l.mode === "breath" && l.b) { l.holding = l.b.y + l.b.v * 0.35 < l.b.mid; } app.frame(1 / 30); app.dark = true; if (stop()) { me.over = true; app.turbo = null; app.dark = app.hold = false; return; } } while (performance.now() < end); requestAnimationFrame(go); };
+		const go = () => { if (app.turbo !== me) { return; } requestAnimationFrame(go); const end = performance.now() + 13; app.dark = n++ % 3 > 0; do { const l = app.life; if (l && l.mode === "breath" && l.b) { l.holding = l.b.y + l.b.v * 0.35 < l.b.mid; } app.frame(1 / 30); app.dark = true; if (stop()) { me.over = true; app.turbo = null; app.dark = app.hold = false; return; } } while (performance.now() < end); };
 		requestAnimationFrame(go); window.__turbo = me;
 	}, until);
 	if (until && limit) { await page.waitForFunction(() => window.__turbo.over, null, { timeout: limit }); }
