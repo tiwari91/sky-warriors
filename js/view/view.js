@@ -274,7 +274,11 @@ export class View {
 		// A small mirror while the missile, or in a mission another jet, is behind.
 		const m = f && (f.missile || g.peek); if (g.phase === "takeoff" && m && !(f.dead > 0)) {
 			const w = Math.round(Math.min(380, innerWidth * 0.29)), h = Math.round(w / 2.4), x = Math.round((innerWidth - w) / 2), y = innerHeight - h - 76, c = this.mirror, q = this.jet.root.position; c.position.set(q.x + Math.sin(f.h) * 5, q.y + 7, q.z - Math.cos(f.h) * 5); c.up.set(Math.cos(f.h) * f.bank * 0.35, 1, Math.sin(f.h) * f.bank * 0.35); c.lookAt(m.x, m.y - 1, m.z); c.fov = f.missile ? 38 : Math.max(5, Math.min(38, 1700 / Math.max(60, m.dist || 60)));
-			c.updateProjectionMatrix(); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setScissorTest(true); r.setScissor(x, y, w, h); r.setViewport(x, y, w, h); r.render(scene, c); r.setScissorTest(false); r.shadowMap.autoUpdate = auto;
+			c.updateProjectionMatrix(); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setScissorTest(true); r.setScissor(x, y, w, h); r.setViewport(x, y, w, h); const own = this.jet.root.visible; this.jet.root.visible = false; r.render(scene, c); this.jet.root.visible = own; r.setScissorTest(false); r.shadowMap.autoUpdate = auto;
+		}
+		// A second small picture in the corner: the crowd.
+		if (this.inset && g.phase === "takeoff") {
+			const w = Math.round(Math.min(340, innerWidth * 0.25)), h = Math.round(w / 1.8), x = innerWidth - w - 26, y = innerHeight - h - 26, c = this.small ||= new THREE.PerspectiveCamera(34, 1.8, 1, 14000); c.position.copy(this.inset.pos); c.lookAt(this.inset.look); c.fov = this.inset.fov; c.updateProjectionMatrix(); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setScissorTest(true); r.setScissor(x, y, w, h); r.setViewport(x, y, w, h); r.render(scene, c); r.setScissorTest(false); r.shadowMap.autoUpdate = auto;
 		}
 	}
 	project(x, y, z) { const v = V(x, y, z).project(this.sc.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, front: v.z < 1 }; }

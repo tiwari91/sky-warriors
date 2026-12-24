@@ -29,6 +29,7 @@ Each mission gives a bronze, silver or gold medal. Medals are stars, and stars o
 
 - Canyon run: a dry gorge, a radar line, stone arches and narrow gaps. Hold E to put the wings on edge.
 - Air fight: one enemy jet, then two, then the ace, above the clouds. When somebody sits behind you, wait until his bar is ripe and press E. The enemies come from Velmora, a country that does not exist. Their pilots always leave by parachute.
+- Air show: a harbour in the evening. E with an arrow makes a loop or a roll at the ring, SPACE makes smoke, F changes its colour. The crowd shows what it thinks.
 - Drone swarm: islands, a lighthouse with five lamps and twelve small drones. Hold SPACE for the cannon. Hits in a row give more points.
 - Valley alarm: three drones, one rocket behind you, one landing.
 

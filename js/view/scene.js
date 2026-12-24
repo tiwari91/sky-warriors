@@ -59,6 +59,22 @@ export class Trail {
 		this.g.attributes.position.needsUpdate = this.g.attributes.a.needsUpdate = true; this.mesh.visible = k > 2 && any > 0.02;
 	}
 }
+// Thick coloured smoke of the air show: soft edges, lumps, and it gets wider with age.
+export class Smoke {
+	constructor(scene, n, width, colour) {
+		this.n = n; this.w = width; this.pts = []; this.far = 0; const g = this.g = new THREE.BufferGeometry(), idx = [], side = new Float32Array(n * 2); for (let i = 0; i < n; i++) { side[i * 2] = 1; side[i * 2 + 1] = -1; if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } this.pos = new Float32Array(n * 6); this.q = new Float32Array(n * 4);
+		g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3)); g.setAttribute("q", new THREE.BufferAttribute(this.q, 2)); g.setAttribute("side", new THREE.BufferAttribute(side, 1)); g.setIndex(idx);
+		this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(colour) } }, vertexShader: "attribute vec2 q; attribute float side; varying vec3 v; void main(){ v = vec3(q, side); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
+			fragmentShader: `uniform vec3 c; varying vec3 v; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ float a = n(vec2(v.z*1.4, v.y*.11)), b = n(vec2(v.z*3.1 + 5., v.y*.31)), k = a*.65 + b*.35, e = 1. - smoothstep(.25, 1., abs(v.z) + (.5 - k)*.75); gl_FragColor = vec4(pow(c, vec3(1.35)) * (.55 + .5*k + .16*v.z), v.x * e * (.72 + .4*k));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; scene.add(this.mesh); this.clear();
+	}
+	clear() { this.pts.length = 0; this.mesh.visible = false; }
+	push(p, cam, alpha) {
+		const l = this.pts[0]; if (l) { this.far += l.p.distanceTo(p); } this.pts.unshift({ p: p.clone(), a: alpha, d: this.far }); if (this.pts.length > this.n) { this.pts.pop(); } const a = new THREE.Vector3(), b = new THREE.Vector3(), k = this.pts.length; let any = 0;
+		for (let i = 0; i < this.n; i++) { const q = this.pts[Math.min(i, k - 1)], o = this.pts[Math.min(i + 1, k - 1)], u = i / this.n; a.subVectors(q.p, o.p); b.subVectors(cam, q.p); a.cross(b); if (a.lengthSq() < 1e-9) { a.set(0, 1, 0); } a.normalize().multiplyScalar(this.w * (0.35 + 2.6 * Math.sqrt(u))); const e = q.p, v = i < k ? q.a * Math.min(1, (1 - u) * 1.8) : 0; this.pos.set([ e.x + a.x, e.y + a.y, e.z + a.z, e.x - a.x, e.y - a.y, e.z - a.z ], i * 6); this.q.set([ v, q.d, v, q.d ], i * 4); any = Math.max(any, q.a); }
+		this.g.attributes.position.needsUpdate = this.g.attributes.q.needsUpdate = true; this.mesh.visible = k > 2 && any > 0.02;
+	}
+}
 // Thin lines of air and snow that rush past the camera.
 export class Wind {
 	constructor(scene, n = 90) {
