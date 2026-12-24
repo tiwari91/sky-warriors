@@ -2,14 +2,13 @@
 // The enemies come from Velmora, a country that does not exist. Their pilots always leave by parachute.
 import { flyOpen, nose } from "../air.js";
 import { clamp } from "../rng.js";
-import { aimAt, angleTo, chased, keepAway, spinning } from "./common.js";
+import { aimAt, angleTo, chased, spinning, spread } from "./common.js";
 import { JETS } from "../story.js";
-import { safe } from "../pair.js";
 import { wrap } from "../world.js";
 
 // The roll only works when he already aims at you: too early, and he simply waits.
 export const RIPE = 0.35;
-export const VELMORA = { id: "velmora", size: [ 15, 10, 4.6 ], turn: 0.9 };
+export const VELMORA = { id: "velmora", size: [ 24, 16, 7.4 ], turn: 0.9 };
 // front: seconds he stays in front of you. aim: seconds until he can shoot. jink: how wild he turns.
 const WHO = {
 	careful: { name: "Careful", v: 166, w: 0.4, front: 9, aim: 2.2, jink: 0.55, beat: 2.4, flares: 2, hp: 1 },
@@ -32,7 +31,7 @@ export const fight = {
 		// The roll. With moving nozzles it is the same key: the big jet has both.
 		const behind = alive.find(q => q.mode === "behind" && q.dist < 520); if (hit.nozzle && g.rollT === 0 && !f.trick) { g.rollT = 2.6; f.trick = { kind: "roll", t: 0, T: 1.05, dir: input.left ? -1 : 1 }; const ripe = behind && behind.lock > RIPE; g.emit("roll", { good: !!ripe, early: !!behind && !ripe }); if (ripe) { behind.mode = "past"; behind.left = 1.5; behind.lock = 0; g.points += 200; g.emit("past"); g.say([ [ "wso", "He shot past! Now you are behind him!" ], [ "kavya", "Ha! Where did you go? He has no idea!" ] ]); } } if (f.trick) { f.v = Math.max(84, f.v - 46 * dt); }
 		flyOpen(f, g.jet, g.land, input, { ...hit, nozzle: false }, dt, (e, m) => g.emit(e, m), o); spinning(f, dt); if (chased(g, f, dt, hit) === "dodged") { g.say([ [ "wso", "It took the flare. Beautiful." ], [ "ops", "Rocket gone. Breathe." ] ]); } if (f.dead > 0) { return; }
-		for (const q of alive) { this.foe(g, f, q, dt); } this.mate(g, f, dt); this.lock(g, f, dt, hit); this.shots(g, f, dt); if (g.done) { return; }
+		for (const q of alive) { this.foe(g, f, q, dt); } g.peek = alive.find(q => q.alive && q.mode === "behind" && q.dist < 560) || null; this.mate(g, f, dt); spread(g, f, [ ...g.foes.filter(q => q.alive), ...(g.mate ? [ g.mate ] : []) ], dt); this.lock(g, f, dt, hit); this.shots(g, f, dt); if (g.done) { return; }
 		const left = g.foes.filter(q => q.alive).length;
 		if (!left && g.wait === 0) {
 			if (g.wave === 0) { g.wave = 1; const a = this.add(g, "careful", 780, -0.4), b = this.add(g, "hot", 420, 0.2, true); b.mode = "behind"; b.left = 14; a.busy = true; g.mate = { jet: JETS.tejas, x: f.x + Math.cos(f.h) * 160, y: f.y + 60, z: f.z + Math.sin(f.h) * 160, h: f.h, bank: 0, pitch: 0, v: 150 }; g.emit("two"); g.sayText("kavya", "Two more, one behind you! I keep the other one busy."); } else if (g.wave === 1) { g.wave = 2; const q = this.add(g, "ace", 520, 0, true); q.y = Math.min(800, f.y + 220); q.mode = "behind"; q.left = 12; f.rockets = Math.max(f.rockets, 4); f.flares = Math.max(f.flares, 2); g.emit("ace"); g.sayText("ops", "Yellow stripe on the tail. That is their best pilot. Careful!"); }
@@ -46,7 +45,7 @@ export const fight = {
 		const fx = Math.sin(f.h), fz = -Math.cos(f.h), rx = o.x - f.x, rz = o.z - f.z, ahead = rx * fx + rz * fz, side = rx * -fz + rz * fx, one = !g.foes.some(q => q !== o && q.alive && q.mode === "behind"); let yaw = o.h, v = o.v, y = f.y;
 		if (o.busy) { const a = g.t * 0.32; yaw = Math.atan2(f.x + fx * 700 + Math.cos(a) * 420 - o.x, -(f.z + fz * 700 + Math.sin(a) * 420 - o.z)); v = 160; y = 460; } else if (o.mode === "front") {
 			// Flying away from you with turns; if you lost him, he comes round to your front again.
-			const away = Math.atan2(rx, -rz), wild = (f.lock > 0.35 ? 1 : 0.55) * o.jink * (o.calm > 0 ? 0.1 : 1); yaw = ahead > 60 && Math.abs(wrap(away - f.h)) < 0.8 ? away + o.side * wild : Math.atan2(f.x + fx * 640 + o.side * 90 - o.x, -(f.z + fz * 640 - o.z)); v = clamp(o.v + (430 - Math.max(0, ahead)) * 0.16, 105, o.v + 14); if (o.calm > 0) { v = Math.min(v, 138); } y = f.y + (380 - f.y) * 0.25 + (o.lift || 0) * 70 * (o.calm > 0 ? 0.2 : 1);
+			const away = Math.atan2(rx, -rz), wild = (f.lock > 0.35 ? 1 : 0.55) * o.jink * (o.calm > 0 ? 0.1 : 1); yaw = ahead > 60 && Math.abs(wrap(away - f.h)) < 0.8 ? away + o.side * wild : Math.atan2(f.x + fx * 640 + o.side * 90 - o.x, -(f.z + fz * 640 - o.z)); v = clamp(o.v + (330 - Math.max(0, ahead)) * 0.16, 105, o.v + 14); if (o.calm > 0) { v = Math.min(v, 138); } y = f.y + (380 - f.y) * 0.25 + (o.lift || 0) * 70 * (o.calm > 0 ? 0.2 : 1);
 			if (o.left < 0 && one && !f.missile && !o.shot) { o.mode = "swing"; o.left = 6; g.emit("swing", { who: o.who }); }
 		} else if (o.mode === "swing") {
 			// He brakes and turns out, you fly past, and he is behind you.
@@ -58,11 +57,11 @@ export const fight = {
 		// Stay in the arena and over the rock.
 		const out = Math.hypot(o.x, o.z); if (out > g.land.edge + 200) { yaw = Math.atan2(-o.x, o.z); } let floor = 60; for (const t of [ 0, 0.8, 1.8, 3 ]) { floor = Math.max(floor, g.land.ground(o.x + Math.sin(o.h) * o.sp * t || o.x, o.z - Math.cos(o.h) * o.sp * t || o.z) + 45); } y = clamp(y, floor, 900);
 		const w = o.w * (o.mode === "swing" ? 3 : o.mode === "past" ? 2.2 : o.mode === "behind" ? 1.7 : 1), d = clamp(wrap(yaw - o.h) * 1.8, -w, w); o.rate = (o.rate || 0) + (d - (o.rate || 0)) * Math.min(1, 3.5 * dt); o.h = wrap(o.h + o.rate * dt); o.sp = (o.sp || o.v) + clamp(v - (o.sp || o.v), -90 * dt, 80 * dt); const vy = clamp((y - o.y) * 0.9, -65, 85); o.vy = (o.vy || 0) + (vy - (o.vy || 0)) * Math.min(1, 2.4 * dt);
-		o.x += Math.sin(o.h) * o.sp * dt; o.z -= Math.cos(o.h) * o.sp * dt; o.y += o.vy * dt; o.bank += (clamp(o.rate * 2.4, -1.3, 1.3) - o.bank) * Math.min(1, 5 * dt); o.pitch += (Math.atan2(o.vy, o.sp) - o.pitch) * Math.min(1, 5 * dt); keepAway(g, f, o, safe(g.jet, o.jet), dt);
+		o.x += Math.sin(o.h) * o.sp * dt; o.z -= Math.cos(o.h) * o.sp * dt; o.y += o.vy * dt; o.bank += (clamp(o.rate * 2.4, -1.3, 1.3) - o.bank) * Math.min(1, 5 * dt); o.pitch += (Math.atan2(o.vy, o.sp) - o.pitch) * Math.min(1, 5 * dt); 
 		const low = g.land.land(o.x, o.z) + 12; if (o.y < low) { o.y = low; }
 	},
 	// Kavya follows the busy one, later she stays high beside you.
-	mate(g, f, dt) { const m = g.mate; if (!m) { return; } const b = g.foes.find(q => q.busy && q.alive), tx = b ? b.x - Math.sin(b.h) * 170 : f.x + Math.cos(f.h) * 210 - Math.sin(f.h) * 60, tz = b ? b.z + Math.cos(b.h) * 170 : f.z + Math.sin(f.h) * 210 + Math.cos(f.h) * 60, ty = Math.max(b ? b.y + 10 : f.y + 70, g.land.ground(m.x, m.z) + 60), yaw = Math.atan2(tx - m.x, -(tz - m.z)), d = Math.hypot(tx - m.x, tz - m.z), w = d < 60 ? wrap((b ? b.h : f.h) - m.h) : wrap(yaw - m.h), r = clamp(w * 1.6, -0.6, 0.6); m.rate = (m.rate || 0) + (r - (m.rate || 0)) * Math.min(1, 3 * dt); m.h = wrap(m.h + m.rate * dt); m.v += clamp(clamp((b ? b.sp || 160 : f.v) + d * 0.2, 90, 240) - m.v, -60 * dt, 60 * dt); m.vy = (m.vy || 0) + (clamp((ty - m.y) * 0.8, -50, 60) - (m.vy || 0)) * Math.min(1, 2 * dt); m.x += Math.sin(m.h) * m.v * dt; m.z -= Math.cos(m.h) * m.v * dt; m.y += m.vy * dt; m.bank += (clamp(m.rate * 2.2, -1.2, 1.2) - m.bank) * Math.min(1, 4 * dt); m.pitch = Math.atan2(m.vy, m.v); m.yaw = m.h; keepAway(g, f, m, safe(g.jet, m.jet), dt); for (const o of g.foes) { if (o.alive) { const R = safe(m.jet, o.jet), dx = m.x - o.x, dy = m.y - o.y, dz = m.z - o.z, e = Math.hypot(dx, dy, dz) || 1; if (e < R + 20) { const k = Math.min(R + 20 - e, 80 * dt + Math.max(0, R - e)); m.x += dx / e * k; m.y += dy / e * k + 0.01; m.z += dz / e * k; } } } },
+	mate(g, f, dt) { const m = g.mate; if (!m) { return; } const b = g.foes.find(q => q.busy && q.alive), tx = b ? b.x - Math.sin(b.h) * 170 : f.x + Math.cos(f.h) * 210 - Math.sin(f.h) * 60, tz = b ? b.z + Math.cos(b.h) * 170 : f.z + Math.sin(f.h) * 210 + Math.cos(f.h) * 60, ty = Math.max(b ? b.y + 10 : f.y + 70, g.land.ground(m.x, m.z) + 60), yaw = Math.atan2(tx - m.x, -(tz - m.z)), d = Math.hypot(tx - m.x, tz - m.z), w = d < 60 ? wrap((b ? b.h : f.h) - m.h) : wrap(yaw - m.h), r = clamp(w * 1.6, -0.6, 0.6); m.rate = (m.rate || 0) + (r - (m.rate || 0)) * Math.min(1, 3 * dt); m.h = wrap(m.h + m.rate * dt); m.v += clamp(clamp((b ? b.sp || 160 : f.v) + d * 0.2, 90, 240) - m.v, -60 * dt, 60 * dt); m.vy = (m.vy || 0) + (clamp((ty - m.y) * 0.8, -50, 60) - (m.vy || 0)) * Math.min(1, 2 * dt); m.x += Math.sin(m.h) * m.v * dt; m.z -= Math.cos(m.h) * m.v * dt; m.y += m.vy * dt; m.bank += (clamp(m.rate * 2.2, -1.2, 1.2) - m.bank) * Math.min(1, 4 * dt); m.pitch = Math.atan2(m.vy, m.v); m.yaw = m.h; },
 	lock(g, f, dt, hit) {
 		const o = g.target; f.cool = Math.max(0, (f.cool || 0) - dt); if (o && !o.shot && !o.busy || o && !o.shot && o.busy && g.foes.filter(q => q.alive).length === 1) {
 			const cone = f.cone * 1.15, inside = o.ang < cone * (f.locked ? 1.5 : 1) && o.dist < FAR, was = f.lock; f.lock = clamp(f.lock + (inside ? dt / f.lockTime * (o.who === "ace" ? 0.75 : 1) * (o.calm > 0 ? 1.7 : 1) : -dt * 0.7), 0, 1); if (f.lock >= 1 && !f.locked) { f.locked = true; g.emit("locked"); } else if (f.locked && !inside) { f.locked = false; f.lock = 0.6; g.emit("lost"); } g.held = f.locked ? (g.held || 0) + dt : 0; if (g.held > 2.4 && o.calm <= 0) { g.held = 0; f.locked = false; f.lock = 0.15; o.turnT = 0; g.emit("lost"); } if (Math.floor(was * 5) < Math.floor(f.lock * 5) && !f.locked) { g.emit("beep"); }

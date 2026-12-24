@@ -14,7 +14,7 @@ export const THEMES = {
 	// Places of the missions.
 	sea: { ...DAY, hemi: [ "#c9e2ff", "#9fb3a0", 2.3 ], sun: [ "#fff0d0", 3.4 ], fog: [ "#bfdcef", 900, 6800 ], tone: "#f2fbff", far: "#ffffff" },
 	gold: { ...DAY, hemi: [ "#d9b9c4", "#a3806c", 1.9 ], sun: [ "#ffb066", 3.5 ], fog: [ "#f2c49a", 700, 6400 ], tone: "#ffc79a", far: "#ffd0a8", dim: 0.85 },
-	peaks: { ...DAY, hemi: [ "#cfe2ff", "#dfe8f6", 2.3 ], sun: [ "#fff1d8", 3.5 ], fog: [ "#d6e5f5", 900, 7600 ], tone: "#d3e6ff", far: "#ffffff" }
+	peaks: { ...DAY, hemi: [ "#b9c9f2", "#d9c4d6", 1.9 ], sun: [ "#ffc58a", 3.7 ], fog: [ "#e6cdd6", 900, 7600 ], tone: "#ffd9cf", far: "#ffdccf" }
 };
 const DROP = { snow: { n: 1500, size: 0.32, col: "#ffffff", v: [ 6, -5, 9 ], a: 0.85 }, sand: { n: 500, size: 0.3, col: "#e2bd84", v: [ 34, -1, 10 ], a: 0.4 }, rain: { n: 900, lines: true, len: 0.05, col: "#b9cbe8", v: [ 18, -58, 6 ], a: 0.42 } }, BOX = [ 130, 70, 130 ];
 

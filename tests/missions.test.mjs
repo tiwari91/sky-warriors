@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Game } from "../js/sim/game.js";
 import { makeBot } from "../js/sim/bot.js";
 import { BOARD, MISSIONS, Mission } from "../js/sim/mission.js";
+import { gap } from "../js/sim/pair.js";
+import { angleTo } from "../js/sim/missions/common.js";
 import { makeSkyBot } from "../js/sim/skybot.js";
 let passed = 0; const test = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); }, SMALL = [ "say", "beep", "gun", "end", "again", "phase" ];
 test("valley alarm: straight into the air, first event within 15 s, never more than 20 s of nothing", () => {
@@ -16,6 +18,10 @@ for (const id of BOARD) {
 	test(`${MISSIONS[id].name}: the same seed gives the same flight, and every jet can fly it`, () => { const a = run(id, "average", 3), b = run(id, "average", 3); assert.equal(a.fly.x, b.fly.x); assert.equal(a.t, b.t); for (const jet of [ "su30", "hawk", "rafale", "mig21" ]) { run(id, "careful", 2, jet); } });
 	test(`${MISSIONS[id].name}: no keys at all ends the mission, too`, () => { const g = new Mission({ id, seed: 1 }); let n = 0; while (!g.over && n++ < 120 * 400) { g.step({}); g.events.length = 0; } assert.ok(g.over); });
 }
+// Every other jet of a mission keeps free air to you and to the others, even when you steer into it on purpose.
+const others = g => [ ...(g.foes || []).filter(o => o.alive), ...(g.mate ? [ g.mate ] : []) ], ram = g => { const f = g.fly, o = others(g).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y, a.z - f.z) - Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z))[0]; if (!o) { return { fast: true }; } const a = angleTo(f, o.x, o.z), d = Math.hypot(o.x - f.x, o.z - f.z); return { fast: d > 60, slow: d < 40, [a > 0.03 ? "right" : a < -0.03 ? "left" : "none"]: true, [o.y > f.y + 2 ? "up" : o.y < f.y - 2 ? "down" : "none"]: true }; };
+export function nearest(id, kind, seed, jet = "") { const g = new Mission({ id, seed, jet }), bot = kind === "rammer" ? ram : makeSkyBot(kind, seed), at = o => ({ x: o.x, y: o.y, z: o.z, h: o.h, pitch: o.pitch || 0, bank: (o.bank || 0) + (o.spin || 0) }); let best = 1e9, n = 0; while (!g.over && n++ < 120 * 240) { g.step(bot(g)); g.events.length = 0; if (g.fly.dead > 0 || n % 3) { continue; } const l = others(g); for (const [ i, o ] of l.entries()) { if (Math.hypot(o.x - g.fly.x, o.y - g.fly.y, o.z - g.fly.z) < 90) { best = Math.min(best, gap(g.jet, at(g.fly), o.jet, at(o))); } for (const q of l.slice(i + 1)) { if (Math.hypot(o.x - q.x, o.y - q.y, o.z - q.z) < 90) { best = Math.min(best, gap(o.jet, at(o), q.jet, at(q))); } } } } return best; }
+for (const id of BOARD.filter(i => [ "fight", "show" ].includes(i))) { test(`${MISSIONS[id].name}: jets never touch, not even when you ram on purpose`, () => { let m = 1e9; for (const kind of [ "careful", "average", "careless", "rammer" ]) { for (let seed = 1; seed <= 4; seed++) { for (const jet of [ "su30", "tejas" ]) { const d = nearest(id, kind, seed, jet); m = Math.min(m, d); assert.ok(d > 8, `${kind} ${jet} ${seed}: ${d.toFixed(1)} m`); } } } console.log(`     smallest gap ${m.toFixed(1)} m`); }); }
 if (BOARD.includes("canyon")) {
 	test("Canyon run: above the radar line you are caught, below it you are not", () => { const g = new Mission({ id: "canyon", seed: 1 }); for (let i = 0; i < 1200 && g.hearts === 3; i++) { g.fly.y = g.land.line + 60; g.step({ up: true }); } assert.equal(g.hearts, 2); });
 }

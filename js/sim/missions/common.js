@@ -1,5 +1,6 @@
 // Things that more than one mission needs.
 import { nose } from "../air.js";
+import { safe } from "../pair.js";
 import { clamp } from "../rng.js";
 import { wrap } from "../world.js";
 
@@ -22,4 +23,11 @@ export function keepAway(g, f, o, r, dt) {
 	let x = o.x - qx, y = o.y - qy, z = o.z - qz, d = Math.hypot(x, y, z); if (d < 0.01) { x = 0; y = 1; z = 0; d = 1; } const near = r + 45; if (d < near) { const k = ((near - d) / 45) ** 2 * 60 * dt; o.x += x / d * k; o.y += y / d * k * 1.4; o.z += z / d * k; }
 	if (d < r) { const k = r - d; o.x += x / d * k; o.y += y / d * k; o.z += z / d * k; } o.near = d;
 	o.told = Math.max(0, (o.told || 0) - dt); if (d < r + 12 && o.told === 0) { o.told = 5; g.emit("near"); } return d;
+}
+// The same between the other planes: early and soft, and hard only at the very end. You come last, so the gap to you always holds.
+export function spread(g, f, all, dt) {
+	for (let k = 0; k < 3; k++) {
+		for (const [ i, a ] of all.entries()) { for (const b of all.slice(i + 1)) { const R = safe(a.jet, b.jet), x = a.x - b.x, y = a.y - b.y || 0.01, z = a.z - b.z, d = Math.hypot(x, y, z), near = R + 40; if (d > near) { continue; } const p = (d < R ? (R - d) / 2 : 0) + (k ? 0 : ((near - d) / 40) ** 2 * 40 * dt); a.x += x / d * p; a.y += y / d * p; a.z += z / d * p; b.x -= x / d * p; b.y -= y / d * p; b.z -= z / d * p; } }
+		for (const o of all) { keepAway(g, f, o, safe(g.jet, o.jet), k ? 0 : dt); }
+	}
 }

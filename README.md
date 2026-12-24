@@ -28,6 +28,7 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 Each mission gives a bronze, silver or gold medal. Medals are stars, and stars open new paint, helmets and smoke colours. The game saves them only on this computer. When nothing happens for a few seconds, a golden ring shows the way.
 
 - Canyon run: a dry gorge, a radar line, stone arches and narrow gaps. Hold E to put the wings on edge.
+- Air fight: one enemy jet, then two, then the ace, above the clouds. When somebody sits behind you, wait until his bar is ripe and press E. The enemies come from Velmora, a country that does not exist. Their pilots always leave by parachute.
 - Valley alarm: three drones, one rocket behind you, one landing.
 
 On the card "Valley alarm", G changes the start: you prepare the jet yourself. An alarm rings, and you do every job on the ground, one person after another. Then you fly the jet that your crew made ready. That takes 3 to 4 minutes and gives 500 extra points.
