@@ -1,8 +1,9 @@
 // One mission from alarm to report card. Fixed step, seeded: the same seed and keys give the same mission.
 import { makeRng } from "./rng.js";
-import { DAYS, JETS, SAY, jetId } from "./story.js";
+import { DAYS, JETS, PILOTS, SAY, jetId } from "./story.js";
 import { TIME, TRUCK, startEngine, startFuel, startMarshal, startOps, startTower, stepEngine, stepFuel, stepMarshal, stepOps, stepTower } from "./base.js";
 import { LIVES, startFlight, stepFlight } from "./flight.js";
+import { AT, at } from "./world.js";
 import { setTask, taskFlight, taskReport } from "./task.js";
 
 export const DT = 1 / 120;
@@ -12,7 +13,7 @@ const STEP = { ops: stepOps, fuel: stepFuel, engine: stepEngine, marshal: stepMa
 export const BASE = [ "ops", "fuel", "engine", "marshal", "tower" ];
 
 export class Game {
-	constructor({ seed = 1, avoid = "", jet = "tejas", task = null } = {}) {
+	constructor({ seed = 1, avoid = "", jet = "tejas", task = null, air = false } = {}) {
 		this.jet = JETS[jetId(jet)];
 		this.seed = seed; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
 		this.phase = "alarm"; this.t = 0; this.clock = 0; this.total = 0; this.events = []; this.was = {}; this.queue = null; this.took = {};
@@ -20,7 +21,12 @@ export class Game {
 		for (const k of [ "ops", "fuel", "engine", "marshal", "tower" ]) { START[k](this); }
 		if (this.day.id === avoid) { this.day = DAYS[0]; }
 		if (task) { setTask(this, task); return; }
-		this.say("alarm");
+		if (air) { this.airborne(); return; } this.say("alarm");
+	}
+	// Straight into the air: the ground crew did everything, the jet flies into the gorge.
+	airborne() {
+		this.air = true; this.pilot = PILOTS.find(p => p.gift === this.day.need); this.sel = PILOTS.indexOf(this.pilot); this.tired = 0; this.energy = [ 1, 1, 1 ]; this.fuel = this.truck.fill = 0.76; this.truck.mode = "done"; this.eng.found = true; this.sig.marks = [ 2, 2, 1, 1 ]; this.sig.done = this.tow.go = true; this.tow.ticks = 4; this.enter("takeoff"); this.quick = true;
+		const f = this.fly, s = AT.bridge1 - 520, p = at(s); Object.assign(f, { x: p.x, z: p.z, y: p.floor + 62, alt: 62, h: p.h, v: 125, s, air: true, flew: 5, wheels: 0, thrust: 0.5, ready: true, told: true }); this.sayText("ops", "Three drones behind the bridge! Go under it, they will not see you.");
 	}
 	emit(type, more = {}) { this.events.push({ type, ...more }); }
 	say(key) { const [ who, text ] = this.talk.pick(SAY[key]); this.sayText(who, text); }
@@ -64,6 +70,7 @@ export function report(g, home) {
 	const land = f.landed ? f.landed.q : 0, v = (home ? 0.2 : -1) + f.killed * 0.5 + (f.dodged ? 0.5 : 0) + land * 0.35 + Math.min(0.8, f.lowTime / 25) + (f.under || 0) * 0.15 - f.crashes * 0.7 - f.rounds * 0.3;
 	const bits = [ `${f.killed} of 3 drones` , f.dodged ? "missile fooled" : f.dodged === false ? "missile hit" : "", home ? f.landed.grass ? "landed on the grass" : [ "bumpy landing", "good landing", "butter landing" ][land] : "walked home", f.under ? `${f.under} bridge${f.under > 1 ? "s" : ""} from below` : "" ].filter(Boolean);
 	rows.push({ who: "pilot", mark: mark(v), text: bits.join(", ") + (f.crashes ? `. ${f.crashes} jet${f.crashes > 1 ? "s" : ""} to repaint.` : ".") });
-	const total = rows.reduce((a, r) => a + LETTERS.indexOf(r.mark) * (r.who === "pilot" ? 3 : 1), 0) / 8;
-	return { home, rows, raw: total, total: LETTERS[[ 1.75, 2.55, 3.35, 3.8 ].filter(v => total >= v).length], score: Math.round(f.score), secs, left, crashes: f.crashes, killed: f.killed, time: g.total, clock: g.clock, flew: f.flew, lives: LIVES };
+	if (g.air) { rows.splice(0, rows.length - 1); }
+	const total = g.air ? LETTERS.indexOf(rows[0].mark) : rows.reduce((a, r) => a + LETTERS.indexOf(r.mark) * (r.who === "pilot" ? 3 : 1), 0) / 8;
+	return { home, rows, raw: total, total: LETTERS[[ 1.75, 2.55, 3.35, 3.8 ].filter(v => total >= v).length], score: Math.round(f.score) + (g.own && home ? 500 : 0), own: !!(g.own && home), secs, left, crashes: f.crashes, killed: f.killed, time: g.total, clock: g.clock, flew: f.flew, lives: LIVES };
 }

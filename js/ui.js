@@ -1,11 +1,11 @@
 // Everything flat on the screen: job names, keys, gauges, radio lines and the report card.
-import { CREW, FAULTS, JETS, PILOTS, QUICK } from "./sim/story.js";
+import { CREW, FAULTS, PILOTS } from "./sim/story.js";
 import { SIGNALS, TIME, TRUCK, clearNow } from "./sim/base.js";
 import { BASE } from "./sim/game.js";
 import { GATES, KINDS, LIVES } from "./sim/flight.js";
 import { PEOPLE } from "./sim/career.js";
 
-const COLOUR = { wso: "#a07d10", ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35", teacher: "#4f5f2c", tenzin: "#a83029", kavya: "#12857d", arjun: "#b9641a", rookie: "#3f6c96" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
+const COLOUR = { wso: "#a07d10", ops: "#3f6c96", fuel: "#d0761c", engine: "#2f7f9a", marshal: "#5f8a1e", tower: "#8a4f9a", pilot: "#4f6b35", teacher: "#4f5f2c", tenzin: "#a83029", kavya: "#12857d", arjun: "#b9641a", rookie: "#3f6c96", ace: "#8a1f27", child: "#c65a9a" }, SHORT = { ops: "Mission", fuel: "Fuel", engine: "Engine", marshal: "Hands", tower: "Tower" }, ARROW = { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193" };
 const k = (s, on) => `<kbd${on ? " class=\"down\"" : ""}>${s}</kbd>`, el = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
 const heat = v => v > 0.8 ? "#4fc57f" : v > 0.5 ? "#f7b32b" : "#e2543c";
 
@@ -14,11 +14,11 @@ export class UI {
 	// Make a part once, then only touch it when its text changes.
 	part(name, html, cls = name, parent = this.root) { let p = this.parts[name]; if (html === null) { if (p) { p.hidden = true; } this.cache[name] = null; return null; } if (!p) { p = this.parts[name] = el("div", cls, parent); } p.hidden = false; if (p.className !== cls) { p.className = cls; } if (this.cache[name] !== html) { p.innerHTML = html; this.cache[name] = html; } return p; }
 	clear(...keep) { for (const n in this.parts) { if (!keep.includes(n)) { this.part(n, null); } } }
-	say(who, text, pilot) { const c = who === "wso" ? { name: "Ira" } : who === "pilot" ? { name: pilot ? pilot.call : "Pilot" } : CREW[who] || { name: PEOPLE[who] || "Radio" }; this.radio = `<b style="background:${COLOUR[who]}">${c.name}</b><span>${text}</span>`; this.radioLeft = Math.max(2.4, 1.2 + text.length * 0.05); }
+	say(who, text, pilot) { const c = who === "wso" ? { name: "Ira" } : who === "pilot" ? { name: pilot ? pilot.call : "Pilot" } : CREW[who] || { name: who === "ace" ? "Red ace" : who === "child" ? "Small fan" : PEOPLE[who] || "Radio" }; this.radio = `<b style="background:${COLOUR[who]}">${c.name}</b><span>${text}</span>`; this.radioLeft = Math.max(2.4, 1.2 + text.length * 0.05); }
 	shout(text, small = "", bad = false, secs = 1.5) { this.shoutHtml = `${text}${small ? `<small>${small}</small>` : ""}`; this.shoutBad = bad; this.shoutLeft = secs; this.cache.shout = null; }
 	shouts(dt) { this.shoutLeft -= dt; this.part("shout", this.shoutLeft > 0 ? this.shoutHtml : null, `shout pop${this.shoutBad ? " bad" : ""}`); }
 	// at: which line of the menu. life: a saved career, or null. sure: ask before a new one replaces it.
-	title(jet = "tejas", at = 1, life = null, sure = false) { this.clear("title"); const cards = QUICK.map(id => JETS[id]).map(j => `<div class="jcard${j.id === jet ? " on" : ""}"><b>${j.name}</b><small>${j.text}. ${j.good}</small></div>`).join(""), row = (i, a, b, more = "") => `<div class="mrow${at === i ? " on" : ""}" data-do="menu:${i}"><b>${a}</b><span>${b}</span>${more}</div>`, menu = sure ? `<div class="mrow on"><b>Start again from 22?</b><span>The saved life of ${life.first}, ${life.age}, will be gone.</span><p>${k("SPACE")} yes, a new life &nbsp; ${k("ESC")} no, keep it</p></div>` : row(0, life ? life.done ? "Your photo album" : "Continue your career" : "Career", life ? `${life.rank} ${life.call || life.first}, ${life.age}` : "One pilot, from the first lesson to the last landing") + (life ? row(2, "New career", "Start again from 22") : "") + row(1, "Quick play", "Three drones, one mission, your own hands", at === 1 ? `<div class="jets">${k(ARROW.left)}<div class="grid">${cards}</div>${k(ARROW.right)}</div>` : ""); this.part("title", `<div class="logo">Sky Warriors<span>Himalaya</span></div><div class="menu">${menu}</div><small>${k(ARROW.up)}${k(ARROW.down)} choose &nbsp; ${k("SPACE")} start &nbsp; M sound &nbsp; P pause</small><small class="note">A made-up story. Not connected with the Indian Air Force or any aircraft maker.</small>`, "title act"); }
+	title(at = 1, life = null, sure = false) { this.clear("title"); const row = (i, a, b, more = "") => `<div class="mrow${at === i ? " on" : ""}" data-do="menu:${i}"><b>${a}</b><span>${b}</span>${more}</div>`, menu = sure ? `<div class="mrow on"><b>Start again from 22?</b><span>The saved life of ${life.first}, ${life.age}, will be gone.</span><p>${k("SPACE")} yes, a new life &nbsp; ${k("ESC")} no, keep it</p></div>` : row(0, life ? life.done ? "Your photo album" : "Continue your career" : "Career", life ? `${life.rank} ${life.call || life.first}, ${life.age}` : "One pilot, from the first lesson to the last landing") + (life ? row(2, "New career", "Start again from 22") : "") + row(1, "Missions", "Straight into the air. Medals wait"); this.part("title", `<div class="logo">Sky Warriors<span>Himalaya</span></div><div class="menu">${menu}</div><small>${k(ARROW.up)}${k(ARROW.down)} choose &nbsp; ${k("SPACE")} start &nbsp; M sound &nbsp; P pause</small><small class="note">A made-up story. Not connected with the Indian Air Force or any aircraft maker.</small>`, "title act"); }
 	pause(on) { this.part("pause", on ? `<div>Chai break<small>${k("P")} continue &nbsp; ${k("R")} start again &nbsp; ${k("T")} title</small></div>` : null); }
 
 	update(g, view, dt, input) {
@@ -86,17 +86,22 @@ export class UI {
 			const see = s.front && s.x > 30 && s.x < W - 30 && s.y > 30 && s.y < H - 30, c = 2 * Math.PI * 46, m = this.part("mark", see ? `<div class="box"></div><svg width="104" height="104"><circle cx="52" cy="52" r="46" fill="none" stroke="${f.locked ? "#ff4a35" : "#ffd45a"}" stroke-width="7" stroke-dasharray="${(c * f.lock).toFixed(0)} ${c.toFixed(0)}"/></svg><em>${d.shot ? "" : f.locked ? "SPACE!" : !d.seen ? "behind rocks" : d.chase ? "behind Tenzin!" : d.t < 4 ? KINDS[d.kind] : f.most > 1 ? `drone ${d.n + 1} of ${f.most}` : "drone"}</em>` : null, `mark${f.locked ? " lock" : d.seen ? "" : " hid"}`); if (m) { m.style.transform = `translate(${s.x}px,${s.y}px)`; }
 			const left = !s.front ? s.x > W / 2 : s.x < W / 2, ar = this.part("arrow", see ? null : ARROW[left ? "left" : "right"]); if (ar) { ar.style.left = left ? "60px" : `${W - 60}px`; ar.style.top = "46%"; }
 		} else { this.part("mark", null); this.part("aim", null); this.part("arrow", null); }
-		const m = f.missile; if (m && f.dead <= 0) {
-			const w = Math.round(Math.min(380, W * 0.29)), h = Math.round(w / 2.4), close = m.d < 480, text = m.early > 0 ? "Too early! Wait for it" : m.back > 0 ? "It comes back! Turn harder" : close ? `${f.hard > 0.3 ? "" : "TURN + "}F  FLARES NOW!` : f.hard > 0.3 ? "Good, keep turning..." : "Hold \u2190 or \u2192 and turn hard!"; const c = this.part("chase", `<div class="bar" style="width:${w}px;margin:-16px 0 4px"><i style="width:${Math.max(0, 100 - m.d / 10.5).toFixed(0)}%"></i></div><div class="mir" style="width:${w}px;height:${h}px"></div><p class="${close && m.back <= 0 ? "f" : ""}">${text}</p><p style="margin-top:58px;font-size:19px">Flares ${f.flares}</p>`); c.style.top = "76px";
-		} else { this.part("chase", null); }
+		this.chase(f);
 		if (f.nap > 0) { const u = Math.sin(Math.PI * (1 - f.nap / 1.1)) * 0.8, l = this.part("lids", "<i></i><i></i>"); l.children[0].style.transform = `translateY(${-100 + 92 * u}%)`; l.children[1].style.transform = `translateY(${100 - 92 * u}%)`; } else { this.part("lids", null); }
 		const fog = f.air && f.white > 0 ? Math.min(0.86, f.white / 2) : 0, wh = this.part("white", fog > 0 ? "" : null); if (wh) { wh.style.opacity = fog; }
 		const dark = f.dead > 0 && f.crashes <= LIVES ? Math.max(0, 1 - f.dead * 2.2) : this.hop > 0 ? this.hop : f.t < 0.35 ? 1 - f.t / 0.35 : 0, bl = this.part("black", dark > 0 ? "" : null); if (bl) { bl.style.opacity = dark; }
 	}
+	// The rocket behind you: mirror, distance, what to do.
+	chase(f) {
+		const W = innerWidth;
+		const m = f.missile; if (m && f.dead <= 0) {
+			const w = Math.round(Math.min(380, W * 0.29)), h = Math.round(w / 2.4), close = m.d < 480, text = m.early > 0 ? "Too early! Wait for it" : m.back > 0 ? "It comes back! Turn harder" : close ? `${f.hard > 0.3 ? "" : "TURN + "}F  FLARES NOW!` : f.hard > 0.3 ? "Good, keep turning..." : "Hold \u2190 or \u2192 and turn hard!"; const c = this.part("chase", `<div class="bar" style="width:${w}px;margin:-16px 0 4px"><i style="width:${Math.max(0, 100 - m.d / 10.5).toFixed(0)}%"></i></div><div class="mir" style="width:${w}px;height:${h}px"></div><p class="${close && m.back <= 0 ? "f" : ""}">${text}</p><p style="margin-top:58px;font-size:19px">Flares ${f.flares}</p>`); c.style.top = "76px";
+		} else { this.part("chase", null); }
+	}
 	report(g, ph) {
 		const r = g.over; if (!r || r.task || ph !== "end") { this.part("report", null); return; }
 		const name = w => w === "pilot" ? `${g.pilot.name}, pilot` : `${CREW[w].name}, ${CREW[w].job.toLowerCase()}`;
-		this.part("report", `<header><div><h2>${r.home ? r.killed === 3 ? "The valley is quiet" : "Home again" : "The pilot walked home"}</h2><p>${r.score} points in ${Math.floor(r.time / 60)} min ${Math.round(r.time % 60)} s</p></div><div class="total">${r.total}</div></header>${r.rows.map(q => `<div class="line"><div class="m ${q.mark}">${q.mark}</div><div><b>${name(q.who)}</b><p>${q.text}</p></div></div>`).join("")}<footer><span>${k("SPACE")} next alarm</span><small>Another day, another fault</small></footer>`);
+		this.part("report", `<header><div><h2>${r.home ? r.killed === 3 ? "The valley is quiet" : "Home again" : "The pilot walked home"}</h2><p>${r.score} points in ${Math.floor(r.time / 60)} min ${Math.round(r.time % 60)} s${r.own ? ", with 500 for your own ground crew" : ""}</p></div><div class="total">${r.total}</div></header>${r.rows.map(q => `<div class="line"><div class="m ${q.mark}">${q.mark}</div><div><b>${name(q.who)}</b><p>${q.text}</p></div></div>`).join("")}<footer><span>${k("SPACE")} mission board</span><span>${k("R")} again</span></footer>`);
 	}
 }
 export const faultNames = FAULTS.map(f => f.id);

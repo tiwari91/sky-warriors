@@ -56,6 +56,7 @@ function fly(g, r, k, plan, press) {
 	if (Math.abs(aim) > 0.09) { o[aim > 0 ? "right" : "left"] = true; }
 	if (f.home) { o.slow = f.s > L - 1900; if (f.s > L - 60 && f.alt < 9 && r.chance(k.look)) { o.up = true; } if (Math.abs(aim) < 0.12) { o.left = o.right = false; } return o; }
 	const m = f.missile; if (m && m.d < 640) { plan.side ??= f.lat > 0 ? "left" : "right"; if (Math.abs(f.lat) > p.w * 0.6) { plan.side = f.lat > 0 ? "left" : "right"; } o.left = o.right = false; if (!r.chance(k.slip * 0.6)) { o[plan.side] = true; } if (m.d < 430 - k.late * 200 || r.chance(k.slip * 0.05)) { press("flare"); } }
+	const u = f.hoop; if (u) { aim = wrap(Math.atan2(u.x - f.x, -(u.z - f.z)) - f.h) + plan.n * 0.5; y = u.y; if (Math.abs(aim) > 0.06) { o[aim > 0 ? "right" : "left"] = true; } }
 	const danger = ground(f.x + Math.sin(f.h) * f.v * 1.2, f.z - Math.cos(f.h) * f.v * 1.2) + 16 > f.y;
 	if (danger) { o.up = true; } else if (y - f.y > 14) { o.up = true; } else if (f.y - y > 14) { o.down = true; }
 	if (f.wing && g.task.hold && !f.wing.done) { o.slow = f.v > 118; return o; }

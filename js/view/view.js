@@ -55,14 +55,14 @@ export class View {
 	use(id) { if (!this.jets[id]) { const j = this.jets[id] = MAKE[id](); this.sc.scene.add(j.root); j.at = j.spots.map(r => r.map(onApron)); } this.jet = this.jets[id]; for (const k in this.jets) { this.jets[k].root.visible = k === id; } this.surf = this.old = null; this.jet.pilot.alone = false; return this.jet; }
 	reset(g) {
 		this.use(g ? g.jet.id : "tejas"); this.two = !!g && !!g.jet.back; this.jet.pilot.alone = [ "solo", "form" ].includes(g?.task?.id);
-		this.puffs.clear(); this.trails.forEach(t => t.clear()); this.pool.visible = false; this.phase = ""; this.lookOut = false; this.cover = 1; this.camReady = false; this.endAt = null; this.shake = 0; this.flash.intensity = 0; this.coneT = 9; this.wheelTurn = 0; this.picked = null; this.jet.arms.forEach(a => { a.visible = true; });
+		this.puffs.clear(); this.trails.forEach(t => t.clear()); this.pool.visible = false; if (this.hoop) { this.hoop.visible = false; } this.phase = ""; this.lookOut = false; this.cover = 1; this.camReady = false; this.endAt = null; this.shake = 0; this.flash.intensity = 0; this.coneT = 9; this.wheelTurn = 0; this.picked = null; this.jet.arms.forEach(a => { a.visible = true; });
 		this.driver.root.visible = this.guard.root.visible = true; if (g && g.task) { this.look = g.task.look || "aditya"; this.jet.seat(helmetOf(this.look)); } this.calmSky(); if (this.slot) { this.slot.visible = false; } this.prev = null; this.old = null;
 		this.pilots.forEach((p, i) => p.at(-155.6 + i * 2.6, 0.06, 10, Math.PI)); this.who.ops.at(-147.9, 0.06, 8.6); this.who.ops.face(-153, 10, 9); this.who.fuel.at(-104.6, 0.06, 48.6, -Math.PI / 2); this.who.engine.at(-99, 0.06, 48.6, 0); this.who.marshal.at(-72, 0.06, 45, Math.PI / 2);
 		for (const a of [ ...this.pilots, ...Object.values(this.who) ]) { a.root.visible = true; a.last = null; } this.who.wso.root.visible = this.two; this.who.wso.at(-158.1, 0.06, 10.6, Math.PI);
 	}
 	calmSky() { if (this.mate) { this.mate.root.visible = false; } if (this.drop) { this.drop.root.visible = false; this.drop.root.scale.setScalar(1); } }
 	// For the scenes of the career: only the place, and one jet asleep on the apron.
-	empty() { for (const a of [ ...this.pilots, ...Object.values(this.who), this.driver, this.guard ]) { a.root.visible = false; } for (const m of [ ...this.drones, ...this.rockets, ...this.gates, this.enemy, this.plane, this.mist, this.hose, this.pool, this.ring, this.cone, this.wind.mesh ]) { m.visible = false; } this.trails.forEach(t => t.clear()); this.puffs.clear(); this.rumble = 0; this.shake = 0; this.calmSky(); if (this.slot) { this.slot.visible = false; } }
+	empty() { for (const a of [ ...this.pilots, ...Object.values(this.who), this.driver, this.guard ]) { a.root.visible = false; } for (const m of [ ...this.drones, ...this.rockets, ...this.gates, this.enemy, this.plane, this.mist, this.hose, this.pool, this.ring, this.cone, this.wind.mesh, ...(this.hoop ? [ this.hoop ] : []) ]) { m.visible = false; } this.trails.forEach(t => t.clear()); this.puffs.clear(); this.rumble = 0; this.shake = 0; this.calmSky(); if (this.slot) { this.slot.visible = false; } }
 	park(id, helmet) { const J = this.use(id); this.two = false; J.root.position.set(JET.x - Math.max(0, J.nose - 7.9) * 2, 0.06, JET.z); J.root.rotation.set(0, -Math.PI / 2, 0); J.body.position.set(0, 0, 0); J.body.rotation.set(0, 0, 0); J.gear.visible = true; J.wheelsOut(1); J.arms.forEach(a => { a.visible = true; }); J.fault("", 0); J.glow(0, 0); J.pilot.visible = false; if (helmet) { J.seat(helmet); } this.tanker.root.position.set(-108, 0.06, 74); this.tanker.root.rotation.set(0, 0, 0); this.phase = ""; }
 	// Things that happen once.
 	event(e, g) {
@@ -75,6 +75,7 @@ export class View {
 		if (e.type === "boom" || e.type === "crash" || e.type === "dodged" || e.type === "fled") {
 			const big = e.type !== "fled"; if (big) { const k = e.type === "crash" ? 0.5 : 1; P.burst(e.x, e.y, e.z, 20, 22 * k, { size: 24 * k, grow: 2.4, life: 2.8, colour: "#b9a294", to: "#8f8c96", alpha: 0.4, drag: 1.2, late: true }); P.burst(e.x, e.y, e.z, 34, 46 * k, { size: 22 * k, grow: 1.4, life: 0.9, colour: "#ffd95a", to: "#ff7a1e", alpha: 0.9, drag: 2.4 }); P.burst(e.x, e.y, e.z, 16, 14 * k, { size: 20 * k, grow: 0.8, life: 0.7, colour: "#fffdf0", to: "#ffe27a", alpha: 1, drag: 2 }); P.burst(e.x, e.y, e.z, 60, 110 * k, { size: 3.4 * k, grow: -0.7, life: 1.5, colour: "#ffe9a0", to: "#ff5a1f", alpha: 1, g: 26 }); this.flash.position.set(e.x, e.y + 6, e.z); this.flash.intensity = e.type === "crash" ? 7000 : 60000; this.shake = e.type === "crash" ? 2.2 : 1; } else { P.burst(e.x, e.y, e.z, 12, 12, { size: 8, life: 1.2, colour: "#ffffff", alpha: 0.5 }); }
 		}
+		if (e.type === "hoop" && e.ok) { P.burst(e.x, e.y, e.z, 26, 30, { size: 1.1, grow: -0.3, life: 0.9, colour: "#ffd45a", to: "#fff4dc", alpha: 1, g: 9 }); }
 		if (e.type === "puff") { P.burst(e.x, e.y, e.z, 14, 14, { size: 7, life: 1.4, colour: "#d8c9ae", alpha: 0.6, drag: 2 }); }
 		if (e.type === "flare") { this.flareT = 0.5; }
 		if (e.type === "touch") { this.shake = 0.35 + (2 - e.q) * 0.6; for (const s of [ -1.5, 1.5 ]) { P.burst(j.x + s, 0.5, j.z + 2, 16, 4, { size: 2.6, grow: 2, life: 1.3, colour: "#f1f1f1", alpha: 0.6, drag: 2, v: [ 0, 1.5, -20 ] }); } }
@@ -177,7 +178,27 @@ export class View {
 
 	flight(g, dt, t, alpha, ph) {
 		if (g.task && ph === "end") { return; }
-		const f = g.fly, J = this.jet, S = this.sc, P = this.puffs, cam = this.cam, cur = { x: f.x, y: f.y, z: f.z, h: f.h, bank: f.bank, pitch: f.pitch };
+		const f = g.fly, J = this.jet, P = this.puffs, q = this.pose(g, f, dt, alpha, ph), dead = f.dead > 0, fx = Math.sin(q.h), fz = -Math.cos(q.h), rt = V(Math.cos(q.h), 0, Math.sin(q.h));
+		if (ph === "end") { this.endScene(g, dt, t); return; }
+		this.behind(f, q, dt, ground); this.breeze(f, q, dt);
+		// Dust, spray and snow under a low jet.
+		if (!dead && f.air && !f.landed && f.alt < 30 && f.v > 80) { const wet = Math.abs(f.lat - at(f.s).river) < 34; for (let i = 0; i < 2; i++) { P.add(q.x - fx * 14 + rt.x * (Math.random() - 0.5) * 9, ground(q.x, q.z) + 1, q.z - fz * 14 + rt.z * (Math.random() - 0.5) * 9, { size: wet ? 3 : 4, grow: 3, life: 1.1, colour: wet ? "#ffffff" : "#d6c8a4", alpha: (wet ? 0.6 : 0.3) * (1 - f.alt / 34), v: [ rt.x * (i ? 9 : -9), wet ? 7 : 4, rt.z * (i ? 9 : -9) ], g: 5 }); } }
+		if (!f.air && f.v > 4) { P.add(q.x, 1.2, q.z + 10, { size: 2.4, grow: 3, life: 1.2, colour: "#d9d3c8", alpha: 0.16, v: [ (Math.random() - 0.5) * 5, 1, 14 ] }); }
+		if (f.dry && Math.random() < 0.3) { P.add(q.x - fx * 9, q.y, q.z - fz * 9, { size: 2, grow: 3, life: 1.4, colour: "#4a4648", alpha: 0.4 }); }
+
+		if (f.hoop || this.hoop) { this.hoop ||= (() => { const m = new THREE.Mesh(new THREE.TorusGeometry(18, 1.2, 8, 40), new THREE.MeshBasicMaterial({ color: "#ffd45a", fog: false })); this.sc.scene.add(m); return m; })(); const h = f.hoop; this.hoop.visible = !!h; if (h) { this.hoop.position.set(h.x, h.y, h.z); this.hoop.rotation.y = -h.h; } }
+		if (f.lead) { this.leader(f, dt, t, alpha); } if (f.wing) { this.wingman(f, dt, t, alpha); } if (f.find) { this.search(f, dt, t); }
+		// Drones.
+		this.drones.forEach((m, i) => { const d = f.drones[i]; m.visible = !!d && d.alive; if (!m.visible) { return; } tintDrone(m, d.kind); m.position.set(d.x, d.y, d.z); m.rotation.set(0, -d.h, -(d.roll || 0)); m.children[1].rotation.z = t * 40; if (Math.random() < 0.6) { P.add(d.x - Math.sin(d.h) * 6, d.y, d.z + Math.cos(d.h) * 6, { size: 2.2, grow: 1.5, life: 1, colour: "#8a7f98", alpha: 0.32 }); } });
+		this.rockets.forEach((m, i) => { const r = f.shots[i]; m.visible = !!r && r.t < 3; if (!m.visible) { return; } m.position.set(r.x, r.y, r.z); m.lookAt(r.x - r.dx, r.y - r.dy, r.z - r.dz); m.scale.setScalar(1.5); for (let k = 0; k < 3; k++) { P.add(r.x - r.dx * k * 2, r.y - r.dy * k * 2, r.z - r.dz * k * 2, { size: 2, grow: 2.4, life: 1.1, colour: k ? "#ffffff" : "#ffd08a", to: "#dfe3ea", alpha: 0.6 }); } });
+		// The missile behind us, and our flares.
+		const m = f.missile; this.enemy.visible = !!m && !dead; if (this.enemy.visible) { this.enemy.position.set(m.x, m.y, m.z); this.enemy.lookAt(2 * m.x - q.x, 2 * m.y - q.y, 2 * m.z - q.z); for (let k = 0; k < 2; k++) { P.add(m.x - fx * k * 3, m.y, m.z - fz * k * 3, { size: 3.4, grow: 2, life: 1.6, colour: k ? "#fff1e2" : "#ff8a3a", to: "#cfc8c8", alpha: 0.6 }); } }
+		if (this.flareT > 0) { this.flareT -= dt; for (let k = 0; k < 2; k++) { const a = (Math.random() - 0.5) * 2; P.add(q.x - fx * 8, q.y - 1, q.z - fz * 8, { size: 2.1, grow: -0.4, life: 1.7, colour: "#fffbe0", to: "#ff9a3a", alpha: 1, g: 14, drag: 1.1, v: [ fx * f.v * 0.62 + rt.x * a * 34, -4 + Math.random() * 12, fz * f.v * 0.62 + rt.z * a * 34 ] }); } }
+		this.gates.forEach((w, i) => { const v = f.gates[i]; w.visible = f.home && f.s < GATES[i].s + 30 && f.s > L - 4000; w.userData.m.material.color.set(v > 0 ? "#6fe08a" : i === f.gates.findIndex(z => z === 0) ? "#ffb02e" : "#fff0c8"); w.userData.m.rotation.z = Math.PI / 6 + t * 0.4; });
+	}
+	// The jet itself: where it is between two steps, wings, wheels, fire. Missions use the same three parts.
+	pose(g, f, dt, alpha, ph) {
+		const J = this.jet, t = this.time, cur = { x: f.x, y: f.y, z: f.z, h: f.h, bank: f.bank, pitch: f.pitch };
 		// Smooth between two steps of the simulation.
 		let q = cur; const o = this.prev; if (o && Math.hypot(o.x - cur.x, o.z - cur.z) < 8) { const m = (a, b) => a + (b - a) * alpha; let dh = cur.h - o.h; if (dh > 3) { dh -= 6.2832; } if (dh < -3) { dh += 6.2832; } q = { x: m(o.x, cur.x), y: m(o.y, cur.y), z: m(o.z, cur.z), h: o.h + dh * alpha, bank: m(o.bank, cur.bank), pitch: m(o.pitch, cur.pitch) }; }
 		{ const k = Math.max(dt, 0.001), o1 = this.old || { p: q.pitch, b: q.bank }, s1 = this.surf ||= { flap: 0, brake: 0, pitch: 0, roll: 0, yaw: 0 }, lim = THREE.MathUtils.clamp; s1.pitch = damp(s1.pitch, lim((q.pitch - o1.p) / k * 2.2 + (f.vector > 0 ? 0.8 : 0), -1, 1), 9, dt); s1.roll = damp(s1.roll, lim((q.bank - o1.b) / k * 0.6, -1, 1), 9, dt); s1.yaw = damp(s1.yaw, f.vector > 0 ? f.vectorDir : 0, 12, dt); s1.flap = damp(s1.flap, f.home || !f.air ? 1 : 0, 1.6, dt); s1.brake = damp(s1.brake, f.landed || (f.braking && f.air && f.v > 98) ? 1 : 0, 5, dt); this.old = { p: q.pitch, b: q.bank }; J.surfaces(s1); }
@@ -186,10 +207,11 @@ export class View {
 		// Roll about the middle of the body, not about the wheels.
 		J.body.position.set(-Math.sin(q.bank) * J.mid, J.mid - Math.cos(q.bank) * J.mid, 0);
 		J.wheelsOut(f.wheels); this.wheelTurn += (f.air && !f.landed ? 0 : f.v) * dt / 0.4; J.wheels.forEach(w => { w.rotation.x = -this.wheelTurn; }); J.glow(ph === "end" ? 0 : 0.18 + f.thrust * 0.95 * (f.cough > 0 ? 0.1 : 1), t); J.arms.forEach((a, i) => { a.visible = !(f.cool > 0.2 && f.shots.length && i === f.shots.length % 2); });
-		const fx = Math.sin(q.h), fz = -Math.cos(q.h), speed = f.v / SPEED.cruise, fast = Math.min(1.2, Math.max(0, (f.v - 110) / 80)), rt = V(Math.cos(q.h), 0, Math.sin(q.h));
-
-		if (ph === "end") { this.endScene(g, dt, t); return; }
-		// Camera: behind and above, a little late in the turns.
+		return q;
+	}
+	// Camera: behind and above, a little late in the turns.
+	behind(f, q, dt, ground) {
+		const J = this.jet, S = this.sc, cam = this.cam, t = this.time, dead = f.dead > 0, fx = Math.sin(q.h), fz = -Math.cos(q.h), speed = f.v / SPEED.cruise, fast = Math.min(1.2, Math.max(0, (f.v - 110) / 80));
 		if (!this.camReady) { this.camReady = true; this.ch = q.h; this.cy = q.y; this.cb = 0; this.cd = J.back + 1; this.cp = 0; }
 		if (!dead) {
 			this.ch = turnTo(this.ch, q.h, f.air ? 3.6 : 8, dt); this.cb = damp(this.cb, q.bank * 0.34, 4, dt); this.cp = damp(this.cp, q.pitch, 3, dt); this.cd = damp(this.cd, J.back + fast * 5 - (f.landed ? 4 : 0), 2, dt); this.cy = damp(this.cy, q.y, 9, dt);
@@ -200,23 +222,12 @@ export class View {
 		if (!dead) { this.dead0 = 0; }
 		const low = f.air && !f.landed ? Math.max(0, 1 - (f.alt ?? 99) / 60) : f.v / 160; this.rumble = dead ? 0 : (low * 0.35 + fast * 0.4 + (f.cough > 0 ? 1 : 0) + (f.fault === "panel" ? 0.35 : 0) + (f.nap > 0 ? 0.2 : 0)) * Math.min(1, speed); S.focus({ x: q.x + fx * 45, y: q.y * 0.6, z: q.z + fz * 45 }, 120);
 		const vel = V(fx * f.v, Math.sin(q.pitch) * f.v, fz * f.v); this.wind.update(S.camera.position, vel, dead ? 0 : Math.min(1, fast * 0.8 + low * 0.35) * (f.air ? 1 : 0));
-
-		// Wing tips draw white lines in hard turns.
+	}
+	// White lines from the wing tips in hard turns, and the ring of a sonic boom.
+	breeze(f, q, dt) {
+		const J = this.jet, S = this.sc, dead = f.dead > 0;
 		J.root.updateMatrixWorld(true); [ -1, 1 ].forEach((s, i) => { const w = J.body.localToWorld(V(s * J.tips[0], J.tips[1], J.tips[2])); this.trails[i].push(w, S.camera.position, dead ? 0 : Math.max(0, Math.abs(q.bank) - 0.45) * 0.9 * (f.air ? 1 : 0)); });
 		this.coneT += dt; this.cone.visible = this.coneT < 0.8 && !dead; if (this.cone.visible) { this.cone.position.copy(J.body.localToWorld(V(0, 1.9, 1))); this.cone.rotation.copy(J.root.rotation); const e = this.coneT / 0.8; this.cone.scale.setScalar(0.7 + e * 1.4); this.cone.material.opacity = 0.6 * (1 - e); }
-		// Dust, spray and snow under a low jet.
-		if (!dead && f.air && !f.landed && f.alt < 30 && f.v > 80) { const wet = Math.abs(f.lat - at(f.s).river) < 34; for (let i = 0; i < 2; i++) { P.add(q.x - fx * 14 + rt.x * (Math.random() - 0.5) * 9, ground(q.x, q.z) + 1, q.z - fz * 14 + rt.z * (Math.random() - 0.5) * 9, { size: wet ? 3 : 4, grow: 3, life: 1.1, colour: wet ? "#ffffff" : "#d6c8a4", alpha: (wet ? 0.6 : 0.3) * (1 - f.alt / 34), v: [ rt.x * (i ? 9 : -9), wet ? 7 : 4, rt.z * (i ? 9 : -9) ], g: 5 }); } }
-		if (!f.air && f.v > 4) { P.add(q.x, 1.2, q.z + 10, { size: 2.4, grow: 3, life: 1.2, colour: "#d9d3c8", alpha: 0.16, v: [ (Math.random() - 0.5) * 5, 1, 14 ] }); }
-		if (f.dry && Math.random() < 0.3) { P.add(q.x - fx * 9, q.y, q.z - fz * 9, { size: 2, grow: 3, life: 1.4, colour: "#4a4648", alpha: 0.4 }); }
-
-		if (f.lead) { this.leader(f, dt, t, alpha); } if (f.wing) { this.wingman(f, dt, t, alpha); } if (f.find) { this.search(f, dt, t); }
-		// Drones.
-		this.drones.forEach((m, i) => { const d = f.drones[i]; m.visible = !!d && d.alive; if (!m.visible) { return; } tintDrone(m, d.kind); m.position.set(d.x, d.y, d.z); m.rotation.set(0, -d.h, -(d.roll || 0)); m.children[1].rotation.z = t * 40; if (Math.random() < 0.6) { P.add(d.x - Math.sin(d.h) * 6, d.y, d.z + Math.cos(d.h) * 6, { size: 2.2, grow: 1.5, life: 1, colour: "#8a7f98", alpha: 0.32 }); } });
-		this.rockets.forEach((m, i) => { const r = f.shots[i]; m.visible = !!r && r.t < 3; if (!m.visible) { return; } m.position.set(r.x, r.y, r.z); m.lookAt(r.x - r.dx, r.y - r.dy, r.z - r.dz); m.scale.setScalar(1.5); for (let k = 0; k < 3; k++) { P.add(r.x - r.dx * k * 2, r.y - r.dy * k * 2, r.z - r.dz * k * 2, { size: 2, grow: 2.4, life: 1.1, colour: k ? "#ffffff" : "#ffd08a", to: "#dfe3ea", alpha: 0.6 }); } });
-		// The missile behind us, and our flares.
-		const m = f.missile; this.enemy.visible = !!m && !dead; if (this.enemy.visible) { this.enemy.position.set(m.x, m.y, m.z); this.enemy.lookAt(2 * m.x - q.x, 2 * m.y - q.y, 2 * m.z - q.z); for (let k = 0; k < 2; k++) { P.add(m.x - fx * k * 3, m.y, m.z - fz * k * 3, { size: 3.4, grow: 2, life: 1.6, colour: k ? "#fff1e2" : "#ff8a3a", to: "#cfc8c8", alpha: 0.6 }); } }
-		if (this.flareT > 0) { this.flareT -= dt; for (let k = 0; k < 2; k++) { const a = (Math.random() - 0.5) * 2; P.add(q.x - fx * 8, q.y - 1, q.z - fz * 8, { size: 2.1, grow: -0.4, life: 1.7, colour: "#fffbe0", to: "#ff9a3a", alpha: 1, g: 14, drag: 1.1, v: [ fx * f.v * 0.62 + rt.x * a * 34, -4 + Math.random() * 12, fz * f.v * 0.62 + rt.z * a * 34 ] }); } }
-		this.gates.forEach((w, i) => { const v = f.gates[i]; w.visible = f.home && f.s < GATES[i].s + 30 && f.s > L - 4000; w.userData.m.material.color.set(v > 0 ? "#6fe08a" : i === f.gates.findIndex(z => z === 0) ? "#ffb02e" : "#fff0c8"); w.userData.m.rotation.z = Math.PI / 6 + t * 0.4; });
 	}
 	// The other jet in the air, exactly where the simulation has him, so the safe distance is also what you see.
 	second(o, helmet, alpha, dt, t) {

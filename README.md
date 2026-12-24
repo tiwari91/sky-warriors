@@ -2,7 +2,7 @@
 
 A made-up story. Not connected with the Indian Air Force or any aircraft maker.
 
-A small playable test for desktop browsers. An alarm rings at a mountain air base. You do every job on the ground, one person after another. Then you fly the jet that your crew made ready. One mission takes 3 to 4 minutes.
+A small game for desktop browsers. Fly single missions, or live the whole career of one pilot.
 
 ## Run it
 
@@ -23,9 +23,21 @@ Then open http://localhost:8895. No build step. three.js comes from jsdelivr, so
 | E | | nozzle turn, Su-30MKI only |
 | P, R, M | pause, start again, sound | the same |
 
+## Missions
+
+Each mission gives a bronze, silver or gold medal. Medals are stars, and stars open new paint, helmets and smoke colours. The game saves them only on this computer. When nothing happens for a few seconds, a golden ring shows the way.
+
+On the card "Valley alarm", G changes the start: you prepare the jet yourself. An alarm rings, and you do every job on the ground, one person after another. Then you fly the jet that your crew made ready. That takes 3 to 4 minutes and gives 500 extra points.
+
+| Key on the board | |
+|---|---|
+| Arrows, SPACE | choose, fly |
+| J, C, H, V | jet, paint, helmet, smoke |
+| ESC | first screen |
+
 ## Career
 
-The first screen has two ways to play. Quick play is one mission. Career is the whole life of one pilot, from the first lesson at 22 to the last landing at 52 to 54. It has seven chapters and takes about 25 minutes.
+The first screen has two ways to play. Missions is a board with cards. Each card starts in the air and takes one to two minutes. Career is the whole life of one pilot, from the first lesson at 22 to the last landing at 52 to 54. It has seven chapters and takes about 25 minutes.
 
 Four bars show skill, health, trust and family. Each choice shows which bars go up or down. A promotion needs years, skill and trust. A failed lesson repeats and never ends the career. A pilot who is too tired rests until the doctor agrees. The game saves after every step, only on this computer.
 
@@ -35,7 +47,7 @@ At the end you get a photo album with 6 to 8 pictures from your own flights and 
 
 ## The jets
 
-Choose with the arrow keys on the first screen. The career starts in the Hawk, a slow and gentle trainer with two seats. The Tejas is a small jet that turns easily. The Su-30MKI is big and has two engines: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed. The Rafale is between the two. The MiG-21 is the old jet: a small tank, a fast landing and few rockets. It retired on 26 September 2025, so in the career it flies only once, on the last evening. The numbers are made for this game. They are not facts about the real aircraft.
+Choose with J on the mission board. The career starts in the Hawk, a slow and gentle trainer with two seats. The Tejas is a small jet that turns easily. The Su-30MKI is big and has two engines: faster, more fuel, 10 rockets, a longer take-off and wider turns. A weapons officer in the back seat calls out drones and helps the lock. E together with a turn key swings the nozzles for a very sharp turn that costs speed. The Rafale is between the two. The MiG-21 is the old jet: a small tank, a fast landing and few rockets. It retired on 26 September 2025, so in the career it flies only once, on the last evening.
 
 The shapes follow the published sizes of the real aircraft. The meshes, the paint and the kite badge are our own. The speeds, tanks and rockets are made for the game. They are not facts about the real aircraft.
 

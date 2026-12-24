@@ -1,0 +1,64 @@
+// The places of the missions: a desert canyon, a sea with islands, peaks above the clouds. Only heights and the way through. No drawing here.
+// Forward is minus z, right is plus x, the same as in the valley.
+import { clamp } from "./rng.js";
+import { noise2, smooth } from "./world.js";
+
+// A way through a place: a smooth line that starts somewhere and ends somewhere else.
+export function route(pts, step = 20) {
+	const fine = [], P = i => pts[clamp(i, 0, pts.length - 1)]; for (let i = 0; i < pts.length - 1; i++) { const [ a, b, c, d ] = [ P(i - 1), P(i), P(i + 1), P(i + 2) ]; for (let j = 0; j < 60; j++) { const t = j / 60; fine.push([ 0, 1 ].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } } fine.push(pts[pts.length - 1]);
+	const len = [ 0 ]; for (let i = 1; i < fine.length; i++) { len.push(len[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1])); }
+	const total = len[len.length - 1], n = Math.round(total / step), dots = []; for (let i = 0, k = 0; i <= n; i++) { const s = i / n * total; while (k < len.length - 2 && len[k + 1] < s) { k++; } const u = (s - len[k]) / (len[k + 1] - len[k]); dots.push({ s, x: fine[k][0] + (fine[k + 1][0] - fine[k][0]) * u, z: fine[k][1] + (fine[k + 1][1] - fine[k][1]) * u }); }
+	dots.forEach((p, i) => { const a = dots[Math.max(0, i - 1)], b = dots[Math.min(n, i + 1)], d = Math.hypot(b.x - a.x, b.z - a.z); p.dx = (b.x - a.x) / d; p.dz = (b.z - a.z) / d; p.h = Math.atan2(p.dx, -p.dz); });
+	const at = s => { const v = clamp(s / total, 0, 1) * n, i = Math.min(n - 1, Math.floor(v)), u = v - i, a = dots[i], b = dots[i + 1], m = k => a[k] + (b[k] - a[k]) * u; let dh = b.h - a.h; if (dh > 3) { dh -= 6.2832; } if (dh < -3) { dh += 6.2832; } return { s, x: m("x"), z: m("z"), dx: m("dx"), dz: m("dz"), h: a.h + dh * u }; };
+	return { dots, total, at, beside(s, lat) { const p = at(s); return { x: p.x - p.dz * lat, z: p.z + p.dx * lat, p }; },
+		// Where am I along the way? Looks near the last place first.
+		follow(x, z, last) { let best = 1e18, k = 0; const c = Math.round(clamp(last / total, 0, 1) * n); for (let i = Math.max(0, c - 14); i <= Math.min(n, c + 24); i++) { const p = dots[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) { best = d; k = i; } } const p = dots[k], vx = x - p.x, vz = z - p.z; return { s: p.s + vx * p.dx + vz * p.dz, lat: -vx * p.dz + vz * p.dx }; } };
+}
+// A field of heights with soft values in between. water: nothing is lower than this for a pilot.
+function field({ x0, z0, cell, nx, nz }, make, water = -1e9) {
+	const H = new Float32Array(nx * nz); for (let j = 0, k = 0; j < nz; j++) { for (let i = 0; i < nx; i++, k++) { H[k] = make(x0 + i * cell, z0 + j * cell, k); } }
+	const land = (x, z) => { const u = clamp((x - x0) / cell, 0, nx - 1.001), v = clamp((z - z0) / cell, 0, nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * nx + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nx] * (1 - a) + H[k + nx + 1] * a) * b; };
+	return { x0, z0, cell, nx, nz, H, land, ground: (x, z) => Math.max(land(x, z), water) };
+}
+const ridge = (x, z, s) => 1 - Math.abs(2 * noise2(x / s, z / s) - 1);
+
+// ---------- Desert: a dry gorge that winds between table hills, old walls, and a fort at the end.
+export const ARCH = 46, SLIT = 11, WALL = 104;          // underside of a stone arch, width of a gap, height of the rock curtains
+function desert() {
+	const way = route([ [ 0, 4300 ], [ 0, 3500 ], [ 120, 2700 ], [ 640, 1960 ], [ 1460, 1620 ], [ 2140, 1080 ], [ 2280, 240 ], [ 1840, -480 ], [ 1020, -760 ], [ 260, -1180 ], [ -260, -1880 ], [ -220, -2740 ], [ 320, -3400 ], [ 1160, -3620 ], [ 2000, -3560 ] ]), T = way.total;
+	// The things to fly through. kind: arch (go under), slit (fly on the wing's edge), fall (rocks come down).
+	const gates = [ [ 0.105, "arch" ], [ 0.185, "slit" ], [ 0.275, "arch" ], [ 0.345, "slit" ], [ 0.41, "arch" ], [ 0.6, "slit" ], [ 0.67, "arch" ], [ 0.735, "slit" ], [ 0.815, "arch" ], [ 0.875, "slit" ] ].map(([ u, kind ], i) => ({ s: Math.round(u * T), kind, lat: kind === "slit" ? [ -20, 24, -26, 18, 0 ][(i >> 1) % 5] : 0 }));
+	const g = { x0: -1500, z0: -4900, cell: 16, nx: 320, nz: 606 }, near = new Float32Array(g.nx * g.nz).fill(1e9), at = new Uint16Array(g.nx * g.nz), R = 46;
+	way.dots.forEach((p, i) => { const ci = Math.round((p.x - g.x0) / g.cell), cj = Math.round((p.z - g.z0) / g.cell); for (let j = Math.max(0, cj - R); j <= Math.min(g.nz - 1, cj + R); j++) { for (let k = Math.max(0, ci - R); k <= Math.min(g.nx - 1, ci + R); k++) { const d = Math.hypot(g.x0 + k * g.cell - p.x, g.z0 + j * g.cell - p.z), q = j * g.nx + k; if (d < near[q]) { near[q] = d; at[q] = i; } } } });
+	const wide = s => { let w = 56 + 34 * noise2(s / 420, 3.3); for (const q of gates) { w += (54 - w) * smooth(150, 40, Math.abs(s - q.s)); } w += 260 * smooth(T - 1050, T - 520, s) + 60 * smooth(500, 100, s); return w; };
+	const f = field(g, (x, z, k) => {
+		const d = Math.min(near[k], 740), p = way.dots[at[k]], w = wide(p.s), n = noise2(x / 90, z / 90), m = noise2(x / 420 + 7, z / 420), e = d + (n - 0.5) * 26;
+		// Steps in the wall, a high plain, and table hills on top.
+		const u = smooth(w, w + 30, e) * 0.52 + smooth(w + 34, w + 70, e) * 0.4 + smooth(w + 90, w + 260, e) * 0.08, top = 142 + 46 * m, table = 150 * smooth(0.58, 0.68, noise2(x / 520 + 31, z / 520 + 4)) * smooth(w + 190, w + 330, d);
+		return u * top + table + n * 5 * (1 - u) + noise2(x / 34, z / 34) * 5 * u;
+	});
+	return { ...f, name: "desert", theme: "desert", way, gates, wide, roof: 620, edge: 1e9, line: 68 };
+}
+// ---------- Sea: islands with cliffs and beaches, a harbour, a lighthouse.
+export const LIGHT = { x: 0, z: -900 }, HARBOUR = { x: -1250, z: 850 };
+function sea() {
+	const isles = [ [ 0, -900, 170, 34, 0 ], [ -1250, 850, 620, 90, 0.2 ], [ 1500, 500, 420, 190, 1 ], [ 1180, -640, 210, 150, 1 ], [ 760, 1450, 260, 175, 1 ], [ -1050, -950, 330, 210, 1 ], [ -1680, -260, 200, 160, 1 ], [ 420, -2050, 360, 200, 1 ], [ 2300, -900, 380, 230, 1 ], [ -2350, 60, 380, 190, 0.8 ], [ 180, 2500, 420, 160, 0.9 ], [ -900, -2350, 300, 220, 1 ], [ 2150, 1700, 330, 190, 1 ], [ 640, 220, 120, 110, 1 ] ];
+	const f = field({ x0: -3600, z0: -3600, cell: 20, nx: 361, nz: 361 }, (x, z) => {
+		let h = -26; const wob = (noise2(x / 150, z / 150) - 0.5) * 0.55 + (noise2(x / 46 + 5, z / 46) - 0.5) * 0.2;
+		for (const [ ix, iz, r, top, steep ] of isles) { const d = Math.hypot(x - ix, z - iz) / r + wob; if (d > 1.5) { continue; } const beach = 7 * smooth(1.12, 0.84, d) - 26 * smooth(0.96, 1.3, d), hill = top * (steep > 0.5 ? smooth(0.86, 0.6, d) * (0.62 + 0.55 * ridge(x, z, 170)) : smooth(0.8, 0.1, d) * (0.5 + 0.6 * noise2(x / 190, z / 190))); h = Math.max(h, beach + hill); }
+		return h;
+	}, 0);
+	return { ...f, name: "sea", isles, roof: 560, edge: 2700, water: true };
+}
+// ---------- Peaks: only the tops look out of the clouds. Flying into the cloud makes you blind, it does not hurt.
+function peaks() {
+	const tops = [ [ 0, -1500, 620, 640 ], [ 950, -500, 430, 420 ], [ -980, -300, 470, 520 ], [ 500, 900, 400, 380 ], [ -650, 1250, 460, 470 ], [ 1700, 700, 520, 600 ], [ -1900, 500, 560, 620 ], [ 1500, -1700, 560, 640 ], [ -1500, -1600, 520, 560 ], [ 100, 2300, 620, 680 ], [ 2600, -500, 700, 760 ], [ -2800, -700, 700, 780 ], [ -400, -3000, 760, 820 ], [ 1900, 2300, 640, 720 ], [ -2000, 2300, 680, 740 ] ];
+	const f = field({ x0: -3700, z0: -3700, cell: 20, nx: 371, nz: 371 }, (x, z) => {
+		let h = -220 + 170 * noise2(x / 520, z / 520); const wx = x + (noise2(x / 260, z / 260) - 0.5) * 220, wz = z + (noise2(x / 260 + 9, z / 260) - 0.5) * 220;
+		for (const [ px, pz, r, top ] of tops) { const dx = wx - px, dz = wz - pz, d = Math.hypot(dx, dz) / r; if (d > 1.7) { continue; } const arm = 0.5 + 0.5 * Math.cos(Math.atan2(dz, dx) * 4 + px * 0.01), k = Math.max(0, 1 - d * (1.02 - 0.3 * arm)); h = Math.max(h, -220 + (top + 220) * Math.pow(k, 1.18) + 60 * k * ridge(x, z, 120)); }
+		return h;
+	}, 0);
+	return { ...f, name: "peaks", roof: 860, edge: 2500, cloud: true };
+}
+const MAKE = { desert, sea, peaks }, made = {};
+export const place = id => made[id] ||= MAKE[id]();

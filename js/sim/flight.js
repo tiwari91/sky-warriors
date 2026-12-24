@@ -1,4 +1,5 @@
 // The flight. Arcade flying: bank to turn, let go and the jet levels itself.
+import { nose, speedUp, swing, tilt, vector } from "./air.js";
 import { clamp } from "./rng.js";
 import { afterStep, flyOn, goHome, placeStep, taskHelp } from "./task.js";
 import { AT, L, RUNWAY, at, beside, follow, ground, smooth, wrap } from "./world.js";
@@ -28,8 +29,6 @@ export function startFlight(g) {
 		most: 3, gates: GATES.map(() => 0), bridges: 0, home: false, landed: null, roll: 0, rounds: 0, mach: false, quiet: 0
 	};
 }
-
-const nose = f => ({ x: Math.sin(f.h) * Math.cos(f.pitch), y: Math.sin(f.pitch), z: -Math.cos(f.h) * Math.cos(f.pitch) });
 
 function crash(g, why) {
 	const f = g.fly; if (f.dead > 0) { return; }
@@ -121,6 +120,11 @@ function backSeat(g, f, dt) {
 	if (key && key !== d.said) { d.said = key; g.say(key); f.calls = key === "locked" ? 1.5 : 2.6; }
 }
 
+// Quick flights from the board: when nothing happens for a while, a golden ring appears ahead, low over the river.
+function hoops(g, f, dt) {
+	const h = f.hoop; if (h) { if (f.s > h.s) { const ok = Math.hypot(f.lat - h.lat, f.y - h.y) < 27; if (ok) { f.score += 150; } g.emit("hoop", { ok, x: h.x, y: h.y, z: h.z }); f.hoop = null; f.idle = 0; } return; }
+	f.idle = f.drone && !f.drone.shot || f.missile || f.home || f.s > AT.land - 700 ? 0 : (f.idle || 0) + dt; if (f.idle > 3.5) { const s = f.s + 560, lat = g.talk.range(-32, 32), b = beside(s, lat), y = Math.max(ground(b.x, b.z) + 34, b.p.floor + 40); for (const q of [ AT.bridge1, AT.bridge2 ]) { if (Math.abs(q - s) < 160) { return; } } f.hoop = { s, lat, x: b.x, y, z: b.z, h: b.p.h }; }
+}
 export function stepFlight(g, dt, hit, input) {
 	const f = g.fly, J = g.jet; f.t += dt; f.braking = !!input.slow;
 	if (f.dead > 0) { f.dead -= dt; if (g.task) { flyOn(g, f, dt); } if (f.dead <= 0) { f.dead = 0; respawn(g); } return; }
@@ -168,11 +172,11 @@ export function stepFlight(g, dt, hit, input) {
 	if (f.home) { const k = smooth(L - 1500, L - 450, f.s); want = Math.min(want, ((input.slow ? 86 : 104) + (J.land || 0)) * k + (input.slow ? 100 : J.cruise) * (1 - k)); }
 	if (f.lead && !input.fast && !input.slow) { want = taskHelp.speed(f, want); }
 	want = want * power - Math.sin(f.pitch) * 40;
-	f.v += clamp(want - f.v, -(input.slow ? 46 : 26) * dt, (boost ? 34 : 24) * dt); f.thrust += ((boost ? 1 : 0.55 * power) - f.thrust) * Math.min(1, 4 * dt);
+	speedUp(f, want, { boost, slow: input.slow, power }, dt);
 	if (f.v > (J.nozzle ? 205 : 178) && !f.mach) { f.mach = true; g.emit("mach"); } else if (f.v < 150) { f.mach = false; }
 
 	// Turning. Help towards the middle of the valley gets stronger near the walls.
-	const agile = f.turn * heavy, bankWant = turn * 1.12 * Math.min(1.1, agile);
+	const agile = f.turn * heavy;
 	const ahead = beside(f.s + f.v * 2, f.lat * 0.55), aim = wrap(Math.atan2(ahead.x - f.x, -(ahead.z - f.z)) - f.h), wall = smooth(0.55, 1.15, Math.abs(f.lat) / p.w);
 	const runway = f.home && f.s > L - 1500, into = turn !== 0 && Math.sign(turn) !== Math.sign(aim) && wall > 0.2;
 	let help = turn === 0 ? clamp(aim * (runway ? 1.5 : 0.85 + wall), -0.42, 0.42) : into ? clamp(aim * wall, -0.3, 0.3) : 0;
@@ -182,13 +186,10 @@ export function stepFlight(g, dt, hit, input) {
 	if (f.nap > 0) { help *= 0.3; }
 	f.white = Math.max(0, f.white - dt);
 	const gust = (f.wind + (W ? W.wind : 0) + (f.rough && f.flew < 9 ? 1.3 : 0)) * (Math.sin(f.t * 0.9) + Math.sin(f.t * 2.3 + 1)) * (f.home ? 0.5 : 1), shake = f.fault === "panel" ? 0.05 : 0;
-	const ease = 1 - Math.exp(-dt * (turn ? 4.4 : 3.4) * f.lag);
-	f.bank += (bankWant + help * 1.3 + gust * 0.05 - f.bank) * ease;
-	const quickSlow = Math.sqrt(135 / Math.max(70, f.v));
-	f.h = wrap(f.h + (Math.sin(clamp(f.bank, -1.35, 1.35)) * 0.6 * agile * quickSlow * (turn && !into ? 1 + 0.5 * wall : 1) + help * 0.42 + shake * 0.35) * dt);
+	swing(f, { turn, help, agile, gust, shake, wall, into }, dt);
 
 	// Su-30MKI only: the moving nozzles swing the nose round for a moment. It costs a lot of speed.
-	if (J.nozzle) { f.vectorCool = Math.max(0, f.vectorCool - dt); if (hit.nozzle && turn && f.vectorCool === 0 && f.v > 105 && !f.home) { f.vector = 0.75; f.vectorDir = turn; f.vectorCool = 5; f.vectors++; g.emit("nozzle"); if (f.vectors < 3) { g.say("nozzle"); } } if (f.vector > 0) { f.vector -= dt; f.h = wrap(f.h + f.vectorDir * 1.05 * dt); f.v = Math.max(82, f.v - 72 * dt); f.bank += (f.vectorDir * 1.25 - f.bank) * Math.min(1, 6 * dt); } backSeat(g, f, dt); }
+	if (vector(f, J, hit, turn, dt, e => g.emit(e)) && f.vectors < 3) { g.say("nozzle"); } if (J.nozzle) { backSeat(g, f, dt); }
 
 	// Up and down. Nose lifts by itself when the ground comes near.
 	const look = Math.max(ground(f.x + Math.sin(f.h) * f.v * 0.7, f.z - Math.cos(f.h) * f.v * 0.7), ground(f.x + Math.sin(f.h) * f.v * 1.5, f.z - Math.cos(f.h) * f.v * 1.5) - 14, here), room = f.y - look;
@@ -205,7 +206,7 @@ export function stepFlight(g, dt, hit, input) {
 		if (d && !d.shot && !d.hide && climb === 0 && d.dist < 620) { pitchWant += clamp((d.y - f.y) / d.dist - f.pitch, -0.12, 0.12) * 0.9; }
 	}
 	if (f.lead && climb === 0 && !f.home) { pitchWant = taskHelp.pitch(f, pitchWant, room); }
-	f.pitch += (pitchWant - f.pitch) * (1 - Math.exp(-dt * 3.6 * f.lag));
+	tilt(f, pitchWant, dt);
 
 	// Warning for the screen and the radio: rock in the way about two seconds ahead.
 	f.look = (f.look || 0) - dt; if (f.look <= 0) { f.look = 0.1; let hit2 = false; if (!f.home) { for (const u of [ 0.9, 1.5, 2.1 ]) { const w = Math.sin(clamp(f.bank, -1.35, 1.35)) * 0.6 * f.turn * u / 2; if (ground(f.x + Math.sin(f.h + w) * f.v * u, f.z - Math.cos(f.h + w) * f.v * u) > f.y + Math.sin(f.pitch) * f.v * u + 2) { hit2 = true; } } } f.rockT = hit2 ? (f.rockT || 0) + 0.1 : 0; const on = f.rockT > 0.15; if (on && !f.rock) { g.emit("rock"); } f.rock = on; }
@@ -242,5 +243,5 @@ export function stepFlight(g, dt, hit, input) {
 		if (f.s > L + 720) { f.rounds++; f.s = f.s - L; g.say("around"); g.emit("around"); const s = L - 1950, a = at(s); f.x = a.x; f.z = a.z; f.y = gatePath(s) + 6; f.h = a.h; f.bank = 0; f.pitch = 0; f.v = 110; f.s = s; f.gates = GATES.map(() => 0); return; }
 	}
 	if (f.y < ground(f.x, f.z) + 1.4) { crash(g, "ground"); return; }
-	if (g.task) { afterStep(g, f, dt); }
+	if (g.task) { afterStep(g, f, dt); } if (g.air) { hoops(g, f, dt); }
 }

@@ -22,7 +22,7 @@ function air({ seed = 1, s = 1700, fuel = 0.75, pilot = 0, tired = 0, fault = nu
 }
 
 test("the same seed and the same keys give the same mission", () => { const a = play("average", 5), b = play("average", 5); assert.deepEqual(a.over, b.over); });
-test("the simulation never uses the machine's own random numbers or the clock", () => { for (const f of readdirSync(new URL("../js/sim/", import.meta.url))) { assert.ok(!/Math\.random|Date\.now|performance/.test(readFileSync(new URL("../js/sim/" + f, import.meta.url), "utf8")), f); } });
+test("the simulation never uses the machine's own random numbers or the clock", () => { for (const f of readdirSync(new URL("../js/sim/", import.meta.url), { recursive: true }).filter(f => f.endsWith(".js"))) { assert.ok(!/Math\.random|Date\.now|performance/.test(readFileSync(new URL("../js/sim/" + f, import.meta.url), "utf8")), f); } });
 test("the valley is a closed loop with no sharp corners", () => { const n = COURSE.length; for (let i = 0; i < n; i++) { const a = COURSE[i], b = COURSE[(i + 5) % n], turn = Math.abs(wrap(Math.atan2(b.dx, -b.dz) - Math.atan2(a.dx, -a.dz))); assert.ok(turn < 100 / 300, `radius under 300 m at ${Math.round(a.s)}`); } });
 test("the middle of the valley is free: no hill above 45 m over the floor", () => { for (let s = 0; s < L; s += 40) { for (const l of [ -60, 0, 60 ]) { const b = beside(s, l); assert.ok(ground(b.x, b.z) < b.p.floor + 45, `s ${s}`); } } });
 test("runway is flat and the gates hang above the ground", () => { for (let z = -950; z <= 250; z += 25) { assert.ok(Math.abs(ground(0, z)) < 1.4, `z ${z}`); } for (const g of GATES) { const p = at(g.s); assert.ok(g.y - ground(p.x, p.z) > 12, `gate ${g.s}`); } });
