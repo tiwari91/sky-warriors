@@ -81,6 +81,9 @@ export class Sound {
 			case "warm": [ 440, 554, 659 ].forEach((f, i) => this.tone(i * 0.12, f, f * 1.06, 0.3, 0.12, "triangle")); break; case "cold": this.tone(0, 420, 240, 0.5, 0.14, "triangle"); this.noise(0, 0.7, 500, 0.7, 0.25, "bandpass", 200); break;
 			case "gulp": this.noise(0, 1.6, 300, 0.6, 0.7, "lowpass", 900); break; case "stuck": case "stall": for (let i = 0; i < 3; i++) { this.tone(i * 0.18, 740, 740, 0.1, 0.14, "square"); } break;
 			case "shake": this.tone(0, 240, 190, 0.08, 0.25, "square"); break; case "clunk": this.tone(0, 170, 70, 0.16, 0.5, "square"); [ 659, 880, 1047 ].forEach((f, i) => this.tone(0.2 + i * 0.1, f, f, 0.16, 0.14, "triangle")); break;
+			case "blip": for (let i = 0; i < 3; i++) { this.tone(i * 0.3, 1180, 1180, 0.14, 0.12 - i * 0.03, "sine"); } break; case "shine": this.tone(0, 1500, 800, 0.05, 0.25, "square"); break;
+			case "known": case "follows": case "calm": case "landed2": [ 523, 659, 784 ].forEach((f, i) => this.tone(i * 0.09, f, f, 0.24, 0.15, "triangle")); break; case "wings": this.noise(0, 0.9, 700, 0.8, 0.4, "bandpass", 1900); break;
+			case "border": case "safe": case "slip": for (let i = 0; i < 3; i++) { this.tone(i * 0.2, 520, 390, 0.15, 0.18, "square"); } break;
 			case "horn": { [ 98, 123 ].forEach(f => this.tone(0, f, f * 0.97, 1.6, 0.07, "sawtooth")); break; }
 			case "beep2": { const v = 0.05 + e.k * 0.2; [ [ 0, 392 ], [ 0.07, 494 ], [ 0.14, 587 ] ].slice(0, 1 + Math.round(e.k * 2)).forEach(([ at, f ]) => this.tone(at, f, f * 1.01, 0.08, v, "triangle")); if (e.k < 0.6) { this.noise(0, 0.22, 2600, 0.6, 0.16 * (1 - e.k), "bandpass", 1900); } break; }
 			case "crow": for (let i = 0; i < 3; i++) { this.tone(0.1 + i * 0.32, 520, 300, 0.2, 0.3, "sawtooth"); } break; case "light2": this.tone(0, 900, 260, 0.5, 0.18, "sine"); this.noise(0.9, 0.7, 2600, 0.5, 0.2, "bandpass", 900); break; case "follow": this.tone(0, 196, 196, 0.5, 0.3, "sawtooth"); break;

@@ -132,5 +132,11 @@ function tea() {
 		return h * (1 - flat) + 6 * flat;
 	}); return { ...f, name: "tea", theme: "tea", way, wide, ridges, lifts, colds, runway: [ R0, R1 ], last: 4900, roof: 760, edge: 1e9 };
 }
-const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea }, made = {};
+// ---------- Border: a wide river at night. Our side is on the right, with villages. The other side is Velmora.
+function border() {
+	const way = route([ [ 0, 9800 ], [ 0, 8600 ], [ 260, 7000 ], [ -160, 5400 ], [ -420, 3800 ], [ 60, 2200 ], [ 520, 600 ], [ 300, -1000 ], [ -240, -2600 ], [ -480, -4200 ], [ 40, -5800 ], [ 460, -7400 ], [ 200, -9200 ], [ 200, -10400 ] ]), wide = () => 1200, g = { x0: -2100, z0: -10700, cell: 30, nx: 141, nz: 701 }, { near, at } = lane(way, g, 46);
+	const f = field(g, (x, z, k) => { const d = Math.min(near[k], 1370), p = way.dots[at[k]], right = -(x - p.x) * p.dz + (z - p.z) * p.dx > 0, n = noise2(x / 380, z / 380), m = noise2(x / 130 + 4, z / 130); return 1 + smooth(74, 140, d) * (5 + 14 * n + 5 * m) + smooth(right ? 620 : 260, right ? 1250 : 800, d) * (70 + 170 * noise2(x / 520 + 9, z / 520)) * (0.6 + 0.4 * ridge(x, z, 240)); });
+	return { ...f, name: "border", theme: "moon", way, wide, roof: 780, edge: 1e9 };
+}
+const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea, border }, made = {};
 export const place = id => made[id] ||= MAKE[id]();

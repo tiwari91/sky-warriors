@@ -9,6 +9,7 @@ import { flood } from "./flood.js";
 import { dunes } from "./dunes.js";
 import { mist } from "./mist.js";
 import { tea } from "./tea.js";
+import { border } from "./border.js";
 import { ARCH, HARBOUR, LIGHT, SLIT, WALL, place } from "../sim/places.js";
 import { STAND } from "../sim/missions/show.js";
 import { makeRng } from "../sim/rng.js";
@@ -157,7 +158,7 @@ function pass(F, mat) {
 	const e = W.total, strip = new Builder(), lamps = []; for (let i = 0; i < 28; i++) { const s = e - 880 + i * 30, b = W.at(s); strip.box(34, 1, 31, i % 2 ? "#5d6470" : "#646b78", b.x, F.ground(b.x, b.z) + 0.8, b.z, 0, -b.h, 0); for (const l of [ -20, 20 ]) { const q = W.beside(s, l); lamps.push([ q.x, F.ground(q.x, q.z) + 1.6, q.z, 0, 1, i < 5 ? "#5dffa0" : "#ffd98a" ]); } } const hb = W.beside(e - 620, 62), hy = F.ground(hb.x, hb.z); strip.box(26, 9, 14, "#c8432f", hb.x, hy + 4, hb.z).box(29, 1.6, 17, "#f4f8ff", hb.x, hy + 9.4, hb.z).box(7, 17, 7, "#fbf5ea", hb.x + 18, hy + 8, hb.z).box(9, 3.4, 9, "#2f5a6a", hb.x + 18, hy + 18, hb.z).tube(0.3, 0.3, 13, "#6a5a50", hb.x - 22, hy + 6, hb.z).tube(1.6, 0.7, 7, "#ef6a2c", hb.x - 18, hy + 12, hb.z, 0, 0, Math.PI / 2 - 0.1); root.add(strip.mesh(matte)); const lm = new THREE.InstancedMesh(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshBasicMaterial({ fog: false }), lamps.length); lamps.forEach((q, i) => { o3.position.set(q[0], q[1], q[2]); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); lm.setMatrixAt(i, o3.matrix); lm.setColorAt(i, tint.set(q[5])); }); root.add(lm);
 	return { root, far: false, update(g, t) { wave.value = t; } };
 }
-const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea };
+const MAKE = { desert, sea, peaks, pass, city, flood, dunes, mist, tea, border };
 export class Places {
 	constructor(view) { this.view = view; this.made = {}; this.now = null; }
 	show(id) { const v = this.view; if (this.now && this.now !== this.made[id]) { this.now.root.visible = false; } if (id && !this.made[id]) { const p = this.made[id] = MAKE[id](place(id), v.land.mat, v.land.river); v.sc.scene.add(p.root); } this.now = id ? this.made[id] : null; if (this.now) { this.now.root.visible = true; } v.land.group.visible = !id; v.base.root.visible = !id; v.land.far.visible = !id || this.now.far; }

@@ -10,7 +10,7 @@ import { SITE, getSet, hideSets } from "../art/sets.js";
 import { Actor } from "./view.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const EVENING = { wings: "evening", wedding: "evening", callsign: "evening", missing: "evening", saturday: "evening", before: "night", gift: "evening", end: "evening", guide: "evening", last: "evening" }, NIGHT = { night: "night", hospital: "night" };
+const EVENING = { wings: "evening", wedding: "evening", callsign: "evening", missing: "evening", saturday: "evening", before: "night", gift: "evening", end: "evening", guide: "evening", last: "evening" }, NIGHT = { call: "night", night: "night", hospital: "night" };
 export class Stage {
 	constructor(view, weather) { this.view = view; this.weather = weather; this.actors = new Map(); this.cast = []; this.on = false; this.t = 0; }
 	// Heads of the family are only loaded when a career starts.
