@@ -3,7 +3,7 @@ import { clamp } from "../rng.js";
 import { smooth, wrap } from "../world.js";
 
 export const IN = 0.27, DEG = Math.PI / 180, NAMES = [ "", "white", "green", "master" ];
-const PATHTIME = 13, TOL = 7, HIGH = 45, OUT = 3.6;      // seconds on the cross, how exact the heading (degrees) and the height (metres) must be, the last seconds under the cloud
+const GUST = 10.3, PUSH = 1.2, PATHTIME = 13, TOL = 7, HIGH = 45, OUT = 3.6;      // seconds on the cross, how exact the heading (degrees) and the height (metres) must be, the last seconds under the cloud
 const say = { left: "left", right: "right" };
 export const card = {
 	id: "card", keys: [ [ [ "left", "right" ], "lean" ], [ [ "up", "down" ], "climb, sink" ] ], aim: "Believe the dials, not your ears",
@@ -19,11 +19,13 @@ export const card = {
 		j.bank += (side * 0.62 + wind * 0.1 - j.bank) * Math.min(1, dt * 3.4); j.climb += (up + lift * 0.16 - j.climb) * Math.min(1, dt * 3.6); if (j.part < 3) { j.all += dt; }
 		if (j.part < 2) { j.h = (j.h + j.bank * 24 * dt + 360) % 360; j.a = clamp(j.a + j.climb * 82 * dt, 60, 1500); }
 		if (j.part === 2) { const u = smooth(0, 1.5, j.pt); j.nx = clamp(j.nx - (j.bank * 1.5 - wind * 0.8 * u) * dt, -1, 1); j.ny = clamp(j.ny - (j.climb * 0.95 - lift * 0.62 * u) * dt, -1, 1); j.a = 600 - 520 * Math.min(1, j.pt / PATHTIME); j.h = (360 + j.nx * -9) % 360; }
+		// One last gust, low over the hill. It pushes the cross to the side.
+		if (j.part === 2 && j.pt > GUST && j.pt < GUST + 1) { if (!j.gust) { j.gust = j.rng.chance(0.5) ? 1 : -1; j.emit("bump"); } j.nx = clamp(j.nx + j.gust * PUSH * dt, -1, 1); j.ny = clamp(j.ny + 0.5 * PUSH * dt, -1, 1); }
 		// The surprise: the seat of your trousers says that you hang on your side. It lies.
 		const fool = j.part === 2 ? smooth(2.6, 4.2, j.pt) * smooth(9.6, 8, j.pt) : 0; j.tilt = fool * 0.3 * (j.wob > 4.5 ? 1 : -1); if (fool > 0 && !j.fooled) { j.fooled = true; j.say("tenzin", "My ears say we are upside down! And my samosa, too!"); j.emit("bump"); }
 		const slow = j.part < 2 && j.pt > (j.part ? 6.2 : 4.6); if (this.off(j) && (j.part < 2 || j.pt > 2.2) || slow) { j.bad += dt; j.red = true; } else { j.red = false; }
 		if (j.part === 0) { j.held = Math.abs(wrap((j.h - j.to) * DEG)) / DEG < TOL ? j.held + dt : 0; if (j.held > 0.8 || j.pt > 12) { this.go(j, 1); } } else if (j.part === 1) { j.held = Math.abs(j.a - 600) < HIGH ? j.held + dt : 0; if (j.held > 0.8 || j.pt > 12) { this.go(j, 2); } } else if (j.part === 2 && j.pt > PATHTIME) { j.missed = Math.abs(j.nx); this.go(j, 3); }
-		if (j.part === 3) { j.nx *= 1 - Math.min(1, dt * 1.6); j.a = Math.max(0, 80 * (1 - j.pt / (OUT - 0.9))); if (j.a === 0 && !j.down) { j.down = true; j.emit("parked"); } if (j.pt > OUT) { const good = 1 - j.bad / j.all; j.end(good > 0.8 ? 3 : good > 0.6 ? 2 : 1, { good: Math.round(good * 100) }); } }
+		if (j.part === 3) { j.nx *= 1 - Math.min(1, dt * 1.6); j.a = Math.max(0, 80 * (1 - j.pt / (OUT - 0.9))); if (j.a === 0 && !j.down) { j.down = true; j.emit("parked"); } if (j.pt > OUT) { const good = 1 - j.bad / j.all; j.end(good > 0.855 ? 3 : good > 0.6 ? 2 : 1, { good: Math.round(good * 100) }); } }
 	},
 	progress: j => (j.part + Math.min(1, j.pt / PATHTIME)) / 4,
 	bot(j, k, r) {

@@ -27,11 +27,11 @@ export function newCareer({ look = "aditya", name = "", seed = 1, after = null }
 	const own = cleanName(name), h = HEROES[look]; const c = { v: VERSION, seed, look, first: own ? own.split(" ")[0] : h.first, last: own ? own.split(" ").slice(1).join(" ") : h.last, call: "", rank: 0, age: 22, skill: 20, health: 85, trust: 40, family: 60, at: STORY[0].id, flags: {}, tries: {}, log: [], partner: "", place: "", flights: [], pics: {}, medals: {}, extra: "", path: "", gift: "", from: "", done: false }; if (after && BARS.includes(after.bar)) { c[after.bar] += Math.min(10, after.plus); c.from = after.from; } return c;
 }
 // Steps that left the story. A life that was saved there goes on with the step after it.
-const GONE = { lowfly: "form", wings: "r1", night: "breath", before: "board", eyes: "call7" };
+const GONE = { lowfly: "form", wings: "r1", night: "breath", before: "board", eyes: "call7", work: c => c.path === "teacher" ? "teach" : "work" };
 // A life that was saved at the end of an older, shorter story goes on with the next chapter.
 export function load(text) {
 	try {
-		const c = JSON.parse(text); if (c && GONE[c.at]) { c.at = GONE[c.at]; } if (!c || c.v !== VERSION || !HEROES[c.look] || !STORY.some(n => n.id === c.at) || !BARS.every(k => Number.isFinite(c[k]))) { return null; }
+		const c = JSON.parse(text); if (c && GONE[c.at]) { c.at = val(GONE[c.at], c); } if (!c || c.v !== VERSION || !HEROES[c.look] || !STORY.some(n => n.id === c.at) || !BARS.every(k => Number.isFinite(c[k]))) { return null; }
 		for (const [ k, v ] of [ [ "path", "" ], [ "gift", "" ], [ "from", "" ], [ "flags", {} ], [ "tries", {} ], [ "log", [] ], [ "flights", [] ], [ "pics", {} ], [ "medals", {} ] ]) { c[k] ??= v; }
 		if (c.done && c.at !== STORY[STORY.length - 1].id) { c.done = false; next(c); } return c;
 	} catch { return null; }
@@ -92,7 +92,7 @@ export const DUTIES = {
 const duty = (c, n, say) => { const D = DUTIES[c.flags.duty]; if (D && D.at.includes(n.id) && !c.flags.paid) { c.flags.paid = true; say(...D.after); } };
 // A job on the ground is over, or skipped: then somebody else did it, and nothing changes.
 export function did(c, r) {
-	const n = node(c), notes = [], say = (text, k = {}) => { notes.push({ text, bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); };
+	const n = node(c), notes = [], say = (text, k = {}) => { notes.push({ text: fill(text, c), bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); };
 	// An exam can go wrong once. The second time the story goes on in any case.
 	if (n.pass && r.grade < n.pass && !r.skip) { const t = c.tries[n.id] = (c.tries[n.id] || 0) + 1; say(...n.fail(r, t)); if (t < 2) { return { ok: false, job: true, notes, r }; } } else if (r.skip) { say(n.other); } else { say(...val(n.marks[r.grade], r)); } if (n.after) { n.after(c, r); } next(c); return { ok: true, job: true, notes, r };
 }
@@ -144,5 +144,5 @@ export const ENDINGS = {
 export function ending(c) {
 	const id = c.path === "captain" ? "captain" : c.flags.broke && c.flags.tenzin === "saved" && (c.path === "teacher" || c.trust < 60) ? "rebel" : c.path === "desk" ? "desk" : "teacher", p = c.partner && c.flags.married ? PEOPLE[c.partner] : "";
 	const home = c.family >= 60 ? p ? `At home ${p} has put the kettle on, and Chiku asks for the old story again.` : "On Sundays the whole family comes, and the roof still leaks in one place." : c.family >= 32 ? p ? `${p} says: now I will finally meet you.` : "The phone rings on Sundays. You pick it up before the second ring." : "The house is quiet. You learn the neighbours' names. It is not too late.";
-	const best = BARS.reduce((a, b) => c[b] > c[a] ? b : a), plus = 4 + Math.round((c.skill + c.health + c.trust + c.family) / 80); return { id, ...ENDINGS[id], home, best, after: { bar: c.gift || "skill", plus, from: c.call || c.first } };
+	const best = BARS.reduce((a, b) => c[b] > c[a] ? b : a), plus = 4 + Math.round((c.skill + c.health + c.trust + c.family) / 80) + (c.flags.pupil === 3 ? 2 : 0); return { id, ...ENDINGS[id], home, best, after: { bar: c.gift || "skill", plus, from: c.call || c.first } };
 }

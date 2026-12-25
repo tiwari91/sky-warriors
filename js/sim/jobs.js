@@ -3,10 +3,12 @@ import { brief } from "./jobs/brief.js";
 import { card } from "./jobs/card.js";
 import { exam } from "./jobs/exam.js";
 import { map } from "./jobs/map.js";
+import { flood } from "./jobs/flood.js";
+import { teach } from "./jobs/teach.js";
 import { makeRng } from "./rng.js";
 import { SKILLS } from "./bot.js";
 
-export const JOBS = { map, exam, brief, card }, JOBSTEP = 1 / 120;
+export const JOBS = { map, exam, brief, card, teach, flood }, JOBSTEP = 1 / 120;
 export class Job {
 	// grade when it is over: 0 skipped, 1 done, 2 neat, 3 perfect.
 	constructor({ id, seed = 1, ...more }) { this.id = id; this.M = JOBS[id]; this.rng = makeRng(seed * 31 + 7); this.t = 0; this.events = []; this.over = null; this.old = {}; Object.assign(this, more); this.M.start(this); }
