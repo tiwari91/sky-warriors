@@ -1,0 +1,201 @@
+Where the facts of the written exam (js/sim/jobs/questions.js) were checked, December 2026.
+Two pages for each question. The number is the place of the question in the file, from 0.
+
+0. This hangs on your jet. What do you do?
+   https://en.wikipedia.org/wiki/Remove_before_flight
+   https://en.wikipedia.org/wiki/Pitot-static_system
+1. Who says that you may take off?
+   https://en.wikipedia.org/wiki/Air_traffic_control
+   https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html
+2. What does the marshaller do with his arms?
+   https://en.wikipedia.org/wiki/Aircraft_marshalling
+   https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html
+3. A spanner lies in the air intake. Why is that bad?
+   https://en.wikipedia.org/wiki/Foreign_object_damage
+   https://www.fodcontrol.com/what-is-fod/
+4. This lamp comes on. What does the engine need?
+   https://en.wikipedia.org/wiki/Motor_oil
+   https://www.machinerylubrication.com/Read/31107/oil-lubricant-additives
+5. What do these hot flares do behind a jet?
+   https://en.wikipedia.org/wiki/Flare_(countermeasure)
+   https://www.scienceabc.com/innovation/flare-and-chaff-definition-working-and-simple-explanation
+6. Why can radar not see a jet low behind a hill?
+   https://en.wikipedia.org/wiki/Radar
+   https://en.wikipedia.org/wiki/Nap-of-the-earth
+7. What does a pilot do before every flight?
+   https://en.wikipedia.org/wiki/Preflight_checklist
+   https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/03_afh_ch2.pdf
+8. Why is smoke for a rescue often orange?
+   https://en.wikipedia.org/wiki/Safety_orange
+   https://en.wikipedia.org/wiki/Smoke_signal
+9. The tank is full to the top. How does the jet take off?
+   https://en.wikipedia.org/wiki/Takeoff
+   https://www.faa.gov/sites/faa.gov/files/13_phak_ch11.pdf
+10. What kind of cloud is this?
+   https://en.wikipedia.org/wiki/Cumulonimbus_cloud
+   https://www.faa.gov/sites/faa.gov/files/14_phak_ch12.pdf
+11. What is fog?
+   https://en.wikipedia.org/wiki/Fog
+   https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/fog
+12. You see lightning now and hear thunder later. Why?
+   https://en.wikipedia.org/wiki/Thunder
+   https://www.weather.gov/safety/lightning-science-thunder
+13. You climb a high mountain. What does the air do?
+   https://en.wikipedia.org/wiki/Atmosphere_of_Earth
+   https://scied.ucar.edu/learning-zone/how-weather-works/change-atmosphere-altitude
+14. What does this show?
+   https://en.wikipedia.org/wiki/Windsock
+   https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html
+15. What is a gust?
+   https://en.wikipedia.org/wiki/Wind_gust
+   https://forecast.weather.gov/glossary.php?word=gust
+16. When does the monsoon bring most of India its rain?
+   https://en.wikipedia.org/wiki/Monsoon_of_South_Asia
+   https://mausam.imd.gov.in/imd_latest/monsoonfaq.pdf
+17. What is in the middle of a strong cyclone?
+   https://en.wikipedia.org/wiki/Eye_(cyclone)
+   https://spaceplace.nasa.gov/hurricanes/
+18. At how many degrees Celsius does water freeze?
+   https://en.wikipedia.org/wiki/Freezing
+   https://oceanservice.noaa.gov/facts/oceanfreeze.html
+19. Ice grows on the wing. What happens?
+   https://en.wikipedia.org/wiki/Icing_conditions
+   https://www.faa.gov/sites/faa.gov/files/14_phak_ch12.pdf
+20. Which wind helps a jet to take off?
+   https://en.wikipedia.org/wiki/Headwind_and_tailwind
+   https://en.wikipedia.org/wiki/Takeoff
+21. What do you need for a rainbow?
+   https://en.wikipedia.org/wiki/Rainbow
+   https://www.metoffice.gov.uk/weather/learn-about/weather/optical-effects/rainbows
+22. Which force holds an aeroplane up?
+   https://en.wikipedia.org/wiki/Lift_(force)
+   https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/what-is-lift
+23. Which force of the air slows a jet down?
+   https://en.wikipedia.org/wiki/Drag_(physics)
+   https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/what-is-drag
+24. What does the engine give?
+   https://en.wikipedia.org/wiki/Thrust
+   https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/what-is-thrust
+25. How does a jet turn in the air?
+   https://en.wikipedia.org/wiki/Banked_turn
+   https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/banking-turns
+26. The nose is too high, and the wing loses its lift. What is it?
+   https://en.wikipedia.org/wiki/Stall_(fluid_dynamics)
+   https://www.faa.gov/sites/faa.gov/files/07_phak_ch5_0.pdf
+27. What do flaps do before a landing?
+   https://en.wikipedia.org/wiki/Flap_(aeronautics)
+   https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/flaps-and-slats
+28. What does this dial show?
+   https://en.wikipedia.org/wiki/Altimeter
+   https://www.faa.gov/sites/faa.gov/files/10_phak_ch8.pdf
+29. The compass shows this. Where do you fly?
+   https://en.wikipedia.org/wiki/Points_of_the_compass
+   https://www.compassdude.com/compass-reading.php
+30. Inside a cloud you need this dial. What is it?
+   https://en.wikipedia.org/wiki/Attitude_indicator
+   https://www.faa.gov/sites/faa.gov/files/10_phak_ch8.pdf
+31. What does the rudder move?
+   https://en.wikipedia.org/wiki/Rudder
+   https://howthingsfly.si.edu/flight-dynamics/roll-pitch-yaw
+32. What makes a sonic boom?
+   https://en.wikipedia.org/wiki/Sonic_boom
+   https://www.nasa.gov/wp-content/uploads/2021/09/120274main_fs-016-dfrc.pdf
+33. A glider has no engine. How does it climb?
+   https://en.wikipedia.org/wiki/Gliding
+   https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/glider.html
+34. This number is painted on a runway. Where does it point?
+   https://en.wikipedia.org/wiki/Runway
+   https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_3.html
+35. Somebody bleeds strongly. What do you do first?
+   https://www.nhs.uk/conditions/first-aid/
+   https://www.redcross.org.uk/first-aid/learn-first-aid/bleeding-heavily
+36. A burned hand. What helps first?
+   https://www.nhs.uk/conditions/burns-and-scalds/treatment/
+   https://www.redcross.org.uk/first-aid/learn-first-aid/burns
+37. He does not wake up, but he breathes. How do you lay him?
+   https://www.nhs.uk/tests-and-treatments/first-aid/recovery-position/
+   https://www.redcross.org.uk/first-aid/learn-first-aid/unresponsive-and-breathing
+38. He does not wake up and does not breathe. What now?
+   https://www.nhs.uk/tests-and-treatments/first-aid/cpr/
+   https://www.redcross.org.uk/first-aid/learn-first-aid/unresponsive-and-not-breathing
+39. How fast do you press on the chest?
+   https://www.nhs.uk/tests-and-treatments/first-aid/cpr/
+   https://en.wikipedia.org/wiki/Cardiopulmonary_resuscitation
+40. Which number brings help everywhere in India?
+   https://en.wikipedia.org/wiki/112_(emergency_telephone_number)
+   https://112.gov.in/
+41. Your nose bleeds. How do you sit?
+   https://www.nhs.uk/conditions/nosebleed/
+   https://medlineplus.gov/ency/article/003106.htm
+42. Too much sun: he is hot and confused. What now?
+   https://www.nhs.uk/conditions/heat-exhaustion-heatstroke/
+   https://www.redcross.org.uk/first-aid/learn-first-aid/heatstroke
+43. His fingers are frozen. What must you NOT do?
+   https://www.nhs.uk/conditions/frostbite/treatment/
+   https://medlineplus.gov/ency/article/000057.htm
+44. His leg is probably broken. What do you do?
+   https://www.nhs.uk/tests-and-treatments/first-aid/
+   https://www.redcross.org.uk/first-aid/learn-first-aid/broken-bone
+45. A snake bit your friend. What do you do?
+   https://www.who.int/news-room/fact-sheets/detail/snakebite-envenoming
+   https://www.nhs.uk/conditions/snake-bites/
+46. Somebody is pale and feels faint. What helps?
+   https://www.nhs.uk/conditions/fainting/
+   https://medlineplus.gov/ency/article/003092.htm
+47. Which is the national animal of India?
+   https://en.wikipedia.org/wiki/Bengal_tiger
+   https://nriglobe.com/news/india-national-symbols/
+48. Which is the national bird of India?
+   https://en.wikipedia.org/wiki/Indian_peafowl
+   https://nriglobe.com/news/india-national-symbols/
+49. Which is the national flower of India?
+   https://en.wikipedia.org/wiki/Nelumbo_nucifera
+   https://www.nextias.com/upsc/national-symbols-of-india
+50. Which is the national tree of India?
+   https://en.wikipedia.org/wiki/Ficus_benghalensis
+   https://www.nextias.com/upsc/national-symbols-of-india
+51. Which is the national water animal of India?
+   https://en.wikipedia.org/wiki/Ganges_river_dolphin
+   https://nriglobe.com/news/india-national-symbols/
+52. What does India celebrate on 26 January?
+   https://en.wikipedia.org/wiki/Republic_Day_(India)
+   https://www.timeanddate.com/holidays/india/republic-day
+53. Who wrote the national anthem of India?
+   https://en.wikipedia.org/wiki/Jana_Gana_Mana
+   https://www.nextias.com/upsc/national-symbols-of-india
+54. In which city does the Taj Mahal stand?
+   https://en.wikipedia.org/wiki/Taj_Mahal
+   https://www.tajmahal.gov.in/
+55. Which town is at the southern tip of the mainland?
+   https://en.wikipedia.org/wiki/Kanyakumari
+   https://www.tamilnadutourism.tn.gov.in/destinations/kanniyakumari
+56. In which state is most of the Thar Desert?
+   https://en.wikipedia.org/wiki/Thar_Desert
+   https://prepp.in/question/how-much-of-thar-desert-in-india-falls-in-rajastha-64370eb4b64ef0a24d6c866e
+57. Which sea is west of India?
+   https://en.wikipedia.org/wiki/Arabian_Sea
+   https://www.worldatlas.com/seas/arabian-sea.html
+58. Who was the first Indian in space?
+   https://en.wikipedia.org/wiki/Rakesh_Sharma
+   https://www.hsfc.gov.in/AstronautCorner
+59. Where did Chandrayaan-3 land in 2023?
+   https://en.wikipedia.org/wiki/Chandrayaan-3
+   https://science.nasa.gov/mission/chandrayaan-3/
+60. For what did C. V. Raman win the Nobel Prize?
+   https://en.wikipedia.org/wiki/C._V._Raman
+   https://www.nobelprize.org/prizes/physics/1930/summary/
+61. Which game grew out of the old Indian game chaturanga?
+   https://en.wikipedia.org/wiki/Chaturanga
+   https://www.chess.com/terms/chaturanga
+62. Kaziranga is famous for which animal?
+   https://en.wikipedia.org/wiki/Kaziranga_National_Park
+   https://breathedreamgo.com/unesco-world-heritage-sites-of-india/
+63. In which city is the Golden Temple?
+   https://en.wikipedia.org/wiki/Golden_Temple
+   https://golden-temple.org/langar/
+64. Which state celebrates Onam with boat races?
+   https://en.wikipedia.org/wiki/Onam
+   https://www.keralatourism.org/onam/
+65. On a map these brown lines lie close together. What is there?
+   https://en.wikipedia.org/wiki/Contour_line
+   https://getoutside.ordnancesurvey.co.uk/guides/understanding-map-contour-lines-for-beginners/

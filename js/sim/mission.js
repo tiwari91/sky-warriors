@@ -25,7 +25,7 @@ const SMALL = new Set([ "say", "beep", "beep2", "gun", "end", "again" ]);      /
 export class Mission {
 	constructor({ id = "canyon", seed = 1, jet = "", life = null } = {}) {
 		const M = this.M = MISSIONS[id] || MISSIONS.canyon; this.mission = M.id; this.life = life; this.seed = seed; this.jet = JETS[jetId(jet || M.jet)]; this.rng = makeRng(seed); this.talk = makeRng(seed + 77);
-		this.phase = "takeoff"; this.t = 0; this.events = []; this.was = {}; this.over = null; this.truck = { mode: "", v: 0, fill: 0 }; this.pilot = life ? life.pilot : null; this.easy = !!life?.easy; this.full = this.hearts = this.easy ? 4 : 3;      // easy: only for a first flight in the career
+		this.phase = "takeoff"; this.t = 0; this.events = []; this.was = {}; this.over = null; this.truck = { mode: "", v: 0, fill: 0 }; this.pilot = life ? life.pilot : null; this.easy = !!life?.easy; this.full = this.hearts = this.easy ? 4 : 3;      // easy: only for first flights in the career
 		 this.points = 0; this.beat = 0; this.quiet = 0; this.done = 0;
 		this.land = place(M.place); const J = this.jet;
 		this.fly = { x: 0, y: 100, z: 0, h: 0, bank: 0, pitch: 0, v: J.cruise, thrust: 0.55, t: 0, flew: 10, air: true, wheels: 0, landed: null, home: false, dead: 0, cough: 0, turn: J.turn, lag: J.lag, vector: 0, vectorCool: 0, vectors: 0, flares: J.flares, rockets: J.rockets, shots: [], missile: null, flare: 0, hard: 0, alt: 100, white: 0, low: 0, spin: 0, flip: 0, knife: 0, trick: null, cone: 0.18 + J.cone, lockTime: 1.35 * J.lock, lock: 0, locked: false };

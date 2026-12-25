@@ -27,7 +27,7 @@ export function newCareer({ look = "aditya", name = "", seed = 1, after = null }
 	const own = cleanName(name), h = HEROES[look]; const c = { v: VERSION, seed, look, first: own ? own.split(" ")[0] : h.first, last: own ? own.split(" ").slice(1).join(" ") : h.last, call: "", rank: 0, age: 22, skill: 20, health: 85, trust: 40, family: 60, at: STORY[0].id, flags: {}, tries: {}, log: [], partner: "", place: "", flights: [], pics: {}, medals: {}, extra: "", path: "", gift: "", from: "", done: false }; if (after && BARS.includes(after.bar)) { c[after.bar] += Math.min(10, after.plus); c.from = after.from; } return c;
 }
 // Steps that left the story. A life that was saved there goes on with the step after it.
-const GONE = { lowfly: "form", eyes: "call7" };
+const GONE = { lowfly: "form", night: "breath", before: "board", eyes: "call7" };
 // A life that was saved at the end of an older, shorter story goes on with the next chapter.
 export function load(text) {
 	try {
@@ -52,7 +52,7 @@ export function node(c) {
 	const o = { ...n, place: val(n.place, c), title: text(n.title), cast: val(n.cast, c), pic: text(n.pic), lines: lines(n.lines) };
 	if (n.choices) { o.choices = val(n.choices, c).map(q => ({ ...q, text: fill(q.text, c), note: text(q.note), say: lines(q.say), hints: BARS.filter(k => q.do && q.do[k]).map(k => ({ bar: k, up: q.do[k] > 0, big: Math.abs(q.do[k]) >= 8 })) })); }
 	if (n.mission) { const M = MISSIONS[n.mission]; o.jet = n.jet || M.jet; o.theme = M.theme; o.again = c.tries[n.id] || 0; o.pilot = hero(c); } else if (n.kind === "flight") { o.task = { ...val(n.task, c), id: n.id, pilot: hero(c), look: c.look, skill: c.skill, calm: calm(c), tired: c.health < 40 ? 0.7 : c.health < 60 ? 0.35 : 0 }; o.jet = val(n.jet, c) || "tejas"; o.again = c.tries[n.id] || 0; }
-	if (n.kind === "job") { o.job = { ...val(n.setup, c), id: n.job, seed: c.seed + n.job.length }; o.aim = JOBS[n.job].aim; }
+	if (n.kind === "job") { o.again = c.tries[n.id] || 0; o.job = { ...val(n.setup, c), id: n.job, seed: c.seed + n.job.length + o.again * 11 }; o.aim = JOBS[n.job].aim; }
 	const D = DUTIES[c.flags.duty]; if (D && D.at.includes(n.id) && o.lines.length < 4) { o.lines.push({ who: D.line[0], mood: D.line[1], text: fill(D.line[2], c) }); }
 	if (n.kind === "rank") { o.rank = RANKS[n.to]; o.needs = [ [ "Years", Math.max(c.age, o.rank.age), o.rank.age ], [ "Skill", Math.round(c.skill), o.rank.skill ], [ "Trust", Math.round(c.trust), o.rank.trust ] ]; o.late = c.skill < o.rank.skill || c.trust < o.rank.trust; }
 	if (n.kind === "board") { const R = RANKS[5]; o.rank = R; o.needs = [ [ "Skill", Math.round(c.skill), R.skill ], [ "Trust", Math.round(c.trust), R.trust ], [ "Health", Math.round(c.health), R.health ] ]; o.chosen = o.needs.every(([ , a, b ]) => a >= b); }
@@ -93,7 +93,8 @@ const duty = (c, n, say) => { const D = DUTIES[c.flags.duty]; if (D && D.at.incl
 // A job on the ground is over, or skipped: then somebody else did it, and nothing changes.
 export function did(c, r) {
 	const n = node(c), notes = [], say = (text, k = {}) => { notes.push({ text, bars: Object.entries(k).map(([ b, v ]) => ({ bar: b, up: v > 0 })) }); add(c, k); };
-	if (r.skip) { say(n.other); } else { say(...n.marks[r.grade]); } if (n.after) { n.after(c, r); } next(c); return { ok: true, job: true, notes, r };
+	// An exam can go wrong once. The second time the story goes on in any case.
+	if (n.pass && r.grade < n.pass && !r.skip) { const t = c.tries[n.id] = (c.tries[n.id] || 0) + 1; say(...n.fail(r, t)); if (t < 2) { return { ok: false, job: true, notes, r }; } } else if (r.skip) { say(n.other); } else { say(...val(n.marks[r.grade], r)); } if (n.after) { n.after(c, r); } next(c); return { ok: true, job: true, notes, r };
 }
 // A flight changes the pilot. Returns what the card after it shows.
 export function flown(c, r) {

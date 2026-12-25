@@ -15,7 +15,7 @@ export const swarm = {
 	spawn(g) { const f = g.fly, t = g.small.find(d => d.alive) || g.balloon || { x: 0, z: -2600 }; f.x = LIGHT.x + 60; f.z = LIGHT.z + 330; f.y = 110; f.h = Math.atan2(t.x - f.x, -(t.z - f.z)); f.v = 130; g.heat = 0; },
 	// Four at a time, each time from another side.
 	send(g) {
-		const n = g.group++, from = [ [ 60, -2700 ], [ 1500, -1500 ], null ][n], b = g.balloon; for (let i = 0; i < 4; i++) { const x = b ? b.x : from[0] + (i - 1.5) * 150, z = b ? b.z : from[1] + (i * 7 % 4) * 170; g.small.push({ id: g.small.length, x, z, y: b ? b.y - 40 : 75 + i * 7 % 4 * 26, h: 0, roll: 0, hp: 0.4, alive: true, v: b ? 74 : 50 + n * 7, ph: i * 1.7 + g.rng.range(0, 1), wild: n, t: 0, out: b ? i * 0.55 : 0 }); }
+		const n = g.group++, from = [ [ 60, -2700 ], [ 1500, -1500 ], null ][n], b = g.balloon; for (let i = 0; i < 4; i++) { const x = b ? b.x : from[0] + (i - 1.5) * 150, z = b ? b.z : from[1] + (i * 7 % 4) * 170; g.small.push({ id: g.small.length, x, z, y: b ? b.y - 40 : 75 + i * 7 % 4 * 26, h: 0, roll: 0, hp: g.easy ? 0.3 : 0.4, alive: true, v: (b ? 74 : 50 + n * 7) * (g.easy ? 0.84 : 1), ph: i * 1.7 + g.rng.range(0, 1), wild: n, t: 0, out: b ? i * 0.55 : 0 }); }
 		g.emit("group", { n }); if (n === 1) { g.sayText("wso", "Four more from the right! Low, over the water."); }
 	},
 	step(g, dt, hit, input) {
