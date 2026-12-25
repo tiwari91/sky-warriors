@@ -5,20 +5,21 @@ import { smooth, wrap } from "../world.js";
 import { along, aimAt, cannon, choose, keepAway } from "./common.js";
 
 export const BIG = { id: "transport", size: [ 34, 36, 11 ] };
-const V = 105, SEE = 430, NEAR = 190, WHITE = [ 4250, 5750 ];      // speed of the big plane, when a flare works, how near you must be, where the snow is
+// white: where the snow is. A commander who chose the right hour for the big plane meets only half of it.
+const V = 105, SEE = 430, NEAR = 190, WHITE = [ 4250, 5750 ];      // speed of the big plane, when a flare works, how near you must be, the snow
 const PLAN = [ [ 640, "front", 4 ], [ 1500, "rocket", -1 ], [ 2050, "pass", 5 ], [ 3000, "rocket", 1 ], [ 3650, "rocket", -1 ], [ 6000, "front", 5 ], [ 6700, "rocket", 1 ], [ 7000, "pass", 5 ], [ 7900, "rocket", -1 ], [ 8080, "rocket", 1 ] ];
 export const escort = {
 	id: "escort", name: "Escort", place: "pass", theme: "pass", jet: "tejas", gun: true, level: 2, where: "High pass, snow", text: "Bring a big slow plane through a narrow pass.", aim: "Keep the big plane in the air",
 	start(g) {
-		const f = g.fly, W = g.land.way; g.small = []; g.darts = []; g.plan = PLAN.map(([ s, kind, n ]) => ({ s, kind, n })); g.kills = 0; g.saved = 0; g.lead = 0; g.veil = 0; g.big = { jet: BIG, s: 330, lat: 0, health: 1, x: 0, y: 125, z: 0, h: 0, bank: 0, pitch: 0, push: [ 0, 0, 0 ], hurt: 0 }; this.plane(g, f, 0);
+		const f = g.fly, W = g.land.way; g.white = g.life?.plan?.clear ? [ 4250, 5000 ] : WHITE; g.small = []; g.darts = []; g.plan = PLAN.map(([ s, kind, n ]) => ({ s, kind, n })); g.kills = 0; g.saved = 0; g.lead = 0; g.veil = 0; g.big = { jet: BIG, s: 330, lat: 0, health: 1, x: 0, y: 125, z: 0, h: 0, bank: 0, pitch: 0, push: [ 0, 0, 0 ], hurt: 0 }; this.plane(g, f, 0);
 		const b = W.beside(150, 40); f.x = b.x; f.z = b.z; f.y = 135; f.h = b.p.h; f.v = 112; g.s = 150; g.lat = 40; g.sayText("big", "Hello, little one. I carry medicine and forty boxes of tea. Please be nice to us.");
 	},
 	spawn(g) { const f = g.fly, T = g.big, b = g.land.way.beside(Math.max(60, T.s - 190), T.lat > 0 ? T.lat - 55 : T.lat + 55); f.x = b.x; f.z = b.z; f.y = T.y + 10; f.h = b.p.h; f.v = 115; g.s = T.s - 190; g.heat = 0; },
 	step(g, dt, hit, input) {
-		const f = g.fly, T = g.big, W = g.land.way, blind = T.s > WHITE[0] && T.s < WHITE[1], want = blind ? T.s + 150 : T.s - 130;
+		const f = g.fly, T = g.big, W = g.land.way, blind = T.s > g.white[0] && T.s < g.white[1], want = blind ? T.s + 150 : T.s - 130;
 		const { w } = along(g, f, dt, input, hit, { line: T.y + 6, cruise: clamp(V + (want - g.s) * 0.16, 92, 150), gust: g.veil * Math.sin(g.t * 2.1) * 0.5 }); void w;
 		// The snow wind pushes you out of the middle, now to one side, now to the other.
-		if (T.blind) { const b = W.at(g.s), k = Math.sin((T.s - WHITE[0]) / 230 + (T.gale ??= g.rng.range(0, 6))) * 34 * dt; f.x -= b.dz * k; f.z += b.dx * k; }
+		if (T.blind) { const b = W.at(g.s), k = Math.sin((T.s - g.white[0]) / 230 + (T.gale ??= g.rng.range(0, 6))) * 34 * dt; f.x -= b.dz * k; f.z += b.dx * k; }
 		const alive = g.small.filter(d => d.alive), best = choose(f, alive); g.target = best ? best.d : null; cannon(g, f, dt, input, alive, d => { g.kills++; g.points += 150; g.emit("pop", { x: d.x, y: d.y, z: d.z, n: 150 }); });
 		// Your flares: they help the big plane, when you are near it and the rocket is near, too.
 		f.flare = Math.max(0, f.flare - dt); T.far = Math.hypot(T.x - f.x, T.y - f.y, T.z - f.z); if (hit.flare && f.flare === 0) { f.flare = 1.1; g.emit("flare"); const d = g.darts.find(q => !q.free); if (d) { if (T.far > NEAR) { g.emit("faraway"); } else if (d.d > SEE) { g.emit("early"); } else { d.free = 1.6; g.saved++; g.points += 250; g.emit("saved"); g.say([ [ "big", "It went for your flares! I owe you a tea." ], [ "big", "Beautiful! My boxes say thank you." ] ]); } } }
@@ -34,7 +35,7 @@ export const escort = {
 	},
 	// The big plane keeps to the middle. In the snow it is blind and follows only your lights.
 	plane(g, f, dt) {
-		const T = g.big, W = g.land.way, blind = T.s > WHITE[0] && T.s < WHITE[1]; T.s += V * dt * (T.health < 0.35 ? 0.94 : 1); T.hurt = Math.max(0, T.hurt - dt); g.peek = blind && !g.done && T.far > 60 ? T : null; g.veil = 0.95 * smooth(WHITE[0], WHITE[0] + 260, T.s) * smooth(WHITE[1] + 60, WHITE[1] - 140, T.s);
+		const T = g.big, W = g.land.way, blind = T.s > g.white[0] && T.s < g.white[1]; T.s += V * dt * (T.health < 0.35 ? 0.94 : 1); T.hurt = Math.max(0, T.hurt - dt); g.peek = blind && !g.done && T.far > 60 ? T : null; g.veil = 0.95 * smooth(g.white[0], g.white[0] + 260, T.s) * smooth(g.white[1] + 60, g.white[1] - 140, T.s);
 		if (blind) {
 			if (!T.blind) { T.blind = true; T.wait = 5.5; T.drift = Math.sign(T.lat) || 1; g.emit("whiteout"); g.sayText("big", "All white! I see nothing. Fly in front of me, I follow your lights!"); } const ds = g.s - T.s, wide = g.land.wide(T.s) - 38; T.led = f.dead <= 0 && ds > 35 && ds < 300 && Math.abs(g.lat - T.lat) < 60 && Math.abs(g.lat) < wide * 0.5;
 			if (T.led) { g.lead += dt; T.lat += clamp(g.lat - T.lat, -15, 15) * dt; } else if ((T.wait -= dt) < 0) { T.lost = (T.lost || 0) + dt; T.drift = Math.sign(T.lat) || T.drift; T.lat += T.drift * (Math.abs(g.lat) > wide * 0.5 ? 32 : 20) * dt; } if (Math.abs(T.lat) > wide) { T.lat = Math.sign(T.lat) * wide; T.drift = -Math.sign(T.lat); T.lat -= Math.sign(T.lat) * 50; T.wait = 1.5; this.hit(g, 0.16, "scrape"); g.sayText("big", "That was a wall! Where are you?"); }

@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { DUTIES, PEOPLE, STORY, choose, did, flown, load, newCareer, node } from "../js/sim/career.js";
 import { JOBS, Job, jobBot } from "../js/sim/jobs.js";
+import { FROM, PLANES, TO, verdict } from "../js/sim/jobs/brief.js";
 import { QUESTIONS } from "../js/sim/jobs/questions.js";
+import { Mission } from "../js/sim/mission.js";
 import { flight } from "../js/sim/lifebot.js";
 
 let passed = 0; const test = (name, fn) => { fn(); passed++; console.log("ok ", name); };
@@ -14,4 +16,6 @@ test("the pencil line of the map room hangs in the air of the next flight", () =
 test("old saves without a duty or a map fly as before", () => { const c = at("first"), n = node(c); assert.equal(n.task.route, null); assert.equal(n.lines.length, 3); });
 test("the exam: 60 questions or more, four different answers, short enough for the paper", () => { assert.ok(QUESTIONS.length >= 60); assert.equal(new Set(QUESTIONS.map(q => q.text)).size, QUESTIONS.length); for (const q of QUESTIONS) { assert.equal(new Set(q.answers).size, 4, q.text); assert.ok(q.text.length <= 76 && q.answers.every(a => a.length <= 34) && q.why.length <= 60, q.text); } for (let s = 1; s < 40; s++) { const j = new Job({ id: "exam", seed: s, eve: "revise" }); assert.equal(new Set(j.list.map(q => q.id)).size, 6); for (const q of j.list) { assert.equal(q.order[q.right], 0); assert.notEqual(q.out, q.right); } } });
 test("the evening before counts: revising helps, dancing costs time; a second failure still goes on", () => { const j = eve => new Job({ id: "exam", seed: 3, eve }); assert.equal(j("revise").list.filter(q => q.out >= 0).length, 3); assert.equal(j("maa").list.filter(q => q.out >= 0).length, 1); assert.ok(j("dance").secs < j("").secs); const c = at("exam"), bad = { grade: 1, right: 2, missed: [ 1, 2, 3, 4 ] }; assert.equal(did(c, bad).ok, false); assert.equal(c.at, "exam"); const again = node(load(JSON.stringify(c))); assert.notEqual(again.job.seed, node(at("exam")).job.seed); assert.equal(did(c, bad).ok, true); assert.equal(c.at, "r2"); });
+test("the briefing: every plane has a few good hours, also with the goats, and the wrong hour sends it home", () => { for (let s = 1; s <= 60; s++) { const j = new Job({ id: "brief", seed: s }); PLANES.forEach((p, i) => { if (i) { j.goats = j.later; } let good = 0, bad = 0; for (let h = FROM; h <= TO - p.len; h += 0.5) { if (verdict(j, p, h)[0]) { bad++; } else { good++; } } assert.ok(good > 1 && bad > 3, `${s} ${p.name} ${good} ${bad}`); }); } });
+test("a good hour for the big plane means less snow in its pass; without the briefing nothing changes", () => { const c = at("chair", { rank: 4, flags: { sent: "kavya" } }); did(c, { grade: 3, right: 3, clear: true }); assert.equal(c.at, "send"); choose(c, 1); const n = node(c); assert.equal(n.id, "guide"); assert.equal(n.lines.length, 4); assert.equal(n.plan.clear, true); const g = new Mission({ id: "escort", life: n }), old = new Mission({ id: "escort", life: node(at("guide", { flags: { sent: "kavya" } })) }), snow = q => q.white[1] - q.white[0]; assert.ok(snow(g) < snow(old)); assert.equal(snow(old), snow(new Mission({ id: "escort" }))); });
 console.log(`${passed} passed`);
