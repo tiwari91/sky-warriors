@@ -1,6 +1,7 @@
 // Reads the simulation and moves everything you can see. It never changes the game.
 import * as THREE from "three";
-import { L, RUNWAY, at, ground, noise2, wrap } from "../sim/world.js";
+import { SHOW, latOf } from "../sim/jobs/map.js";
+import { L, RUNWAY, at, beside, ground, noise2, wrap } from "../sim/world.js";
 import { GATES, SPEED } from "../sim/flight.js";
 import { JET, MARK, ROAD, clearNow } from "../sim/base.js";
 import { PILOTS } from "../sim/story.js";
@@ -55,14 +56,14 @@ export class View {
 	use(id) { if (!this.jets[id]) { const j = this.jets[id] = MAKE[id](); this.sc.scene.add(j.root); j.at = j.spots.map(r => r.map(onApron)); } this.jet = this.jets[id]; for (const k in this.jets) { this.jets[k].root.visible = k === id; } this.surf = this.old = null; this.jet.pilot.alone = false; return this.jet; }
 	reset(g) {
 		this.use(g ? g.jet.id : "tejas"); this.two = !!g && !!g.jet.back; this.jet.pilot.alone = [ "solo", "form" ].includes(g?.task?.id);
-		this.puffs.clear(); this.trails.forEach(t => t.clear()); this.pool.visible = false; if (this.hoop) { this.hoop.visible = false; } this.phase = ""; this.lookOut = false; this.cover = 1; this.camReady = false; this.endAt = null; this.shake = 0; this.flash.intensity = 0; this.coneT = 9; this.wheelTurn = 0; this.picked = null; this.jet.arms.forEach(a => { a.visible = true; });
+		this.puffs.clear(); this.trails.forEach(t => t.clear()); this.pool.visible = false; if (this.hoop) { this.hoop.visible = false; } if (this.line) { this.line.visible = false; } this.phase = ""; this.lookOut = false; this.cover = 1; this.camReady = false; this.endAt = null; this.shake = 0; this.flash.intensity = 0; this.coneT = 9; this.wheelTurn = 0; this.picked = null; this.jet.arms.forEach(a => { a.visible = true; });
 		this.driver.root.visible = this.guard.root.visible = true; if (g && g.task) { this.look = g.task.look || "aditya"; this.jet.seat(helmetOf(this.look)); } this.calmSky(); if (this.slot) { this.slot.visible = false; } this.prev = null; this.old = null;
 		this.pilots.forEach((p, i) => p.at(-155.6 + i * 2.6, 0.06, 10, Math.PI)); this.who.ops.at(-147.9, 0.06, 8.6); this.who.ops.face(-153, 10, 9); this.who.fuel.at(-104.6, 0.06, 48.6, -Math.PI / 2); this.who.engine.at(-99, 0.06, 48.6, 0); this.who.marshal.at(-72, 0.06, 45, Math.PI / 2);
 		for (const a of [ ...this.pilots, ...Object.values(this.who) ]) { a.root.visible = true; a.last = null; } this.who.wso.root.visible = this.two; this.who.wso.at(-158.1, 0.06, 10.6, Math.PI);
 	}
 	calmSky() { if (this.mate) { this.mate.root.visible = false; } if (this.drop) { this.drop.root.visible = false; this.drop.root.scale.setScalar(1); } }
 	// For the scenes of the career: only the place, and one jet asleep on the apron.
-	empty() { for (const a of [ ...this.pilots, ...Object.values(this.who), this.driver, this.guard ]) { a.root.visible = false; } for (const m of [ ...this.drones, ...this.rockets, ...this.gates, this.enemy, this.plane, this.mist, this.hose, this.pool, this.ring, this.cone, this.wind.mesh, ...(this.hoop ? [ this.hoop ] : []) ]) { m.visible = false; } this.trails.forEach(t => t.clear()); this.puffs.clear(); this.rumble = 0; this.shake = 0; this.calmSky(); if (this.slot) { this.slot.visible = false; } }
+	empty() { for (const a of [ ...this.pilots, ...Object.values(this.who), this.driver, this.guard ]) { a.root.visible = false; } for (const m of [ ...this.drones, ...this.rockets, ...this.gates, this.enemy, this.plane, this.mist, this.hose, this.pool, this.ring, this.cone, this.wind.mesh, ...(this.hoop ? [ this.hoop ] : []), ...(this.line ? [ this.line ] : []) ]) { m.visible = false; } this.trails.forEach(t => t.clear()); this.puffs.clear(); this.rumble = 0; this.shake = 0; this.calmSky(); if (this.slot) { this.slot.visible = false; } }
 	park(id, helmet) { const J = this.use(id); this.two = false; J.root.position.set(JET.x - Math.max(0, J.nose - 7.9) * 2, 0.06, JET.z); J.root.rotation.set(0, -Math.PI / 2, 0); J.body.position.set(0, 0, 0); J.body.rotation.set(0, 0, 0); J.gear.visible = true; J.wheelsOut(1); J.arms.forEach(a => { a.visible = true; }); J.fault("", 0); J.glow(0, 0); J.pilot.visible = false; if (helmet) { J.seat(helmet); } this.tanker.root.position.set(-108, 0.06, 74); this.tanker.root.rotation.set(0, 0, 0); this.phase = ""; }
 	// Things that happen once.
 	event(e, g) {
@@ -186,6 +187,7 @@ export class View {
 		if (!f.air && f.v > 4) { P.add(q.x, 1.2, q.z + 10, { size: 2.4, grow: 3, life: 1.2, colour: "#d9d3c8", alpha: 0.16, v: [ (Math.random() - 0.5) * 5, 1, 14 ] }); }
 		if (f.dry && Math.random() < 0.3) { P.add(q.x - fx * 9, q.y, q.z - fz * 9, { size: 2, grow: 3, life: 1.4, colour: "#4a4648", alpha: 0.4 }); }
 
+		if (g.task?.route || this.line) { this.pencil(g, f); }
 		if (f.hoop || this.hoop) { this.hoop ||= (() => { const m = new THREE.Mesh(new THREE.TorusGeometry(18, 1.2, 8, 40), new THREE.MeshBasicMaterial({ color: "#ffd45a", fog: false })); this.sc.scene.add(m); return m; })(); const h = f.hoop; this.hoop.visible = !!h; if (h) { this.hoop.position.set(h.x, h.y, h.z); this.hoop.rotation.y = -h.h; } }
 		if (f.lead) { this.leader(f, dt, t, alpha); } if (f.wing) { this.wingman(f, dt, t, alpha); } if (f.find) { this.search(f, dt, t); }
 		// Drones.
@@ -222,6 +224,12 @@ export class View {
 		if (!dead) { this.dead0 = 0; }
 		const low = f.air && !f.landed ? Math.max(0, 1 - (f.alt ?? 99) / 60) : f.v / 160; this.rumble = dead ? 0 : (low * 0.35 + fast * 0.4 + (f.cough > 0 ? 1 : 0) + (f.fault === "panel" ? 0.35 : 0) + (f.nap > 0 ? 0.2 : 0)) * Math.min(1, speed); S.focus({ x: q.x + fx * 45, y: q.y * 0.6, z: q.z + fz * 45 }, 120);
 		const vel = V(fx * f.v, Math.sin(q.pitch) * f.v, fz * f.v); this.wind.update(S.camera.position, vel, dead ? 0 : Math.min(1, fast * 0.8 + low * 0.35) * (f.air ? 1 : 0));
+	}
+	// The line of the map room: blue dashes at the height of the rings.
+	pencil(g, f) {
+		const r = g.task?.route; if (this.line && this.line.route !== r) { this.sc.scene.remove(this.line); this.line.dispose(); this.line = null; } if (!r) { return; }
+		if (!this.line) { const n = 58, m = this.line = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.5, 11), new THREE.MeshBasicMaterial({ color: "#2456c8" }), n), o = new THREE.Object3D(), p = Array.from({ length: n + 1 }, (_, i) => { const s = SHOW[0] + i / n * (SHOW[1] - SHOW[0]), b = beside(s, latOf(r, s)); let y = 0; for (let u = -120; u <= 120; u += 30) { const q = beside(s + u, latOf(r, s + u)); y = Math.max(y, ground(q.x, q.z) + 26, q.p.floor + 36); } return new THREE.Vector3(b.x, y, b.z); }); for (let i = 0; i < n; i++) { o.position.copy(p[i]).lerp(p[i + 1], 0.5); o.lookAt(p[i + 1]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.route = r; m.frustumCulled = false; this.sc.scene.add(m); }
+		this.line.visible = f.s < SHOW[1] + 100 && !f.home;
 	}
 	// White lines from the wing tips in hard turns, and the ring of a sonic boom.
 	breeze(f, q, dt) {

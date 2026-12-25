@@ -1,8 +1,10 @@
 // Runs a career: shows one step of the story after the other, starts the flights, and saves after every step.
-import { BARNAME, Breath, HEROES, SAVE, away, boarded, breathed, choose, cleanName, ending, flown, goOn, load, nameOf, newCareer, node, other, promoted } from "./sim/career.js";
+import { BARNAME, Breath, HEROES, SAVE, away, boarded, breathed, choose, cleanName, did, ending, flown, goOn, load, nameOf, newCareer, node, other, promoted } from "./sim/career.js";
 import { PLACES } from "./sim/task.js";
 import { makeAlbum } from "./album.js";
+import { JobUI } from "./jobui.js";
 import { LifeUI } from "./lifeui.js";
+import { JOBSTEP, Job } from "./sim/jobs.js";
 import { Stage } from "./view/stage.js";
 import { Weather } from "./view/weather.js";
 
@@ -14,7 +16,7 @@ const AIR = {
 	last: { on: "thanks", text: () => "The last flight. I sang up there" }
 };
 export class Life {
-	constructor(app) { this.app = app; this.weather = new Weather(app.sc, app.view); this.stage = new Stage(app.view, this.weather); this.ui = new LifeUI(app.ui); this.mode = ""; this.c = null; this.fade = 0; this.wait = 0; this.sign = ""; }
+	constructor(app) { this.app = app; this.weather = new Weather(app.sc, app.view); this.stage = new Stage(app.view, this.weather); this.ui = new LifeUI(app.ui); this.sheet2 = new JobUI(app.ui); this.held = {}; this.mode = ""; this.c = null; this.fade = 0; this.wait = 0; this.sign = ""; }
 	get saved() { return read(); }
 	save() { try { localStorage.setItem(SAVE, JSON.stringify(this.c)); } catch { this.c.pics = {}; } }
 	// c: a saved life, or nothing for a new one.
@@ -33,7 +35,7 @@ export class Life {
 	// All lines are read.
 	done() {
 		const n = this.n, c = this.c; if (this.mode === "reply") { this.enter(); return; }
-		if (n.kind === "scene") { this.mode = "choose"; this.stage.wide(); } else if (n.kind === "breath") { this.mode = "breath"; this.b = new Breath({ easy: n.easy, tired: c.flags.ran }); this.stage.say("hero", "calm"); } else if (n.kind === "flight") { this.fly(); } else if (n.kind === "board") { this.mode = "board"; this.stage.wide(); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: n.chosen ? "ready" : "missed" }); } else if (n.kind === "call") { this.mode = "call"; this.stage.say("hero", "happy"); this.stage.shift = true; this.app.sound.event({ type: "end", home: true }); } else { this.mode = "rank"; this.stage.wide(); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: "ready" }); } this.wait = 0.35;
+		if (n.kind === "scene") { this.mode = "choose"; this.stage.wide(); } else if (n.kind === "breath") { this.mode = "breath"; this.b = new Breath({ easy: n.easy, tired: c.flags.ran }); this.stage.say("hero", "calm"); } else if (n.kind === "job") { this.mode = "job"; this.stage.wide(); this.j = new Job(n.job); this.held = {}; this.left = 0; this.app.ui.root.classList.add("working"); } else if (n.kind === "flight") { this.fly(); } else if (n.kind === "board") { this.mode = "board"; this.stage.wide(); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: n.chosen ? "ready" : "missed" }); } else if (n.kind === "call") { this.mode = "call"; this.stage.say("hero", "happy"); this.stage.shift = true; this.app.sound.event({ type: "end", home: true }); } else { this.mode = "rank"; this.stage.wide(); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: "ready" }); } this.wait = 0.35;
 	}
 	fly() {
 		const n = this.n, c = this.c; this.ui.hide(); this.stage.hide(); if (n.mission) { this.photo = null; this.filmed = false; this.mode = "fly"; this.weather.set(n.theme); this.app.launch({ mission: n.mission, seed: c.seed * 13 + c.flights.length, jet: n.jet, life: { pilot: n.pilot, look: c.look, crew: n.crew, alone: n.id === "solo", easy: n.easy } }); return; }
@@ -44,9 +46,16 @@ export class Life {
 		const n = this.n, a = AIR[n?.id], f = g.fly; if (this.mode !== "fly" || !a || this.filmed || !f || !f.air || f.dead > 0) { return; } if (this.photo === null && f.s > (a.at || 1e9) && !f.landed) { this.photo = 0; } if (this.photo === null) { return; } this.photo -= dt;
 		if (this.photo <= 0) { this.filmed = true; this.c.pics[n.id] = { t: a.text(this.c), src: this.stage.grab() }; }
 	}
+	// A ground job, step by step. X leaves it to somebody else.
+	work(dt) {
+		const j = this.j, ui = this.app.ui; this.left = Math.min(0.2, this.left + dt); while (this.left >= JOBSTEP && !j.over) { this.left -= JOBSTEP; j.step(this.held); }
+		for (const e of j.events) { if (e.type === "say") { ui.say(e.who, e.text); } this.app.sound.event(e); } j.events.length = 0; ui.radioLeft -= dt; ui.part("radio", ui.radioLeft > 0 ? ui.radio : null); this.sheet2.show(j); if (j.over) { this.worked(j.over); }
+	}
+	skip() { if (this.mode === "job") { this.j.skip(); } }
+	worked(r) { const n = this.n; this.old = this.c.age; this.out = did(this.c, r); this.save(); this.mode = "after"; this.app.ui.root.classList.remove("working"); this.sheet2.hide(); this.app.ui.part("radio", null); this.stage.show(n, this.c, { cast: n.cast.map(q => { const [ who, , clothes ] = q.split(":"); return `${who}:${r.grade > 1 ? who === "hero" ? "cheer" : "proud" : r.skip ? "stand" : "shrug"}${clothes ? `:${clothes}` : ""}`; }), mood: r.grade > 1 ? "happy" : "calm" }); this.stage.shift = true; this.stage.aim(true); this.app.sound.event({ type: r.grade > 1 ? "ready" : "picked" }); this.wait = 0.6; this.pick = 0; }
 	landed(r) { const n = this.n, old = this.old = this.c.age, out = this.out = flown(this.c, r); this.save(); this.mode = "after"; this.app.state = "life"; this.app.ui.clear(); const lost = n.id === "wing" && this.c.flags.tenzin === "missing", good = out.ok && !lost; const [ place, who ] = n.meet || [ n.place, n.cast[0].split(":")[0] ]; this.stage.show({ ...n, place }, { ...this.c, age: old }, { jet: n.jet, cast: [ `${who}:${good ? "proud" : "shrug"}`, `hero:${good && r.home ? "cheer" : lost ? "stand" : "shrug"}:pilot` ], mood: good ? "happy" : "sad" }); this.stage.shift = true; this.stage.aim(true); this.fade = 1; this.wait = 0.9; this.pick = 0; }
 	key(k, down = true) {
-		if (k === "fire") { this.holding = down; } if (!down || this.wait > 0 && k === "fire") { return; } const s = this.app.sound;
+		this.held[k] = down; if (this.mode === "job") { return; } if (k === "fire") { this.holding = down; } if (!down || this.wait > 0 && k === "fire") { return; } const s = this.app.sound;
 		if (this.mode === "pick") { if (k === "left" || k === "right") { this.at = 1 - this.at; s.event({ type: "move" }); } if (k === "fire") { s.event({ type: "picked" }); this.begin(); } return; }
 		if (this.mode === "choose") { const m = this.n.choices.length; if (k === "up" || k === "down") { this.pick = (this.pick + (k === "down" ? 1 : m - 1)) % m; s.event({ type: "move" }); } if (k === "fire") { this.take(this.pick); } return; }
 		if (this.mode === "after" && this.out.choice && (k === "up" || k === "down")) { this.pick = 1 - this.pick; s.event({ type: "move" }); return; }
@@ -59,14 +68,14 @@ export class Life {
 	// Your trainee is the next pilot, with a small present from the last life. Asks once if the picture is not saved.
 	heir() { if (!this.sheet) { return; } if (!this.kept && !this.sure) { this.sure = true; this.wait = 0.5; return; } const c = this.c, a = this.fin.after; this.kept = this.sure = false; this.sheet = null; this.c = newCareer({ look: c.look === "aditya" ? "tara" : "aditya", seed: 1 + Math.floor(Math.random() * 1e6), after: a }); this.ui.show = {}; this.enter(); this.app.ui.shout(`${other(c)} is 22 now`, `A present from ${a.from}: more ${BARNAME[a.bar]}`, false, 3.4); }
 	take(i) { const n = this.n, q = n.choices[i]; this.app.sound.event({ type: "picked" }); choose(this.c, i); this.save(); this.ui.choices(null); if (n.id === "wedding" || n.id === "saturday" && i < 2) { const w = n.id === "wedding" ? q.say[0].who : this.c.partner; for (const a of this.stage.cast) { if (a.who === w || a.who === "hero") { a.base = "dance"; } } } this.lines = q.say.map(l => ({ ...l, off: !this.here(n, l.who) })); this.i = 0; this.mode = "reply"; if (this.lines.length) { this.speak(); } else { this.done(); } }
-	click(what) { const [ a, v ] = what.split(":"); this.wait = 0; if (a === "save") { this.keep(); return; } if (a === "go") { this.key("fire"); this.holding = false; } if (a === "after") { this.pick = Number(v); this.key("fire"); this.holding = false; } if (a === "hero") { this.at = Number(v); } if (a === "pick" && this.mode === "choose") { this.pick = Number(v); this.take(this.pick); } }
-	leave() { this.mode = ""; this.sheet = null; this.kept = this.sure = false; this.shot = true; this.app.ui.root.classList.remove("dark", "sandy"); this.ui.hide(); this.stage.hide(); this.weather.set("day"); if (this.sign && this.sign !== "Kite Hill") { this.app.view.base.name("Kite Hill"); } this.sign = ""; }
+	click(what) { const [ a, v ] = what.split(":"); this.wait = 0; if (a === "save") { this.keep(); return; } if (a === "skip") { this.skip(); return; } if (a === "go") { this.key("fire"); this.holding = false; } if (a === "after") { this.pick = Number(v); this.key("fire"); this.holding = false; } if (a === "hero") { this.at = Number(v); } if (a === "pick" && this.mode === "choose") { this.pick = Number(v); this.take(this.pick); } }
+	leave() { this.mode = ""; this.sheet2.hide(); this.app.ui.root.classList.remove("working"); this.sheet = null; this.kept = this.sure = false; this.shot = true; this.app.ui.root.classList.remove("dark", "sandy"); this.ui.hide(); this.stage.hide(); this.weather.set("day"); if (this.sign && this.sign !== "Kite Hill") { this.app.view.base.name("Kite Hill"); } this.sign = ""; }
 	frame(dt) {
 		const c = this.c, u = this.ui, m = this.mode; this.wait -= dt; this.t = (this.t || 0) + dt; this.fade = Math.max(0, this.fade - dt * 2.6); if (m === "load") { this.app.ui.part("dust", "Packing the suitcase..."); return; } this.app.ui.part("dust", null);
 		this.stage.update(dt); if (m === "pick") { u.pick(this.at); this.stage.cast.forEach((a, i) => { const on = i === this.at; a.base = on ? "proud" : "stand"; a.p.setMood(on ? "happy" : "calm"); }); } else {
 			u.bars(m === "after" ? { ...c, age: this.old } : c, dt);      // the years pass after this scene, not in it
 			 u.title(this.n); u.talk(c, m === "talk" || m === "reply" ? this.lines[this.i] : null, this.n?.kind === "flight" && this.i === this.lines.length - 1 && m === "talk" ? "<kbd>SPACE</kbd> fly" : ""); u.choices(m === "choose" ? this.n : null, this.pick);
-			if (m === "breath") { let left = dt; while (left > 0) { this.b.step(Math.min(left, 1 / 120), this.holding); left -= 1 / 120; } u.breath(this.b); if (this.b.over) { const ok = breathed(c, this.b.over); u.breath(null); this.app.sound.event({ type: ok ? "ready" : "missed" }); this.app.ui.shout(ok ? "Fit to fly!" : "Not today", "", !ok); this.enter(); } } else { u.breath(null); }
+			if (m === "breath") { let left = dt; while (left > 0) { this.b.step(Math.min(left, 1 / 120), this.holding); left -= 1 / 120; } u.breath(this.b); if (this.b.over) { const ok = breathed(c, this.b.over); u.breath(null); this.app.sound.event({ type: ok ? "ready" : "missed" }); this.app.ui.shout(ok ? "Fit to fly!" : "Not today", "", !ok); this.enter(); } } else { u.breath(null); } if (m === "job") { this.work(dt); }
 			if (m === "after") { u.after(this.n, this.out, this.pick, c); } else if (m === "rank") { u.rank(this.n); } else if (m === "call") { u.call(c, this.n); } else if (m === "board") { u.board(this.n); } else if (m === "end") { u.end(c, this.fin); } else { u.card(null); } u.album(m === "album" ? this.sheet : null, c, this.fin, m === "album", this.sure, this.kept);
 			if (this.t > 1.1 && !this.shot) { this.snap(); this.save(); }
 		}

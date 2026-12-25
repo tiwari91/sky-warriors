@@ -53,7 +53,7 @@ On the card "Valley alarm", G changes the start: you prepare the jet yourself. A
 
 ## Career
 
-The first screen has two ways to play. Missions is a board with cards. Each card starts in the air and takes one to two minutes. Career is the whole life of one pilot, from the first lesson at 22 to the last landing at 52 to 54. It has seven chapters and takes about 25 minutes.
+The first screen has two ways to play. Missions is a board with cards. Each card starts in the air and takes one to two minutes. Career is the whole life of one pilot, from the first lesson at 22 to the last landing at 52 to 54. It has seven chapters and takes about 30 minutes. Between the flights there are short jobs on the ground. X skips each of them.
 
 Four bars show skill, health, trust and family. Each choice shows which bars go up or down. A promotion needs years, skill and trust. A failed lesson repeats and never ends the career. A pilot who is too tired rests until the doctor agrees. The game saves after every step, only on this computer.
 

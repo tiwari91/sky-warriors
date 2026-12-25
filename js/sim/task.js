@@ -2,6 +2,7 @@
 import { clamp } from "./rng.js";
 import { escort } from "./pair.js";
 import { DAYS, JETS } from "./story.js";
+import { RINGS, latOf } from "./jobs/map.js";
 import { AT, L, at, beside, ground, smooth, wrap } from "./world.js";
 
 // Three invented bases. Each is hard in its own way.
@@ -25,7 +26,13 @@ export function taskFlight(g) {
 	if (t.lead) { f.lead = { who: "teacher", jet: JETS[t.mate || "tejas"], s: f.s + 70, v: 132, lat: 0, t: 0, y: f.y + 6, gy: f.y + 6, x: f.x, z: f.z, h: f.h, bank: 0, held: 0, away: 0 }; slot(f, f.lead); }
 	if (t.wing) { f.wing = { who: t.wing, jet: JETS[t.mate || "tejas"], mode: t.from ? "follow" : "wait", x: f.x, y: f.y, z: f.z, h: f.h, bank: 0, s: f.s + 28, lat: 34, help: t.drones > 0 }; }
 	if (t.find) { const b = beside(t.find.s, t.find.lat); f.find = { x: b.x, y: ground(b.x, b.z), z: b.z, s: t.find.s, found: false, left: 0, tries: 0 }; }
+	if (t.route) { f.rings = RINGS.map(s => { const lat = latOf(t.route, s), b = beside(s, lat); return { s, lat, x: b.x, y: Math.max(ground(b.x, b.z) + 34, b.p.floor + 44), z: b.z, h: b.p.h }; }); f.through = 0; }
 	if (g.place) { g.emit("place"); }
+}
+// Your own pencil line from the map room, as rings in the air.
+function ringStep(g, f) {
+	const h = f.hoop; if (h && f.s > h.s) { const ok = Math.hypot(f.lat - h.lat, f.y - h.y) < 32; if (ok) { f.score += 150; f.through++; } g.emit("hoop", { ok, x: h.x, y: h.y, z: h.z, n: f.through, of: RINGS.length }); f.hoop = null; if (!f.rings.length && f.through >= 4) { f.lockTime *= 0.8; g.sayText("wso", "Your own line, all the way! They still look the other way."); } }
+	if (!f.hoop && f.rings.length && f.air) { while (f.rings.length && f.rings[0].s < f.s + 60) { f.rings.shift(); } f.hoop = f.rings.shift() || null; }
 }
 const near = (a, b, k) => a + (b - a) * Math.min(1, k);
 // The wing partner: follows, takes one drone, and can get into trouble.
@@ -82,10 +89,10 @@ export function afterStep(g, f, dt) {
 		m.in = m.off < 34 && !m.tight; if (m.in) { m.held += dt; m.away = 0; } else { m.away += dt; } const n = Math.floor(m.held / (t.hold / 4)); if (n > (m.said || 0) && n < 4) { m.said = n; g.emit("beep"); if (n === 2) { g.sayText("teacher", "Good. Now stay there. Stay..."); } } if (m.away > 5) { m.away = 0; g.sayText("teacher", gap > 40 ? "Come closer, I do not bite." : gap < -30 ? "You passed me. This is not a race." : "Find my left wing. Small moves."); }
 		if (m.held >= t.hold) { g.emit("signal", { q: 2, i: 3 }); g.finish(true); return; }
 	}
-	if (f.wing) { wingStep(g, f, dt); } if (f.find) { findStep(g, f, dt); if (g.over) { return; } }
+	if (f.rings) { ringStep(g, f); } if (f.wing) { wingStep(g, f, dt); } if (f.find) { findStep(g, f, dt); if (g.over) { return; } }
 	const h = t.hops && t.hops[f.hop]; if (h && f.s > h[0] && !f.drone) { const p = at(h[1]); f.hop++; Object.assign(f, { x: p.x, z: p.z, h: p.h, s: h[1], bank: 0, pitch: 0, y: Math.max(p.floor + 90, h[2] || 0) }); f.v = Math.min(f.v, 140); g.emit("hop"); }
 	if (t.end && f.s > t.end) { g.finish(true); }
 }
 export function taskReport(g, home) {
-	const f = g.fly, q = f.landed ? f.landed.q : -1; return { task: g.task.id, home, killed: f.killed, of: g.task.drones, crashes: f.crashes, eject: !home, q, grass: !!f.landed?.grass, low: f.lowTime, best: f.best, under: f.under || 0, quick: f.quickTime, strain: f.strain, held: f.lead ? f.lead.held : 0, broke: !!f.wing?.broke, saved: !!f.wing?.saved, sight: !!f.find?.found, hold: g.task.hold || 0, dodged: f.dodged, hits: f.hits, wasted: f.wasted, score: Math.round(f.score), left: Math.round(f.seconds), found: g.eng.found, bad: g.tow.bad, flew: f.flew, time: g.total, rounds: f.rounds };
+	const f = g.fly, q = f.landed ? f.landed.q : -1; return { task: g.task.id, home, killed: f.killed, of: g.task.drones, crashes: f.crashes, eject: !home, q, grass: !!f.landed?.grass, low: f.lowTime, best: f.best, under: f.under || 0, quick: f.quickTime, strain: f.strain, held: f.lead ? f.lead.held : 0, rings: f.through || 0, broke: !!f.wing?.broke, saved: !!f.wing?.saved, sight: !!f.find?.found, hold: g.task.hold || 0, dodged: f.dodged, hits: f.hits, wasted: f.wasted, score: Math.round(f.score), left: Math.round(f.seconds), found: g.eng.found, bad: g.tow.bad, flew: f.flew, time: g.total, rounds: f.rounds };
 }

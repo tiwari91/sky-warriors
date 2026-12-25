@@ -18,7 +18,7 @@ export async function withPage(fn, { path = "/", port = 0, width = 1280, height 
 export async function fast(page, until = "", limit = 60000) {
 	await page.evaluate(until => {
 		const app = window.__sky, stop = until ? new Function(`return ${until}`) : () => false, me = app.turbo = {}; app.hold = true; me.over = false; let n = 0;
-		const go = () => { if (app.turbo !== me) { return; } requestAnimationFrame(go); const end = performance.now() + 13; app.dark = n++ % 3 > 0; do { const l = app.life; if (l && l.mode === "breath" && l.b) { l.holding = l.b.y + l.b.v * 0.35 < l.b.mid; } app.frame(1 / 30); app.dark = true; if (stop()) { me.over = true; app.turbo = null; app.dark = app.hold = false; return; } } while (performance.now() < end); };
+		const go = () => { if (app.turbo !== me) { return; } requestAnimationFrame(go); const end = performance.now() + 13; app.dark = n++ % 3 > 0; do { const l = app.life; if (l && l.mode === "breath" && l.b) { l.holding = l.b.y + l.b.v * 0.35 < l.b.mid; } if (l && l.mode === "job" && l.j) { l.held = l.j.M.bot(l.j, { late: 0.18, slip: 0, noise: 0.01 }, { gauss: () => 0, chance: () => false }) || {}; } app.frame(1 / 30); app.dark = true; if (stop()) { me.over = true; app.turbo = null; app.dark = app.hold = false; return; } } while (performance.now() < end); };
 		requestAnimationFrame(go); window.__turbo = me;
 	}, until);
 	if (until && limit) { await page.waitForFunction(() => window.__turbo.over, null, { timeout: limit }); }
