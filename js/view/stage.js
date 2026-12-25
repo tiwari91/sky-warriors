@@ -10,14 +10,14 @@ import { SITE, getSet, hideSets } from "../art/sets.js";
 import { Actor } from "./view.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const EVENING = { wings: "evening", wedding: "evening", callsign: "evening", missing: "evening", saturday: "evening", gift: "evening", end: "evening", guide: "evening", last: "evening" }, NIGHT = { call: "night", hospital: "night" };
+const EVENING = { wedding: "evening", callsign: "evening", missing: "evening", saturday: "evening", gift: "evening", end: "evening", guide: "evening", last: "evening" }, NIGHT = { call: "night", hospital: "night" };
 export class Stage {
 	constructor(view, weather) { this.view = view; this.weather = weather; this.actors = new Map(); this.cast = []; this.on = false; this.t = 0; }
 	// Heads of the family are only loaded when a career starts.
 	heads(c) { return loadHeads([ "maa", "papa", "teacher", "doctor", "naina", "rohan", "rookie", "child", "aditya1", "tara1", ...c ? [ 2, 3 ].map(i => c.look + i) : [] ]); }
 	actor(who, clothes, c) {
 		if (who === "trainee") { c = { look: c.look === "aditya" ? "tara" : "aditya", age: 22, first: other(c), call: "" }; }
-		const mine = who === "hero" || who === "trainee", key = mine ? [ c.look, faceOf(c.look, c.age), c.first, c.call, clothes ].join("|") : CAST[who]?.helmet ? `${who}|${clothes}` : who; if (!this.actors.has(key)) { const a = new Actor(mine ? heroLook(c, clothes) : CAST[who]?.helmet && clothes !== "pilot" ? { ...CAST[who], face: who, helmet: "", glove: "", ...clothes === "home" ? { kit: "shirt", shirt: "#c98a3c", shorts: "#4a4238", edge: "#fff4dc", shoe: "#5a3a2a" } : { kit: "suit" } } : who, this.view.sc.scene); a.key = key; this.actors.set(key, a); if (who === "ops") { const pad = new Builder().box(0.3, 0.02, 0.4, "#8a5a3a", 0, 0, 0).box(0.26, 0.03, 0.34, "#fbf8ee", 0, 0.01, 0.01).mesh(matte); pad.position.set(0, 0.2, -0.08); pad.rotation.x = 0.7; a.p.anchors.handL.add(pad); a.grip = { L: "fist" }; } }
+		const mine = who === "hero" || who === "trainee", key = mine ? [ c.look, faceOf(c.look, c.age), c.first, c.call, clothes, c.flags?.card === "master" ].join("|") : CAST[who]?.helmet ? `${who}|${clothes}` : who; if (!this.actors.has(key)) { const a = new Actor(mine ? heroLook(c, clothes) : CAST[who]?.helmet && clothes !== "pilot" ? { ...CAST[who], face: who, helmet: "", glove: "", ...clothes === "home" ? { kit: "shirt", shirt: "#c98a3c", shorts: "#4a4238", edge: "#fff4dc", shoe: "#5a3a2a" } : { kit: "suit" } } : who, this.view.sc.scene); a.key = key; this.actors.set(key, a); if (who === "ops") { const pad = new Builder().box(0.3, 0.02, 0.4, "#8a5a3a", 0, 0, 0).box(0.26, 0.03, 0.34, "#fbf8ee", 0, 0.01, 0.01).mesh(matte); pad.position.set(0, 0.2, -0.08); pad.rotation.x = 0.7; a.p.anchors.handL.add(pad); a.grip = { L: "fist" }; } }
 		return this.actors.get(key);
 	}
 	theme(n, c) { const far = away(c); return SITE[n.place][1] > 100 || !far ? EVENING[n.id] || NIGHT[n.id] || "day" : n.id === "wedding" ? "evening" : far; }

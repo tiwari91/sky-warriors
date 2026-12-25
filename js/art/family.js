@@ -19,8 +19,8 @@ const LOOK = {
 };
 export const faceOf = (look, age) => look + (age >= 48 ? 3 : age >= 33 ? 2 : 1), helmetOf = look => LOOK[look].helmet;
 // The player. clothes: pilot (with helmet), suit, home, kurta, office.
-export function heroLook({ look, age = 22, first, call }, clothes = "suit") {
-	const l = LOOK[look], tag = first.toUpperCase().slice(0, 11), c = { ...full, face: faceOf(look, age), h: l.h, skin: l.skin, hair: l.hair, shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", tag, call: (call || first).toUpperCase().slice(0, 11), patch: "kite" };
+export function heroLook({ look, age = 22, first, call, flags }, clothes = "suit") {
+	const l = LOOK[look], tag = first.toUpperCase().slice(0, 11), c = { ...full, face: faceOf(look, age), h: l.h, skin: l.skin, hair: l.hair, shirt: OLIVE, shorts: OLIVE, shoe: "#1b1b1a", tag, call: (call || first).toUpperCase().slice(0, 11), patch: "kite", silver: flags?.card === "master" };
 	if (clothes === "pilot") { return { ...c, kit: "pilot", glove: "#8d9176", helmet: l.helmet }; } if (clothes === "suit") { return { ...c, kit: "suit" }; } if (clothes === "office") { return { ...c, kit: "officer", shirt: "#a4c6e8", shorts: "#1d2a44", shoe: "#17181a", sidecap: true }; }
 	return clothes === "kurta" ? { ...c, kit: "kurta", shirt: "#f3ead8", shorts: "#f3ead8", vest2: l.festive, edge: "#e9c36a", shoe: "#5a3a2a" } : { ...c, kit: "shirt", shirt: l.home, shorts: "#3a4660", edge: "#fff4dc", shoe: "#e6e2da" };
 }

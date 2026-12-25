@@ -27,9 +27,6 @@ export const CH1 = [
 	{ id: "solo", ch: 1, kind: "flight", mission: "canyon", easy: true, jet: "hawk", place: "apron", title: "First solo: low through the gorge", cast: [ "teacher:stand", "hero:proud:pilot" ], crew: { wso: "teacher" },
 		lines: [ [ "teacher", "calm", "Today the back seat of the Hawk stays empty. My knees asked for it." ], [ "hero", "shocked", "Alone, sir?" ], [ "teacher", "calm", "Alone, and low. Lobo sits at the radar. If he sees you, you buy samosas." ], [ "teacher", "happy", "Up over the gorge is easy. Under the line is flying. Bring both of you back." ] ],
 		won: [ "teacher", "Your first solo. Nobody held your hand. And nobody saw you." ], lost: [ "teacher", "The gorge is still there. So are you. That is not bad." ] },
-	{ id: "wings", ch: 1, kind: "scene", place: "stall", title: "The evening after", cast: [ "teacher:stand", "hero:proud:suit", "tenzin:cheer" ], pic: "First solo. Virk sir almost smiled",
-		lines: [ [ "teacher", "calm", "I trained two hundred pilots. You are one of them." ], [ "tenzin", "happy", "From him that is a love letter!" ] ],
-		choices: [ { text: "Pay chai for everybody", do: { trust: 7 }, say: [ [ "teacher", "happy", "Two sugars. And you did not see me smile." ] ] }, { text: "Call home first", do: { family: 8 }, say: [ [ "papa", "happy", "Alone? In the sky? Sudha! Bring the sweets!" ] ] } ] },
 	{ id: "r1", ch: 1, kind: "rank", to: 1, place: "apron", cast: [ "teacher:salute", "hero:salute:suit" ] }
 ];
 

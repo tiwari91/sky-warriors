@@ -84,11 +84,14 @@ export function dressTorso(b, c, H, T, wide) {
 	} else { dressPlain(b, c, H, T, S, collar, put, box); }
 }
 // Flat pictures that follow the cloth.
+// The silver wing of a Master Green card: feathers to one side.
+const silver = H => { const tex = canvas(256, 96, g => { g.fillStyle = "#5e6a76"; g.strokeStyle = "#5e6a76"; for (const [ grow, col ] of [ [ 7, "#4a5560" ], [ 0, "#e9f0f6" ] ]) { g.fillStyle = col; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(142 + i * 4, 28 + i * 13, 96 - i * 15 + grow, 6 + grow, -0.12 + i * 0.05, 0, 7); g.fill(); } g.beginPath(); g.arc(42, 48, 27 + grow, 0, 7); g.fill(); } g.fillStyle = "#f28c28"; g.beginPath(); g.moveTo(42, 26); g.lineTo(58, 46); g.lineTo(42, 70); g.lineTo(26, 46); g.fill(); }); return new THREE.Mesh(new THREE.PlaneGeometry(H * 0.088, H * 0.033, 10, 3), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.35, metalness: 0.2 })); };
 export function badges(chest, limb, c, H, T, wide) {
 	if (PLAIN.includes(c.kit)) { return; }
 	const S = surface(T, wide), sew = (m, a, s, off) => { m.geometry = m.geometry.clone(); S.lay(m.geometry, a, s, off); chest.add(m); };
 	const flat = (text, w, h, bg, fg) => { const m = strip(text, w * H, h * H, bg, fg); m.geometry = new THREE.PlaneGeometry(w * H, h * H, 12, 2); return m; };
 	if (c.kit === "pilot") { sew(flat(c.tag, 0.082, 0.022), 0.6, 0.72, 0.023); const m = patch(c.patch, H * 0.066); m.geometry = new THREE.RingGeometry(0.0001, H * 0.033, 28, 4); sew(m, -0.6, 0.715, 0.023); sew(flat(c.call, 0.14, 0.034), Math.PI, 0.7, 0.022); } else if (c.kit === "officer") { sew(flat(c.tag, 0.062, 0.017, "#15171a", "#ffffff"), 0.62, 0.7, 0.01); } else if (c.kit === "suit") { sew(flat(c.tag, 0.082, 0.022), 0.6, 0.72, 0.004); const m = patch(c.patch, H * 0.066); m.geometry = new THREE.RingGeometry(0.0001, H * 0.033, 28, 4); sew(m, -0.6, 0.715, 0.004); } else { sew(flat(c.tag, 0.15, 0.042, c.vest2 === LIME ? "#26354e" : "#23262a", "#ffffff"), Math.PI, 0.62, 0.018); }
+	if (c.silver && c.kit !== "crew") { const m = silver(H); sew(m, -0.6, c.kit === "officer" ? 0.735 : 0.57, c.kit === "pilot" ? 0.031 : 0.012); }
 	for (const [ k, s ] of [ [ "uarmR", 1 ], [ "uarmL", -1 ] ]) { const m = patch((c.kit === "pilot" || c.kit === "suit") && s < 0 ? c.patch : "kite", H * 0.042); m.position.set(s * H * 0.0405, 0, 0); m.rotation.set(0, s * Math.PI / 2, Math.PI); limb[k].add(m); }
 }
 // Extra parts on arms and legs. l is the length of the part; its lower end is at plus l / 2.
