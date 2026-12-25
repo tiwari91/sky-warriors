@@ -11,7 +11,7 @@ export const along = p => (p.x - PORT.x) * ux + (p.z - PORT.z) * uz;
 export const patrol = {
 	id: "patrol", name: "Sea patrol", place: "mist", theme: "fog", jet: "tejas", level: 2, where: "Open sea, morning fog", text: "Find a lost boat by ear. Then light the way for the ship.", aim: "Follow the radio to the lost boat", view: [ 6, 6 ], plain: true,
 	start(g) {
-		const f = g.fly; g.part = "hear"; g.seek = { ...BUOY, id: "buoy" }; g.lights = []; g.left = LIGHTS; g.used = 0; g.ping = 1; g.ear = 0; g.hull = 3; g.sink = 0; g.boat = { x: LOST.x, z: LOST.z, seen: false, name: "Boat" }; g.ship = { x: PORT.x, z: PORT.z, h: Math.atan2(ux, -uz), v: 0, wait: 0, name: "Ship", seen: false }; g.whale = null; f.x = 0; f.z = 1950; f.y = 80; f.h = -0.05; f.v = 125; g.veil = 0; g.spot = null;
+		const f = g.fly; g.part = "hear"; g.seek = { ...BUOY, id: "buoy" }; g.lights = []; g.left = LIGHTS + (g.life?.plan?.friends ? 4 : 0); g.used = 0; g.ping = 1; g.ear = 0; g.hull = 3; g.sink = 0; g.boat = { x: LOST.x, z: LOST.z, seen: false, name: "Boat" }; g.ship = { x: PORT.x, z: PORT.z, h: Math.atan2(ux, -uz), v: 0, wait: 0, name: "Ship", seen: false }; g.whale = null; f.x = 0; f.z = 1950; f.y = 80; f.h = -0.05; f.v = 125; g.veil = 0; g.spot = null;
 		g.sayText("tower", "A fishing boat is lost in the fog. Its radio still sings. Fly to where it is loudest.");
 	},
 	spawn(g) { const f = g.fly, t = g.part === "hear" ? g.seek : g.part === "back" ? g.ship : g.boat, a = Math.atan2(t.x - 0, -(t.z - 300)); f.x = clamp(f.x, -1500, 1500); f.z = clamp(f.z, -1500, 1700); let n = 0; while (n++ < 40 && g.land.land(f.x, f.z) > -4) { f.x += 40; f.z += 25; } f.y = 120; f.h = Math.atan2(t.x - f.x, -(t.z - f.z)) || a; f.v = 120; },

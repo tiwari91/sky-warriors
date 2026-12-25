@@ -21,7 +21,7 @@ export const flood = {
 		// In the air. First the way there, then the rope swings over the roof.
 		j.ft += dt; const s = j.stops[j.at]; if (j.ft < 0) { return; } if (!j.dropped) {
 			if (!j.told && j.ft >= 0) { j.told = true; if (j.ok) { j.right++; } else { j.say("engine", `${THINGS[s.need]} is behind ${THINGS[j.item].toLowerCase()}! Dig, boys, dig!`); j.emit("wrong"); } }
-			j.rope = Math.sin(j.ph + j.ft * j.fast) * (0.95 - 0.25 * Math.min(1, j.ft / HOVER)); const free = j.ok ? 0.5 : 2.2; j.ready = j.ft > free; if (j.ready && hit.fire || j.ft > HOVER + free) { j.dropped = true; j.dt = 0; j.in = Math.abs(j.rope) < WIDE; j.mark = j.rope; if (j.in) { j.good++; j.emit("ready"); j.thank = THANKS[j.at]; } else { j.emit("spill"); j.thank = "Splash! They fish it out with a broom"; } }
+			j.rope = Math.sin(j.ph + j.ft * j.fast) * (0.95 - 0.25 * Math.min(1, j.ft / HOVER)); const free = j.ok ? 0.5 : 2.2; j.ready = j.ft > free; if (j.ready && hit.fire || j.ft > HOVER + free) { j.dropped = true; j.dt = 0; j.in = Math.abs(j.rope) < WIDE; j.mark = j.rope; (j.marks ||= []).push(j.in); if (j.in) { j.good++; j.emit("ready"); j.thank = THANKS[j.at]; } else { j.emit("spill"); j.thank = "Splash! They fish it out with a broom"; } }
 		} else { j.dt += dt; if (j.dt > 1.5) { j.hold.splice(j.hold.indexOf(s.need), 1); if (++j.at >= 4) { j.at = 3; const p = j.good + j.right; j.end(p >= 8 ? 3 : p >= 5 ? 2 : 1, { good: j.good, right: j.right }); } else { this.fly(j); } } }
 	},
 	go(j) { j.part = 1; j.emit("ready"); this.fly(j); },

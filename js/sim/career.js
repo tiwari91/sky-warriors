@@ -27,7 +27,7 @@ export function newCareer({ look = "aditya", name = "", seed = 1, after = null }
 	const own = cleanName(name), h = HEROES[look]; const c = { v: VERSION, seed, look, first: own ? own.split(" ")[0] : h.first, last: own ? own.split(" ").slice(1).join(" ") : h.last, call: "", rank: 0, age: 22, skill: 20, health: 85, trust: 40, family: 60, at: STORY[0].id, flags: {}, tries: {}, log: [], partner: "", place: "", flights: [], pics: {}, medals: {}, extra: "", path: "", gift: "", from: "", done: false }; if (after && BARS.includes(after.bar)) { c[after.bar] += Math.min(10, after.plus); c.from = after.from; } return c;
 }
 // Steps that left the story. A life that was saved there goes on with the step after it.
-const GONE = { lowfly: "form", wings: "r1", night: "breath", before: "board", eyes: "call7", work: c => c.path === "teacher" ? "teach" : "work" };
+const GONE = { lowfly: "form", wings: "r1", night: "breath", before: "board", eyes: "call7", work: c => ({ teacher: "teach", captain: "flood" })[c.path] || "work" };
 // A life that was saved at the end of an older, shorter story goes on with the next chapter.
 export function load(text) {
 	try {
